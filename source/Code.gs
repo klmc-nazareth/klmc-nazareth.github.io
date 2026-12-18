@@ -1,0 +1,633 @@
+/**
+ * 광림교회 나사렛성가대 · 모바일 수첩 (Google Apps Script 웹앱)
+ * ------------------------------------------------------------------
+ * 데이터는 스프레드시트에서 그대로 관리하고, 단원분들은 이 웹앱으로만 봅니다.
+ *   · 전체_주소록  : 단원 명단 (A번호 B그룹 C이름 D직분 E파트 F직책 G생년월일 H입단일
+ *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태)
+ *   · 나사렛_연혁  : B열에 연혁 (날짜 줄 + 설명 줄)
+ *   · 나사렛_규범  : B열에 규범 (제N장 / 제N조 / 본문)
+ * 시트 값을 고치면 웹앱을 새로고침했을 때 바로 반영됩니다.
+ *
+ * [넣는 방법]
+ *  1) 모바일 크롬에서 script.google.com → 새 프로젝트 → 이 파일 내용을 Code.gs 에 붙여넣기
+ *     (시트 안 [확장 프로그램] → [Apps Script] 로 열어도 그대로 동작합니다.)
+ *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 nasaret_Index.html 내용을 붙여넣기
+ *  3) [배포] → [새 배포] → 유형 "웹 앱"
+ *       · 설명: 나사렛성가대 수첩
+ *       · 다음 사용자로 실행: "웹 앱에 액세스하는 사용자"
+ *       · 액세스 권한: "Google 계정이 있는 모든 사용자"
+ *  4) 배포 후 나오는 웹 앱 URL을 단원분들께 공유
+ *
+ * ※ 실행을 "웹 앱에 액세스하는 사용자"로 두면, 접속한 사람의 구글 계정 권한으로
+ *    시트를 읽습니다. 따라서 이 스프레드시트에 열람 권한이 있는 계정만 명단을 볼 수 있고,
+ *    권한이 없는 계정으로 열면 "권한이 없습니다" 안내 화면이 나옵니다.
+ */
+
+/* ==================================================================
+ *  설정값
+ * ================================================================== */
+const SHEET_ID = '1jRvnDl1ynt7SMIKi5F3mroFTsqQmw_ExmJy3-rS30NI'; // 사본 시트 (원본으로 옮길 때 이 값만 교체)
+
+const MASTER_SHEET = '전체_주소록';   // 단원 명단
+const FORM_SHEET = '단원_관리';       // 신규 등록 입력 폼
+const TOC_SHEET = '대원·단원 수첩';   // 목차 탭
+const HISTORY_SHEET = '나사렛_연혁';  // 연혁
+const RULES_SHEET = '나사렛_규범';    // 규범
+
+const WEBAPP_TITLE = '광림교회 나사렛성가대 수첩';
+const TIMEZONE = 'Asia/Seoul';
+
+/**
+ * 단원 카드에 내려보낼 주소의 수준. (개인정보 보호)
+ *   'none'     : 주소를 숨김 (빈 문자열)
+ *   'district' : 시/도 + 시/군/구까지만 (예: "서울 서초구") — 도로명·읍면동·번지·동호수는 서버에서 잘라냄
+ *   'full'     : 시트에 적힌 주소 원문 그대로
+ * 이 값은 서버(Code.gs)에서 적용되므로, 브라우저가 받는 응답에도 상세 주소가 남지 않습니다.
+ */
+const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
+
+const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
+const MASTER_COLUMNS = 15;            // 전체_주소록 A~O
+
+const GROUPS = ['임원', '상임위원', '전공자위원', '운영위원',
+  '소프라노1', '소프라노2', '앨토1', '앨토2',
+  '테너1', '테너2', '베이스1', '베이스2',
+  '오케스트라 임원', '오케스트라'];
+
+/** 웹앱 상단 탭 구성. groups 순서대로 섹션이 만들어집니다. */
+const WEB_TABS = [
+  { key: 'exec', label: '임원', groups: ['임원', '상임위원', '전공자위원', '운영위원'] },
+  { key: 'sop', label: '소프라노', groups: ['소프라노1', '소프라노2'] },
+  { key: 'alto', label: '앨토', groups: ['앨토1', '앨토2'] },
+  { key: 'ten', label: '테너', groups: ['테너1', '테너2'] },
+  { key: 'bass', label: '베이스', groups: ['베이스1', '베이스2'] },
+  { key: 'orch', label: '오케스트라', groups: ['오케스트라 임원', '오케스트라'] }
+];
+
+/** 시트 제목 줄처럼 명단/본문이 아닌 줄 (연혁·규범 파싱에서 건너뜀) */
+const SKIP_LINES = ['나사렛성가대 연혁', '나사렛성가대 규범',
+  '광림교회 나사렛성가대 · 나사렛오케스트라'];
+
+/**
+ * 입력 폼의 각 줄 → 전체_주소록의 열.
+ * col 은 전체_주소록의 열 번호(1부터), row 는 단원_관리 탭의 행 번호.
+ */
+const FIELDS = [
+  { row: 4, col: 2, label: '그룹' },
+  { row: 5, col: 3, label: '이름' },
+  { row: 6, col: 4, label: '직분' },
+  { row: 7, col: 5, label: '파트' },
+  { row: 8, col: 6, label: '직책' },
+  { row: 9, col: 7, label: '생년월일' },
+  { row: 10, col: 8, label: '입단일' },
+  { row: 11, col: 9, label: '휴대폰' },
+  { row: 12, col: 10, label: '자택전화' },
+  { row: 13, col: 11, label: '주소' },
+  { row: 14, col: 12, label: '가족' },
+  { row: 15, col: 13, label: '이메일' },
+  { row: 16, col: 14, label: '사진URL' },
+  { row: 17, col: 15, label: '상태' }
+];
+
+/* ==================================================================
+ *  웹앱 진입점
+ * ================================================================== */
+
+/**
+ * 웹앱 화면을 돌려줍니다. (배포 URL로 접속할 때 실행)
+ * @param {Object} e 배포 URL 파라미터 (사용하지 않음)
+ * @return {HtmlOutput}
+ */
+function doGet(e) {
+  return HtmlService.createHtmlOutputFromFile('Index')
+    .setTitle(WEBAPP_TITLE)
+    .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+/**
+ * 현재 스프레드시트를 돌려줍니다.
+ *  · 시트에 붙인 스크립트([확장 프로그램] → [Apps Script])에서는 getActiveSpreadsheet() 가 잡히고,
+ *  · script.google.com 에서 새로 만든 독립 스크립트에서는 null 이므로 openById 로 엽니다.
+ * 어느 쪽이든 "이 스크립트를 실행하는 사람"의 권한으로 열립니다.
+ */
+function getSpreadsheet_() {
+  const active = SpreadsheetApp.getActiveSpreadsheet();
+  if (active) return active;
+  return SpreadsheetApp.openById(SHEET_ID);
+}
+
+/**
+ * 웹앱이 쓰는 모든 데이터를 한 번에 돌려줍니다.
+ * @return {Object} { ok, total, tabs, history, rules, warnings, generatedAt } 또는 { ok:false, error }
+ */
+function getChoirData() {
+  try {
+    const ss = getSpreadsheet_();
+    const members = readMembers_(ss);
+    const warnings = [];
+
+    let history = { intro: '', items: [] };
+    let rules = { meta: '', blocks: [] };
+    try {
+      history = readHistory_(ss);
+    } catch (e) {
+      warnings.push('나사렛_연혁 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+    }
+    try {
+      rules = readRules_(ss);
+    } catch (e) {
+      warnings.push('나사렛_규범 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+    }
+
+    return {
+      ok: true,
+      total: members.length,
+      tabs: buildTabs_(members),
+      addressMode: ADDRESS_MODE,
+      history: history,
+      rules: rules,
+      warnings: warnings,
+      generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
+    };
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
+}
+
+/* ==================================================================
+ *  명단 읽기
+ * ================================================================== */
+
+/**
+ * 전체_주소록에서 제적되지 않은 단원을 읽습니다.
+ * @param {Spreadsheet} ss
+ * @return {Array<Object>} 단원 목록 (시트 순서 그대로)
+ */
+function readMembers_(ss) {
+  const sh = ss.getSheetByName(MASTER_SHEET);
+  if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+
+  const values = sh.getRange(2, 1, lastRow - 1, MASTER_COLUMNS).getValues();
+  const members = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const name = text_(row[2]);
+    const status = text_(row[14]);
+    const group = text_(row[1]);
+    if (!name) continue;              // 이름 없는 빈 줄
+    if (status === '제적') continue;  // 제적 단원은 웹앱에서 제외
+
+    members.push({
+      name: name,
+      group: group,
+      duty: text_(row[3]),            // 직분 (장로·권사·집사·성도)
+      part: text_(row[4]),            // 파트 (SOP·ALTO·TEN·BASS …)
+      pos: text_(row[5]),             // 직책 (대장·총무 …)
+      phone: text_(row[8]),           // 휴대폰
+      home: text_(row[9]),            // 자택전화
+      addr: formatAddress_(row[10], ADDRESS_MODE), // 주소 (ADDRESS_MODE 에 따라 시/구까지만)
+      family: text_(row[11]),         // 가족
+      photo: photoUrl_(row[13]),      // 사진 URL
+      status: status || '활동'
+    });
+  }
+  return members;
+}
+
+/**
+ * 단원 목록을 웹앱 탭 구조로 묶습니다.
+ * WEB_TABS 에 없는 그룹이 새로 생기면 '기타' 탭으로 모아 보여 줍니다.
+ */
+function buildTabs_(members) {
+  const byGroup = {};
+  members.forEach(function (m) {
+    const g = m.group || '기타';
+    if (!byGroup[g]) byGroup[g] = [];
+    byGroup[g].push(m);
+  });
+
+  const used = {};
+  const tabs = [];
+
+  WEB_TABS.forEach(function (def) {
+    const sections = [];
+    def.groups.forEach(function (g) {
+      used[g] = true;
+      if (byGroup[g] && byGroup[g].length) {
+        sections.push({ label: g, members: byGroup[g] });
+      }
+    });
+    let count = 0;
+    sections.forEach(function (s) { count += s.members.length; });
+    tabs.push({ key: def.key, label: def.label, count: count, sections: sections });
+  });
+
+  // 정의에 없는 그룹 → '기타'
+  const extras = [];
+  Object.keys(byGroup).forEach(function (g) {
+    if (!used[g] && byGroup[g].length) extras.push({ label: g, members: byGroup[g] });
+  });
+  if (extras.length) {
+    let count = 0;
+    extras.forEach(function (s) { count += s.members.length; });
+    tabs.push({ key: 'etc', label: '기타', count: count, sections: extras });
+  }
+
+  // 빈 탭은 숨깁니다 (연혁·규범 탭은 화면에서 따로 붙임)
+  return tabs.filter(function (t) { return t.count > 0; });
+}
+
+/* ==================================================================
+ *  연혁 읽기
+ * ================================================================== */
+
+const DATE_LINE = /^(\d{4}[.\-/]\d{1,2}(?:[.\-/]\d{1,2})?)\s*(.*)$/;
+
+/**
+ * 나사렛_연혁 B열을 읽어 { intro, items:[{date,text}] } 로 정리합니다.
+ * 시트는 "날짜 줄 → 설명 줄"이 반복되는 구조입니다. 날짜가 같은 줄에 함께 적혀 있어도 처리합니다.
+ */
+function readHistory_(ss) {
+  const sh = ss.getSheetByName(HISTORY_SHEET);
+  if (!sh) throw new Error('SHEET_MISSING:' + HISTORY_SHEET);
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 1) return { intro: '', items: [] };
+
+  const rows = sh.getRange(1, 2, lastRow, 1).getValues();
+  let intro = '';
+  const items = [];
+  let started = false;
+
+  for (let i = 0; i < rows.length; i++) {
+    const line = text_(rows[i][0]);
+    if (!line) continue;
+    if (line.charAt(0) === '←') continue;                 // '← 목차' 같은 이동 링크 줄
+    if (SKIP_LINES.indexOf(line) >= 0) continue;          // 화면 제목 줄
+
+    const m = line.match(DATE_LINE);
+    if (m && !isNaN(Number(m[1].slice(0, 4))) && Number(m[1].slice(0, 4)) >= 1900) {
+      started = true;
+      items.push({ date: m[1], text: (m[2] || '').trim() });
+      continue;
+    }
+
+    if (!started) {
+      intro = intro ? intro + ' ' + line : line;          // 첫 날짜 앞의 소개 문단
+    } else if (items.length) {
+      const last = items[items.length - 1];
+      last.text = last.text ? last.text + ' ' + line : line;
+    }
+  }
+  return { intro: intro, items: items };
+}
+
+/* ==================================================================
+ *  규범 읽기
+ * ================================================================== */
+
+const RX_CHAPTER = /^제\s*\d+\s*장/;                       // 제1장 총칙
+const RX_ARTICLE = /^제\s*\d+\s*조?\s*[\(\[]/;              // 제1조 (명칭) / 제35 (경고) / 제 43조 (…)
+const RX_L1 = /^\d+\.\s/;                                  // 1. …
+const RX_L2 = /^\d+\)\s*/;                                 // 1) …
+const RX_L3 = /^\(\d+\)/;                                  // (1) …
+const RX_BULLET = /^[·▪•∙‧]/;                              // · …
+const RX_DASH = /^[-–—]\s/;                                // - …
+
+/**
+ * 나사렛_규범 B열을 읽어 { meta, blocks:[{k, t}] } 로 정리합니다.
+ * k: chapter(장) / article(조) / l1·l2·l3(번호 항목) / bullet(·) / body(본문)
+ */
+function readRules_(ss) {
+  const sh = ss.getSheetByName(RULES_SHEET);
+  if (!sh) throw new Error('SHEET_MISSING:' + RULES_SHEET);
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 1) return { meta: '', blocks: [] };
+
+  const rows = sh.getRange(1, 2, lastRow, 1).getValues();
+  const blocks = [];
+  let meta = '';
+
+  for (let i = 0; i < rows.length; i++) {
+    const line = text_(rows[i][0]);
+    if (!line) continue;
+    if (line.charAt(0) === '←') continue;
+    if (SKIP_LINES.indexOf(line) >= 0) continue;
+    if (!meta && line.indexOf('선포') === 0) { meta = line; continue; }  // 선포·개정 이력 줄
+
+    let k = 'body';
+    if (RX_CHAPTER.test(line)) k = 'chapter';
+    else if (RX_ARTICLE.test(line)) k = 'article';
+    else if (RX_L3.test(line)) k = 'l3';
+    else if (RX_L2.test(line)) k = 'l2';
+    else if (RX_L1.test(line)) k = 'l1';
+    else if (RX_BULLET.test(line)) k = 'bullet';
+    else if (RX_DASH.test(line)) k = 'bullet';
+
+    blocks.push({ k: k, t: line });
+  }
+  return { meta: meta, blocks: blocks };
+}
+
+/* ==================================================================
+ *  주소 정리 (개인정보 보호)
+ * ================================================================== */
+
+/** 시/도 이름 — 긴 표기부터 검사합니다. */
+const ADDRESS_PROVINCES = [
+  '서울특별시', '서울시', '서울',
+  '부산광역시', '부산시', '부산',
+  '대구광역시', '대구시', '대구',
+  '인천광역시', '인천시', '인천',
+  '광주광역시', '광주시', '광주',
+  '대전광역시', '대전시', '대전',
+  '울산광역시', '울산시', '울산',
+  '세종특별자치시', '세종시', '세종',
+  '경기도', '경기',
+  '강원특별자치도', '강원도', '강원',
+  '충청북도', '충북',
+  '충청남도', '충남',
+  '전북특별자치도', '전라북도', '전북',
+  '전라남도', '전남',
+  '경상북도', '경북',
+  '경상남도', '경남',
+  '제주특별자치도', '제주도', '제주'
+];
+
+/** 주소 앞머리에서 시/군/구 한 덩이를 집습니다. (예: "성남시", "강남구", "양평군") */
+const RX_ADMIN_AREA = /^([가-힣]+?(?:시|군|구))(?=\s|$|[가-힣])/;
+
+/**
+ * 주소를 화면에 내보낼 형태로 정리합니다.
+ * @param {*} raw  시트의 주소 칸 값
+ * @param {string} mode  'none' | 'district' | 'full'
+ * @return {string}
+ *   · 'none'     → ''
+ *   · 'full'     → 원문
+ *   · 'district' → 시/도 + 시/군/구까지만. 예: "서울 서초구", "경기도 성남시 분당구"
+ *                  도로명(~로/길), 읍/면/동/리, 번지, 아파트·동호수는 버립니다.
+ *                  시/구를 알아낼 수 없는 주소는 상세 주소가 새지 않도록 ''를 돌려줍니다.
+ */
+function formatAddress_(raw, mode) {
+  const original = text_(raw);
+  if (!original) return '';
+  if (mode === 'full') return original;
+  if (mode === 'none') return '';
+
+  // 1) 공백·구두점 정리, 앞쪽 우편번호(예: "06253 ", "(우)06253 ")는 버림
+  let s = original.replace(/\s+/g, ' ').trim();
+  s = s.replace(/^(?:\(?우\)?\s*)?\d{5}\s*/, '');
+  s = s.replace(/[,.·]/g, ' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  if (!s) return '';
+
+  // 2) 시/도 찾기 (긴 표기부터). "서울" 이 다른 낱말 앞에 온 경우는 제외합니다.
+  let prov = '';
+  let rest = '';
+  for (let i = 0; i < ADDRESS_PROVINCES.length; i++) {
+    const p = ADDRESS_PROVINCES[i];
+    if (s.indexOf(p) !== 0) continue;
+    const after = s.slice(p.length);
+    if (/^(특별시|광역시|특별자치시|특별자치도|시|도)/.test(after)) continue;
+    if (after === '' || /^\s/.test(after) || RX_ADMIN_AREA.test(after)) {
+      prov = p;
+      rest = after.trim();
+      break;
+    }
+  }
+
+  // 3) 시/군/구 한 덩이 (시는 바로 뒤의 구까지: "성남시 분당구")
+  let district = '';
+  if (prov) {
+    const m = rest.match(RX_ADMIN_AREA);
+    if (m) {
+      district = m[1];
+      if (/시$/.test(district)) {
+        const m2 = rest.slice(district.length).trim().match(/^([가-힣]+?구)(?=\s|$|[가-힣])/);
+        if (m2) district += ' ' + m2[1];
+      }
+    }
+    return district ? prov + ' ' + district : prov;
+  }
+
+  // 4) 시/도 없이 시/군/구로 시작하는 주소 (예: "강남구 압구정로 123")
+  const m = s.match(RX_ADMIN_AREA);
+  if (m) {
+    district = m[1];
+    if (/시$/.test(district)) {
+      const m2 = s.slice(district.length).trim().match(/^([가-힣]+?구)(?=\s|$|[가-힣])/);
+      if (m2) district += ' ' + m2[1];
+    }
+    return district;
+  }
+
+  // 5) 주소 형태를 알아보지 못하면 상세 주소가 새지 않게 빈 값
+  return '';
+}
+
+/* ==================================================================
+ *  값 정리 / 오류 안내
+ * ================================================================== */
+
+/** 셀 값을 문자열로 정리합니다. (날짜·이미지 수식·빈 칸 처리) */
+function text_(v) {
+  if (v === null || v === undefined) return '';
+  if (v instanceof Date) return Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd');
+  if (typeof v === 'object') {
+    try {
+      if (typeof v.getContentUrl === 'function') return String(v.getContentUrl() || '').trim();
+    } catch (e) { /* 무시 */ }
+    return '';
+  }
+  return String(v).trim();
+}
+
+/** 사진 칸에서 http(s) 주소만 남깁니다. */
+function photoUrl_(v) {
+  const s = text_(v);
+  if (s.indexOf('http://') === 0 || s.indexOf('https://') === 0) return s;
+  return '';
+}
+
+function errText_(err) {
+  if (!err) return '알 수 없는 오류';
+  return String(err.message || err);
+}
+
+/**
+ * 예외를 화면에 보여 줄 안내 정보로 바꿉니다.
+ * code: NO_PERMISSION | NO_SHEET | NO_DATA | ERROR
+ */
+function describeError_(err) {
+  const msg = errText_(err);
+  let code = 'ERROR';
+
+  if (/SHEET_MISSING:/.test(msg)) code = 'NO_SHEET';
+  else if (/권한|permission|not authorized|access denied|you do not have|forbidden/i.test(msg)) code = 'NO_PERMISSION';
+
+  return { code: code, detail: msg };
+}
+
+/* ==================================================================
+ *  시트 메뉴 · 단원 등록 (시트에서 직접 쓸 때)
+ *  ※ 웹앱(doGet·getChoirData)과 달리, 이 기능들은 시트에 붙은 스크립트에서만 동작합니다.
+ * ================================================================== */
+
+/** 시트를 열 때 상단 메뉴를 만듭니다. */
+function onOpen() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return;   // 독립 스크립트(웹앱 전용)에서는 메뉴를 만들지 않습니다.
+
+  SpreadsheetApp.getUi()
+    .createMenu('🎼 성가대 관리')
+    .addItem('➕ 신규 대원 등록', 'registerMember')
+    .addItem('🧹 입력칸 초기화', 'clearForm')
+    .addSeparator()
+    .addItem('🏠 수첩 목차 열기', 'openIndex')
+    .addToUi();
+}
+
+/** 목차 탭으로 이동합니다. */
+function openIndex() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return;   // 독립 스크립트(웹앱 전용)에서는 시트 UI가 없습니다.
+  const ui = SpreadsheetApp.getUi();
+  const toc = ss.getSheetByName(TOC_SHEET);
+  if (!toc) {
+    ui.alert('"' + TOC_SHEET + '" 탭을 찾을 수 없습니다.');
+    return;
+  }
+  ss.setActiveSheet(toc);
+  toc.getRange('A1').activate();
+}
+
+/**
+ * 단원_관리 탭의 입력 칸을 읽어 전체_주소록 맨 아래에 새 행을 추가합니다.
+ * 필수값: 그룹, 이름
+ */
+function registerMember() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return;   // 독립 스크립트(웹앱 전용)에서는 동작하지 않습니다.
+  const ui = SpreadsheetApp.getUi();
+  const form = ss.getSheetByName(FORM_SHEET);
+  const master = ss.getSheetByName(MASTER_SHEET);
+
+  if (!form || !master) {
+    ui.alert('시트를 찾을 수 없습니다.',
+      '"' + FORM_SHEET + '" 와 "' + MASTER_SHEET + '" 탭 이름을 확인해 주세요.',
+      ui.ButtonSet.OK);
+    return;
+  }
+
+  // 1) 입력값 읽기
+  const values = FIELDS.map(function (f) {
+    return String(form.getRange(f.row, FORM_VALUE_COL).getValue()).trim();
+  });
+  const group = values[0];
+  const name = values[1];
+  const status = values[13] || '활동';
+
+  // 2) 필수값 검사
+  if (!group) {
+    ui.alert('그룹을 선택해 주세요.', '입력 폼의 첫 줄 [그룹*] 드롭다운에서 고르면 됩니다.', ui.ButtonSet.OK);
+    form.getRange(4, FORM_VALUE_COL).activate();
+    return;
+  }
+  if (!name) {
+    ui.alert('이름을 입력해 주세요.', '입력 폼의 [이름*] 칸이 비어 있습니다.', ui.ButtonSet.OK);
+    form.getRange(5, FORM_VALUE_COL).activate();
+    return;
+  }
+  if (GROUPS.indexOf(group) < 0) {
+    ui.alert('그룹 이름을 확인해 주세요.',
+      '"' + group + '" 은(는) 등록된 그룹이 아닙니다.\n사용 가능: ' + GROUPS.join(', '),
+      ui.ButtonSet.OK);
+    form.getRange(4, FORM_VALUE_COL).activate();
+    return;
+  }
+
+  // 3) 같은 이름 + 같은 번호가 이미 있는지 확인
+  const lastRow = master.getLastRow();
+  const dataRows = Math.max(lastRow - 1, 0);
+  const existing = dataRows > 0
+    ? master.getRange(2, 1, dataRows, MASTER_COLUMNS).getValues()
+    : [];
+  const phone = values[7];
+  for (let i = 0; i < existing.length; i++) {
+    const sameName = String(existing[i][2]).trim() === name;
+    const samePhone = phone && String(existing[i][8]).trim() === phone;
+    if (sameName && (samePhone || !phone)) {
+      const answer = ui.alert('이미 등록된 대원입니다',
+        name + ' 님(' + existing[i][1] + (phone ? ', ' + phone : '') + ')이(가) ' +
+        (i + 2) + '행에 있습니다.\n\n그래도 새로 추가할까요?',
+        ui.ButtonSet.YES_NO);
+      if (answer !== ui.Button.YES) {
+        return;
+      }
+      break;
+    }
+  }
+
+  // 4) 다음 번호 계산
+  let nextNo = 1;
+  if (dataRows > 0) {
+    const numbers = existing.map(function (r) { return Number(r[0]); })
+      .filter(function (n) { return !isNaN(n); });
+    if (numbers.length) nextNo = Math.max.apply(null, numbers) + 1;
+  }
+
+  // 5) 전체_주소록에 새 행 추가
+  const newRow = lastRow + 1;
+  const target = master.getRange(newRow, 1, 1, MASTER_COLUMNS);
+
+  const record = new Array(MASTER_COLUMNS).fill('');
+  record[0] = nextNo;
+  for (let i = 0; i < FIELDS.length; i++) {
+    record[FIELDS[i].col - 1] = values[i];
+  }
+  record[MASTER_COLUMNS - 1] = status;   // 상태
+  target.setValues([record]);
+
+  // 이전 행의 서식을 복사해 표 모양을 유지하고, 날짜·전화 열은 텍스트 서식으로 되돌립니다.
+  if (lastRow >= 2) {
+    master.getRange(lastRow, 1, 1, MASTER_COLUMNS)
+      .copyTo(target, SpreadsheetApp.CopyPasteType.PASTE_FORMAT, false);
+  }
+  master.getRange(newRow, 7, 1, 4).setNumberFormat('@');   // 생년월일·입단일·휴대폰·자택전화
+  master.getRange(newRow, 1).setNumberFormat('0');
+  master.getRange(newRow, 1, 1, MASTER_COLUMNS)
+    .setVerticalAlignment('middle');
+
+  // 6) 입력 칸 비우기 (상태는 '활동' 유지)
+  clearForm(false);
+
+  // 7) 완료 알림
+  ss.toast(name + ' 님을 [' + group + ']에 등록했습니다. (' + newRow + '행)', '➕ 신규 대원 등록', 6);
+}
+
+/**
+ * 단원_관리 탭의 입력 칸을 비웁니다.
+ * @param {boolean} notify 토스트로 알릴지 여부 (메뉴에서 직접 실행할 때 사용)
+ */
+function clearForm(notify) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return;
+  const form = ss.getSheetByName(FORM_SHEET);
+  if (!form) return;
+
+  FIELDS.forEach(function (f) {
+    if (f.col === 15) return;                 // 상태는 따로 처리
+    form.getRange(f.row, FORM_VALUE_COL).clearContent();
+  });
+  form.getRange(17, FORM_VALUE_COL).setValue('활동');   // 상태 기본값
+  form.getRange(4, FORM_VALUE_COL).activate();
+
+  if (notify !== false) {
+    ss.toast('입력 칸을 비웠습니다.', '🧹 입력칸 초기화', 4);
+  }
+}
