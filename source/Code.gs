@@ -44,7 +44,7 @@ const TIMEZONE = 'Asia/Seoul';
  *   'full'     : 시트에 적힌 주소 원문 그대로
  * 이 값은 서버(Code.gs)에서 적용되므로, 브라우저가 받는 응답에도 상세 주소가 남지 않습니다.
  */
-const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
+const ADDRESS_MODE = 'none'; // 'none' | 'district' | 'full'
 
 const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
 const MASTER_COLUMNS = 15;            // 전체_주소록 A~O
@@ -189,7 +189,7 @@ function readMembers_(ss) {
       pos: text_(row[5]),             // 직책 (대장·총무 …)
       phone: text_(row[8]),           // 휴대폰
       home: text_(row[9]),            // 자택전화
-      addr: formatAddress_(row[10], ADDRESS_MODE), // 주소 (ADDRESS_MODE 에 따라 시/구까지만)
+      addr: formatAddress_(row[10], ADDRESS_MODE), // 주소 (설정에 따라 숨김·축약·표시)
       family: text_(row[11]),         // 가족
       photo: photoUrl_(row[13]),      // 사진 URL
       status: status || '활동'
@@ -377,7 +377,7 @@ function formatAddress_(raw, mode) {
   const original = text_(raw);
   if (!original) return '';
   if (mode === 'full') return original;
-  if (mode === 'none') return '';
+  if (mode !== 'district') return '';
 
   // 1) 공백·구두점 정리, 앞쪽 우편번호(예: "06253 ", "(우)06253 ")는 버림
   let s = original.replace(/\s+/g, ' ').trim();
@@ -486,10 +486,39 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🎼 성가대 관리')
     .addItem('➕ 신규 대원 등록', 'registerMember')
+    .addItem('📷 사진 파일 업로드 (D16)', 'openPhotoUploader')
     .addItem('🧹 입력칸 초기화', 'clearForm')
     .addSeparator()
     .addItem('🏠 수첩 목차 열기', 'openIndex')
     .addToUi();
+}
+
+function openPhotoUploader() {
+  const html = HtmlService.createHtmlOutputFromFile('PhotoUpload')
+    .setWidth(380)
+    .setHeight(320);
+  SpreadsheetApp.getUi().showModalDialog(html, '📷 단원 사진 업로드');
+}
+
+function uploadMemberPhoto(base64Data, mimeType, fileName) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const form = ss.getSheetByName(FORM_SHEET);
+  if (!form) throw new Error('단원_관리 시트를 찾을 수 없습니다.');
+
+  const memberName = String(form.getRange(5, FORM_VALUE_COL).getValue()).trim();
+  const safeName = memberName ? memberName + '_' + fileName : fileName;
+  const folderName = '성가대_단원_사진';
+  const folders = DriveApp.getFoldersByName(folderName);
+  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
+
+  const bytes = Utilities.base64Decode(base64Data);
+  const blob = Utilities.newBlob(bytes, mimeType, safeName);
+  const file = folder.createFile(blob);
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+
+  const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
+  form.getRange(16, FORM_VALUE_COL).setValue(url);
+  return url;
 }
 
 /** 목차 탭으로 이동합니다. */

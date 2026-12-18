@@ -3,157 +3,215 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-
-  <!-- 카카오톡 / SNS 미리보기 (OG 태그) -->
+  <meta name="theme-color" content="#f4f7fb" />
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="초대 전용 안내 페이지" />
-  <meta property="og:description" content="전달받은 접근 코드를 입력하면 페이지로 이동합니다." />
-  <meta property="og:image" content="https://example.com/og-thumbnail.png" />
-  <meta property="og:url" content="https://example.com/invite" />
-
-  <title>접근 코드 확인</title>
+  <meta property="og:title" content="나사렛 성가대" />
+  <meta property="og:description" content="성가대 단원 수첩으로 이동합니다." />
+  <meta property="og:image" content="https://klmc-nazareth.github.io/source/img/church-logo.png" />
+  <meta property="og:image:alt" content="나사렛 교회 로고" />
+  <meta name="twitter:card" content="summary" />
+  <title>나사렛 성가대</title>
   <style>
     :root {
-      color-scheme: light dark;
-      --bg: #f6f7f9;
-      --card: #ffffff;
-      --text: #181a1f;
-      --muted: #5c6270;
-      --accent: #2563eb;
-      --border: #dfe3ea;
-      --err: #dc2626;
+      color-scheme: light;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
+      color: #17243a;
+      background: #f4f7fb;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-    @media (prefers-color-scheme: dark) {
-      :root {
-        --bg: #0f1115;
-        --card: #171a21;
-        --text: #f3f4f6;
-        --muted: #9ca3af;
-        --accent: #3b82f6;
-        --border: #2a2f3a;
-        --err: #f87171;
-      }
-    }
+
     * { box-sizing: border-box; }
+
     body {
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100svh;
       margin: 0;
-      min-height: 100dvh;
       display: grid;
       place-items: center;
-      padding: 20px;
-      background: var(--bg);
-      color: var(--text);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      padding: 28px 20px;
+      background:
+        radial-gradient(ellipse at 12% 10%, rgba(201, 224, 255, 0.62), transparent 34rem),
+        radial-gradient(ellipse at 90% 92%, rgba(222, 231, 248, 0.75), transparent 30rem),
+        #f4f7fb;
     }
+
     .card {
-      width: 100%;
-      max-width: 420px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px 24px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+      width: min(100%, 440px);
+      padding: 44px 40px 32px;
+      border: 1px solid rgba(220, 228, 239, 0.9);
+      border-radius: 24px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 24px 70px rgba(37, 57, 91, 0.1), 0 2px 8px rgba(37, 57, 91, 0.04);
+      text-align: center;
     }
-    h1 { margin: 0 0 8px; font-size: 20px; }
-    p { margin: 0 0 20px; color: var(--muted); font-size: 14px; line-height: 1.5; }
-    label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 8px; }
-    input {
-      width: 100%;
-      padding: 12px 14px;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text);
+
+    .mark {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 24px;
+      display: grid;
+      place-items: center;
+      border-radius: 21px;
+      background: #edf4ff;
+      color: #315d9c;
+    }
+
+    .eyebrow {
+      margin: 0 0 10px;
+      color: #6480a6;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+    }
+
+    h1 {
+      margin: 0;
+      color: #17243a;
+      font-size: clamp(25px, 6vw, 30px);
+      font-weight: 750;
+      letter-spacing: -0.045em;
+    }
+
+    .description {
+      margin: 13px 0 28px;
+      color: #718096;
       font-size: 15px;
-      margin-bottom: 12px;
+      line-height: 1.7;
+      word-break: keep-all;
     }
-    button {
-      width: 100%;
-      padding: 12px 16px;
-      border: 0;
-      border-radius: 10px;
-      background: var(--accent);
+
+    .login-note {
+      margin: -10px 0 22px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: #f6f8fc;
+      color: #63748b;
+      font-size: 13px;
+      line-height: 1.65;
+      word-break: keep-all;
+    }
+
+    .status {
+      min-height: 24px;
+      margin: 0 0 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      color: #526984;
+      font-size: 13px;
+    }
+
+    .spinner {
+      width: 15px;
+      height: 15px;
+      border: 2px solid #dce7f5;
+      border-top-color: #527bb1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    .link {
+      min-height: 52px;
+      padding: 0 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      border-radius: 13px;
+      background: #244b7d;
       color: #fff;
       font-size: 15px;
-      font-weight: 600;
-      cursor: pointer;
+      font-weight: 650;
+      text-decoration: none;
+      transition: background 160ms ease, transform 160ms ease;
     }
-    .msg {
-      min-height: 20px;
-      margin-top: 12px;
-      font-size: 13px;
-      color: var(--err);
+
+    .link:hover {
+      transform: translateY(-1px);
+      background: #1c3e6b;
     }
+
+    .link:focus-visible {
+      outline: 3px solid #9bb9e3;
+      outline-offset: 3px;
+    }
+
     .hint {
-      margin-top: 16px;
+      margin: 24px 0 0;
+      padding-top: 20px;
+      border-top: 1px solid #edf0f5;
+      color: #8a96a8;
       font-size: 12px;
-      color: var(--muted);
+      line-height: 1.7;
+      word-break: keep-all;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    @media (max-width: 480px) {
+      .card { padding: 36px 24px 26px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: 0.01ms !important;
+      }
     }
   </style>
 </head>
 <body>
   <main class="card">
-    <h1>제한된 안내 페이지</h1>
-    <p>안내받은 접근 코드를 입력하면 연결된 페이지로 이동합니다.</p>
-
-    <form id="authForm">
-      <label for="codeInput">접근 코드</label>
-      <input
-        id="codeInput"
-        name="code"
-        type="password"
-        autocomplete="one-time-code"
-        placeholder="코드를 입력하세요"
-        required
-      />
-      <button type="submit">입장하기</button>
-      <div id="msg" class="msg" role="alert"></div>
-    </form>
-
-    <div class="hint">
-      카카오톡 인앱 브라우저에서 열리지 않으면 우측 메뉴에서 외부 브라우저로 열어주세요.
+    <div class="mark" aria-hidden="true">
+      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
+        <path d="M17 4.5v13m-6.5-6.5h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
+        <path d="M7.5 22.5c2.6-2.2 5.3-2.2 8 0s5.4 2.2 8 0 4.1-2.2 5.5-1.1M7.5 27c2.6-2.2 5.3-2.2 8 0s5.4 2.2 8 0 4.1-2.2 5.5-1.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+      </svg>
     </div>
+    <p class="eyebrow">NAZARETH CHOIR</p>
+    <h1>나사렛 성가대</h1>
+    <p class="description">성가대 단원 수첩으로 이동합니다.</p>
+    <p class="login-note">단원 수첩을 보려면 열람 권한이 있는 Google 계정으로 로그인해야 합니다.</p>
+    <p class="status" role="status" aria-live="off"><span class="spinner" aria-hidden="true"></span><span id="countdown">5</span>초 후 자동으로 이동합니다</p>
+    <a class="link" id="openLink" href="https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec">
+      바로 열기
+      <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true">
+        <path d="M3.5 8.5h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </a>
+    <p class="hint">카카오톡에서 페이지가 열리지 않으면 우측 메뉴에서 외부 브라우저로 열어 주세요.</p>
   </main>
-
   <script>
-    // 1) 설정값
     const TARGET_EXEC_URL =
       "https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec";
 
-    // 클라이언트 HTML에 적힌 값은 소스 보기로 노출되므로, 엄격한 보안이 필요하면 서버/Worker에서 검증하세요.
-    const EXPECTED_CODE = "CHANGE_ME_CODE";
-    const STORAGE_KEY = "gas_access_verified_v1";
+    document.getElementById("openLink").href = TARGET_EXEC_URL;
+    const countdown = document.getElementById("countdown");
+    const redirectAt = Date.now() + 5000;
+    let countdownTimer;
 
-    const form = document.getElementById("authForm");
-    const input = document.getElementById("codeInput");
-    const msg = document.getElementById("msg");
+    function updateCountdown() {
+      const millisecondsLeft = redirectAt - Date.now();
+      const secondsLeft = Math.max(0, Math.ceil(millisecondsLeft / 1000));
+      countdown.textContent = String(secondsLeft);
 
-    function goToTarget(code) {
-      const url = new URL(TARGET_EXEC_URL);
-      // Apps Script doGet(e)에서 e.parameter.code로 활용 가능
-      url.searchParams.set("code", code);
-      sessionStorage.setItem(STORAGE_KEY, "1");
-      window.location.replace(url.toString());
-    }
-
-    // URL 쿼리(?code=...)로 바로 진입한 경우 확인
-    const params = new URLSearchParams(window.location.search);
-    const queryCode = params.get("code");
-    if (queryCode && queryCode.trim() === EXPECTED_CODE) {
-      goToTarget(queryCode.trim());
-    }
-
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const entered = input.value.trim();
-      if (entered === EXPECTED_CODE) {
-        msg.textContent = "";
-        goToTarget(entered);
-      } else {
-        msg.textContent = "접근 코드가 올바르지 않습니다.";
-        input.focus();
+      if (secondsLeft === 0) {
+        window.clearInterval(countdownTimer);
+        window.location.replace(TARGET_EXEC_URL);
       }
-    });
+    }
+
+    countdownTimer = window.setInterval(updateCountdown, 250);
+    updateCountdown();
   </script>
 </body>
 </html>

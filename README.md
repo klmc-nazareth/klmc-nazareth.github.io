@@ -7,7 +7,7 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | GitHub Pages 메인 진입 페이지 (안내받은 접근 코드를 입력하면 Apps Script 웹앱으로 이동) |
+| `index.html` | GitHub Pages 메인 진입 페이지 (직접 열기 또는 5초 뒤 Apps Script 웹앱으로 자동 이동) |
 | `source/Code.gs` | Google Apps Script 서버 코드 — 시트에서 명단·연혁·규범을 읽어 `getChoirData()` 로 돌려줌 |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 모바일 수첩 화면 |
 
@@ -33,13 +33,13 @@
 `source/Code.gs` 위쪽의 설정값 하나만 바꾸면 됩니다.
 
 ```javascript
-const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
+const ADDRESS_MODE = 'none'; // 'none' | 'district' | 'full'
 ```
 
 | 값 | 화면에 내려가는 주소 | 예시 |
 | --- | --- | --- |
-| `'district'` (기본) | 시/도 + 시/군/구까지만. 도로명(~로/길), 읍/면/동/리, 번지, 아파트·동호수는 제거 | `서울 서초구`, `경기도 성남시 분당구`, `세종특별자치시` |
-| `'none'` | 주소를 아예 내려보내지 않음 (빈 값 → 카드에 주소 줄이 사라짐) | — |
+| `'none'` (기본) | 주소를 아예 내려보내지 않음 (빈 값 → 카드에 주소 줄이 사라짐) | — |
+| `'district'` | 시/도 + 시/군/구까지만. 도로명(~로/길), 읍/면/동/리, 번지, 아파트·동호수는 제거 | `서울 서초구`, `경기도 성남시 분당구`, `세종특별자치시` |
 | `'full'` | 시트에 적힌 주소 원문 그대로 | `서울 서초구 예시로 12길 3 … 101동 1001호` |
 
 - 시트의 주소 데이터는 그대로 두고 **화면에 내려보내는 값만** 바꿉니다. 나중에 다시 켜거나 끌 수 있습니다.
