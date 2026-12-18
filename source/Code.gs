@@ -67,7 +67,7 @@ const TIMEZONE = 'Asia/Seoul';
  *   'full'     : 시트에 적힌 주소 원문 그대로
  * 이 값은 서버(Code.gs)에서 적용되므로, 브라우저가 받는 응답에도 상세 주소가 남지 않습니다.
  */
-const ADDRESS_MODE = 'none'; // 'none' | 'district' | 'full'
+const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
 
 /* ── 자체 인증(이름 + 휴대폰 뒤 4자리) 설정값 ─────────────────────── */
 const AUTH_MAX_FAILS = 5;        // 연속 실패 허용 횟수
