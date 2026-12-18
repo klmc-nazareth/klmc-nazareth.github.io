@@ -436,9 +436,22 @@
   .mm-fam-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
   .mm-fam-t{flex:1 1 auto;min-width:0;}
   .mm-fam-t b{display:block;font-size:14px;font-weight:800;color:#12233C;letter-spacing:-.2px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .mm-fam-t span{display:block;margin-top:1px;font-size:11.5px;font-weight:600;color:#6B7A90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .mm-fam-t .mm-fam-nm{display:flex;align-items:center;gap:6px;min-width:0;}
+  .mm-fam-t .mm-fam-nm b{flex:0 1 auto;min-width:0;}
+  .mm-fam-t .mm-fam-sub{display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:#6B7A90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mm-fam .ic{flex:0 0 auto;width:15px;height:15px;color:#8FA1B8;transform:rotate(90deg);}
   .mm-fam-note{margin:6px 2px 0;font-size:11.5px;color:#8A97A8;line-height:1.5;}
+  .mm-rel{display:inline-flex;align-items:center;flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:3px 7px;line-height:1.15;white-space:nowrap;border:1px solid #D5E1EF;background:#EEF3FA;color:#3B5A82;}
+  .mm-rel-spouse{background:#FFE9EF;border-color:#FFC9D6;color:#B4234B;}
+  .mm-rel-parent{background:#E7F0FE;border-color:#C3D7FB;color:#1D4E9E;}
+  .mm-rel-child{background:#E3F6EF;border-color:#B8E6D5;color:#0F6B53;}
+  .mm-rel-sibling{background:#EFE9FB;border-color:#D5C7F5;color:#5B3AA6;}
+  .mm-rel-inlaw{background:#FFF0E1;border-color:#FFD6B0;color:#9A5314;}
+  .mm-rel-grandparent,.mm-rel-grandchild{background:#EAF5F8;border-color:#C5E2EB;color:#1B6274;}
+  .mm-rel-family{background:#EEF3FA;border-color:#D5E1EF;color:#3B5A82;}
+  .mm-exts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;}
+  .mm-ext{display:inline-flex;align-items:center;gap:6px;border:1px dashed #CBD8E8;border-radius:999px;background:#F7FAFD;padding:5px 10px 5px 6px;font-size:12.5px;font-weight:700;color:#465A73;word-break:keep-all;}
+  .mm-ext small{font-size:10.5px;font-weight:700;color:#8A97A8;}
   @media (max-width:370px){
     .mm-scroll{padding-left:14px;padding-right:14px;}
     .mm-photo{flex-basis:78px;width:78px;height:96px;}
@@ -659,6 +672,15 @@
   }
   function telHref(p) { return String(p || '').replace(/[^0-9+]/g, ''); }
   function digits(s) { return String(s || '').replace(/[^0-9]/g, ''); }
+  // 같은 사람이 임원 탭과 파트 탭에 중복 등록되어 있어도 하나로 묶기 위한 키입니다.
+  // 휴대폰(없으면 자택전화) 번호 기준, 번호가 모두 없으면 이름+파트 기준입니다.
+  function memberUniqueKey(m) {
+    if (!m) return '';
+    var nm = String(m.name || '').trim();
+    var ph = digits(m.phone) || digits(m.home);
+    if (ph) return nm + '|' + ph;
+    return nm + '|' + String(m.part || '').trim();
+  }
   function initial(name) { var s = String(name || '?').replace(/\s+/g, ''); return s.charAt(0) || '?'; }
 
   // 구글 드라이브 사진은 =w600 같은 크기 파라미터가 붙습니다. 목록용으로 작게 받습니다.
@@ -668,7 +690,7 @@
   }
 
   /* ── 카드 ───────────────────────────────────── */
-  function cardHTML(m, showGroup) {
+  function cardHTML(m, showGroup, groupLabel) {
     var role = [m.duty, m.part, m.pos].filter(Boolean).join(' · ');
     var photo = thumbUrl(m.photo);
     var rows = '';
@@ -688,7 +710,7 @@
           (photo ? '<img src="' + esc(photo) + '" data-full="' + esc(m.photo) + '" alt="' + esc(m.name) + ' 사진" loading="lazy" decoding="async">' : '') +
         '</div>' +
         '<div class="meta">' +
-          '<div class="nm">' + (showGroup && m.group ? '<span class="gtag">' + esc(m.group) + '</span>' : '') + esc(m.name) + '</div>' +
+          '<div class="nm">' + (showGroup && (groupLabel || m.group) ? '<span class="gtag">' + esc(groupLabel || m.group) + '</span>' : '') + esc(m.name) + '</div>' +
           (role ? '<div class="role">' + esc(role) + '</div>' : '') +
           tel +
           (rows ? '<div class="rows">' + rows + '</div>' : '') +
@@ -761,21 +783,55 @@
     return false;
   }
 
+  // 같은 사람의 중복 레코드(임원 탭 + 파트 탭 등)를 표시용으로 하나로 합칩니다.
+  // 비어 있는 값은 다른 레코드 값으로 채우고, 그룹은 '임원 · 소프라노1'처럼 합쳐서 보여 줍니다.
+  function mergeDuplicateMember(m) {
+    var key = memberUniqueKey(m);
+    var all = MEMBERS_BY_KEY[key] || [m];
+    if (!all.length) all = [m];
+    var out = {};
+    Object.keys(m).forEach(function (k) { out[k] = m[k]; });
+    all.forEach(function (x) {
+      Object.keys(x).forEach(function (k) {
+        if (k === 'group') return;
+        var v = x[k];
+        if ((out[k] === '' || out[k] === null || out[k] === undefined) && v !== '' && v !== null && v !== undefined) out[k] = v;
+      });
+    });
+    var groups = [];
+    var seenG = {};
+    all.forEach(function (x) {
+      var g = String(x.group || '').trim();
+      if (g && !seenG[g]) { seenG[g] = true; groups.push(g); }
+    });
+    out.group = groups.length ? groups.join(' · ') : String(m.group || '');
+    return out;
+  }
+
   function renderSearch() {
     var q = state.q;
     var ql = q.toLowerCase();
-    var hits = allMembers().filter(function (m) { return matches(m, q); });
-    if (!hits.length) {
+    var found = allMembers().filter(function (m) { return matches(m, q); });
+    if (!found.length) {
       return '<p class="empty">‘' + esc(q) + '’ 검색 결과가 없습니다.<br>이름 · 직분 · 파트 · 전화번호로 다시 찾아보세요.</p>';
     }
     // 이름이 바로 맞는 단원을 먼저 보여 줍니다.
-    hits.sort(function (a, b) {
+    found.sort(function (a, b) {
       var an = String(a.name).toLowerCase().indexOf(ql) >= 0 ? 0 : 1;
       var bn = String(b.name).toLowerCase().indexOf(ql) >= 0 ? 0 : 1;
       return an - bn;
     });
+    // 같은 사람이 임원 탭·파트 탭에 중복 등록되어 있어도 검색 결과 카드에는 한 번만 보여 줍니다.
+    var seen = {};
+    var hits = [];
+    found.forEach(function (m) {
+      var k = memberUniqueKey(m);
+      if (seen[k]) return;
+      seen[k] = true;
+      hits.push(mergeDuplicateMember(m));
+    });
     var html = '<div class="gsec first"><b>검색 결과</b><span>' + hits.length + '명</span></div>';
-    hits.forEach(function (m) { html += cardHTML(m, true); });
+    hits.forEach(function (m) { html += cardHTML(m, true, m.group); });
     return html;
   }
 
@@ -1061,12 +1117,14 @@
   /* ── 단원 상세 모달 ─────────────────────────── */
   var MEMBERS_BY_ID = {};
   var MEMBERS_BY_NAME = {};
+  var MEMBERS_BY_KEY = {};
   var mmOpenId = '';
   var mmLastFocus = null;
 
   function indexMembers(data) {
     MEMBERS_BY_ID = {};
     MEMBERS_BY_NAME = {};
+    MEMBERS_BY_KEY = {};
     if (!data || !data.tabs) return;
     var n = 0;
     data.tabs.forEach(function (t) {
@@ -1074,6 +1132,9 @@
         (s.members || []).forEach(function (m) {
           m._id = 'm' + (n++);
           MEMBERS_BY_ID[m._id] = m;
+          var uk = memberUniqueKey(m);
+          if (!MEMBERS_BY_KEY[uk]) MEMBERS_BY_KEY[uk] = [];
+          MEMBERS_BY_KEY[uk].push(m);
           var nm = String(m.name || '');
           if (!nm) return;
           if (!MEMBERS_BY_NAME[nm]) MEMBERS_BY_NAME[nm] = [];
@@ -1081,10 +1142,25 @@
         });
       });
     });
+    buildFamilyGraph();
   }
 
   function memberRoleLine(m) {
     return [m.duty, m.part, m.pos].filter(Boolean).join(' · ');
+  }
+
+  // 같은 사람의 중복 레코드(임원 탭 + 파트 탭 등)에서 그룹 이름을 모아 '임원 · 소프라노1'처럼 돌려줍니다.
+  function memberGroupsLabel(m) {
+    var key = memberUniqueKey(m);
+    var seen = {};
+    var list = [];
+    function add(g) {
+      g = String(g || '').trim();
+      if (g && !seen[g]) { seen[g] = true; list.push(g); }
+    }
+    add(m.group);
+    (MEMBERS_BY_KEY[key] || []).forEach(function (x) { add(x.group); });
+    return list.join(' · ');
   }
 
   // 입단일: 'YYYY-MM-DD' 또는 'YYYY-MM' → 표시 문구 + 근속 연수
@@ -1108,63 +1184,339 @@
     return String(family || '').split(/[,、\/·]+/).map(function (s) { return s.trim(); }).filter(Boolean);
   }
 
-  // '신순남권사(S)' 같은 가족 문자열에서 한글 이름을 뽑아 전체 단원 중 같은 이름을 찾습니다. (본인 제외)
-  function matchFamilyMembers(item, selfId) {
-    var code = '';
-    var cm = String(item).match(/\(([^)]*)\)/);
-    if (cm) code = cm[1].trim();
-    var base = String(item).replace(/\([^)]*\)/g, '').replace(/[\s·ㆍ]/g, '').trim();
-    var out = { text: item, base: base, code: code, members: [] };
-    if (!base) return out;
+  /* ── 가족 관계 파싱 & 그래프 ─────────────────── */
+  // 관계 키워드 → 표준 관계 {label, cat}
+  var REL_WORDS = {
+    '남편': { label: '남편', cat: 'spouse' },
+    '남편분': { label: '남편', cat: 'spouse' },
+    '아내': { label: '아내', cat: 'spouse' },
+    '부인': { label: '아내', cat: 'spouse' },
+    '배우자': { label: '배우자', cat: 'spouse' },
+    '부부': { label: '배우자', cat: 'spouse' },
+    '아버지': { label: '아버지', cat: 'parent' },
+    '아빠': { label: '아버지', cat: 'parent' },
+    '부': { label: '아버지', cat: 'parent' },
+    '아버님': { label: '아버지', cat: 'parent' },
+    '어머니': { label: '어머니', cat: 'parent' },
+    '엄마': { label: '어머니', cat: 'parent' },
+    '모': { label: '어머니', cat: 'parent' },
+    '어머님': { label: '어머니', cat: 'parent' },
+    '부모': { label: '부모', cat: 'parent' },
+    '부모님': { label: '부모', cat: 'parent' },
+    '아들': { label: '아들', cat: 'child' },
+    '아드님': { label: '아들', cat: 'child' },
+    '딸': { label: '딸', cat: 'child' },
+    '따님': { label: '딸', cat: 'child' },
+    '자녀': { label: '자녀', cat: 'child' },
+    '자식': { label: '자녀', cat: 'child' },
+    '형': { label: '형제·자매', cat: 'sibling' },
+    '오빠': { label: '형제·자매', cat: 'sibling' },
+    '누나': { label: '형제·자매', cat: 'sibling' },
+    '언니': { label: '형제·자매', cat: 'sibling' },
+    '동생': { label: '형제·자매', cat: 'sibling' },
+    '남동생': { label: '형제·자매', cat: 'sibling' },
+    '여동생': { label: '형제·자매', cat: 'sibling' },
+    '형제': { label: '형제·자매', cat: 'sibling' },
+    '자매': { label: '형제·자매', cat: 'sibling' },
+    '남매': { label: '형제·자매', cat: 'sibling' },
+    '장인': { label: '장인', cat: 'inlaw' },
+    '장모': { label: '장모', cat: 'inlaw' },
+    '시아버지': { label: '시아버지', cat: 'inlaw' },
+    '시어머니': { label: '시어머니', cat: 'inlaw' },
+    '사위': { label: '사위', cat: 'inlaw' },
+    '며느리': { label: '며느리', cat: 'inlaw' },
+    '조부': { label: '조부', cat: 'grandparent' },
+    '조모': { label: '조모', cat: 'grandparent' },
+    '조부모': { label: '조부모', cat: 'grandparent' },
+    '할아버지': { label: '조부', cat: 'grandparent' },
+    '할머니': { label: '조모', cat: 'grandparent' },
+    '외조부': { label: '외조부', cat: 'grandparent' },
+    '외할아버지': { label: '외조부', cat: 'grandparent' },
+    '외조모': { label: '외조모', cat: 'grandparent' },
+    '외할머니': { label: '외조모', cat: 'grandparent' },
+    '손자': { label: '손자', cat: 'grandchild' },
+    '손녀': { label: '손녀', cat: 'grandchild' },
+    '손주': { label: '손주', cat: 'grandchild' },
+    '가족': { label: '가족', cat: 'family' }
+  };
+  var REL_LONG_KEYS = Object.keys(REL_WORDS).filter(function (k) { return k.length > 1; })
+    .sort(function (a, b) { return b.length - a.length; });
+
+  // 괄호 안 글자가 관계 키워드인지 판별합니다. (파트 약어 (S)/(A)/(T)/(B) 등은 관계가 아닙니다)
+  function parseRelationWord(word) {
+    var w = String(word || '').replace(/\s+/g, '');
+    if (!w) return null;
+    if (REL_WORDS[w]) return REL_WORDS[w];
+    if (w.length === 1) return null;   // '부'·'모'·'형' 같은 한 글자는 정확히 일치할 때만
+    for (var i = 0; i < REL_LONG_KEYS.length; i++) {
+      if (w.indexOf(REL_LONG_KEYS[i]) >= 0) return REL_WORDS[REL_LONG_KEYS[i]];
+    }
+    return null;
+  }
+
+  function isPartHint(s) {
+    s = String(s || '').trim();
+    if (!s) return false;
+    if (/^(소프라노|앨토|알토|테너|베이스|오케스트라|관현악)$/.test(s)) return true;
+    return /^(SOP|ALTO|ALT|TEN|BASS|ORCH)$/i.test(s);
+  }
+
+  function matchesPartHint(member, hint) {
+    hint = String(hint || '').trim();
+    if (!hint) return true;
+    var g = String(member.group || '');
+    var p = String(member.part || '').toUpperCase();
+    if (g.indexOf(hint) >= 0) return true;
+    var map = { '소프라노': 'SOP', '앨토': 'ALTO', '알토': 'ALTO', '테너': 'TEN', '베이스': 'BASS', '오케스트라': 'ORCH', '관현악': 'ORCH' };
+    if (map[hint] && p.indexOf(map[hint]) >= 0) return true;
+    return p.indexOf(String(hint).toUpperCase()) >= 0;
+  }
+
+  // '김철수(남편)' / '이순신-소프라노(어머니)' / 기존 '신순남권사(S)' 표기를 모두 읽습니다.
+  function parseFamilyEntry(item) {
+    var raw = String(item || '').trim();
+    if (!raw) return null;
+    var relWord = '';
+    var cm = raw.match(/\(([^)]*)\)/);
+    if (cm) relWord = cm[1].trim();
+    var base = raw.replace(/\([^)]*\)/g, '').replace(/[\s·ㆍ]/g, '').trim();
+    if (!base) return null;
+    var name = base, partHint = '';
+    var dash = base.lastIndexOf('-');
+    if (dash > 0) {
+      var tail = base.slice(dash + 1);
+      if (isPartHint(tail)) { name = base.slice(0, dash); partHint = tail; }
+    }
+    var rel = parseRelationWord(relWord);
+    if (rel) return { raw: raw, name: name, partHint: partHint, rel: rel.label, cat: rel.cat };
+    // 괄호가 관계 키워드가 아니면(파트 약어나 직분 등) 기존처럼 '가족'으로 처리합니다.
+    return { raw: raw, name: name, partHint: partHint, rel: '가족', cat: 'family' };
+  }
+
+  // 이름으로 전체 단원(유니크 키)을 찾습니다. '신순남권사'처럼 직분이 붙은 옛 표기도 접두어로 찾습니다.
+  function matchMemberKeysByName(name) {
     var names = [];
-    if (MEMBERS_BY_NAME[base]) {
-      names = [base];
-    } else {
+    if (MEMBERS_BY_NAME[name]) names = [name];
+    else {
       var best = 0;
       Object.keys(MEMBERS_BY_NAME).forEach(function (n) {
-        if (n && base.indexOf(n) === 0) {
+        if (n && name.indexOf(n) === 0) {
           if (n.length > best) { best = n.length; names = [n]; }
           else if (n.length === best && names.indexOf(n) < 0) names.push(n);
         }
       });
     }
+    var out = [];
+    var seen = {};
     names.forEach(function (n) {
       (MEMBERS_BY_NAME[n] || []).forEach(function (m) {
-        if (m._id !== selfId) out.members.push(m);
+        var k = memberUniqueKey(m);
+        if (seen[k]) return;
+        seen[k] = true;
+        out.push({ key: k, member: (MEMBERS_BY_KEY[k] && MEMBERS_BY_KEY[k][0]) || m });
       });
     });
     return out;
   }
 
-  function modalFamilyHTML(m) {
-    if (!m.family) return '';
-    var items = familyItems(m.family);
-    var matched = [];
-    var seen = {};
-    items.forEach(function (it) {
-      var r = matchFamilyMembers(it, m._id);
-      r.members.forEach(function (fm) {
-        if (!seen[fm._id]) { seen[fm._id] = true; matched.push(fm); }
+  // 직접 적힌 관계의 반대편 관계 (예: 아내 ↔ 남편, 어머니 → 자녀, 장인 → 사위·며느리)
+  function inverseRelation(rel, cat) {
+    switch (rel) {
+      case '남편': return { label: '아내', cat: 'spouse' };
+      case '아내': return { label: '남편', cat: 'spouse' };
+      case '배우자': return { label: '배우자', cat: 'spouse' };
+      case '아버지': case '어머니': case '부모': return { label: '자녀', cat: 'child' };
+      case '아들': case '딸': case '자녀': return { label: '부모', cat: 'parent' };
+      case '형제·자매': return { label: '형제·자매', cat: 'sibling' };
+      case '장인': case '장모': return { label: '사위·며느리', cat: 'inlaw' };
+      case '시아버지': case '시어머니': return { label: '며느리', cat: 'inlaw' };
+      case '사위': return { label: '장인·장모', cat: 'inlaw' };
+      case '며느리': return { label: '시부모', cat: 'inlaw' };
+      case '조부': case '조모': case '조부모': case '외조부': case '외조모': return { label: '손주', cat: 'grandchild' };
+      case '손자': case '손녀': case '손주': return { label: '조부모', cat: 'grandparent' };
+      case '가족': return { label: '가족', cat: 'family' };
+      default: return null;
+    }
+  }
+
+  var FAMILY_GRAPH = { edges: {}, externals: {} };
+
+  // 같은 대상에게는 우선순위가 높은(숫자가 작은) 관계 하나만 남깁니다.
+  // 1 = 직접 기재, 2 = 양방향 역추론, 3 = 1촌 간접 확장
+  function addFamilyEdge(G, fromKey, toKey, rel, cat, priority) {
+    if (!fromKey || !toKey || fromKey === toKey) return;
+    if (!G.edges[fromKey]) G.edges[fromKey] = {};
+    var cur = G.edges[fromKey][toKey];
+    if (!cur || priority < cur.priority) G.edges[fromKey][toKey] = { rel: rel, cat: cat, priority: priority };
+  }
+
+  function buildFamilyGraph() {
+    var G = { edges: {}, externals: {} };
+    var keys = Object.keys(MEMBERS_BY_KEY);
+
+    // 1) 직접 기재 (우선순위 1) — 같은 사람의 중복 레코드에 적힌 가족도 함께 모읍니다.
+    keys.forEach(function (key) {
+      var recs = MEMBERS_BY_KEY[key] || [];
+      var seenItem = {};
+      recs.forEach(function (r) {
+        var selfName = String(r.name || '').trim();
+        familyItems(r.family).forEach(function (item) {
+          var p = parseFamilyEntry(item);
+          if (!p || !p.name) return;
+          var uniq = p.name + '|' + p.partHint + '|' + p.rel;
+          if (seenItem[uniq]) return;
+          seenItem[uniq] = true;
+          var cands = matchMemberKeysByName(p.name);
+          // 파트 힌트가 있으면 동명이인 중 해당 파트 단원을 우선합니다.
+          if (p.partHint && cands.length > 1) {
+            var filtered = cands.filter(function (c) { return matchesPartHint(c.member, p.partHint); });
+            if (filtered.length) cands = filtered;
+          }
+          if (!cands.length) {
+            if (p.name !== selfName) {
+              if (!G.externals[key]) G.externals[key] = [];
+              var dupExt = G.externals[key].some(function (x) { return x.name === p.name && x.rel === p.rel; });
+              if (!dupExt) G.externals[key].push({ name: p.name, rel: p.rel, cat: p.cat, raw: p.raw });
+            }
+            return;
+          }
+          cands.forEach(function (c) {
+            if (c.key === key) return;
+            addFamilyEdge(G, key, c.key, p.rel, p.cat, 1);
+          });
+        });
       });
     });
+
+    // 2) 양방향 역추론 (우선순위 2) — 직접 기재를 바탕으로 한 번만 계산합니다.
+    var direct = [];
+    Object.keys(G.edges).forEach(function (a) {
+      Object.keys(G.edges[a]).forEach(function (b) { direct.push([a, b, G.edges[a][b]]); });
+    });
+    direct.forEach(function (e) {
+      var inv = inverseRelation(e[2].rel, e[2].cat);
+      if (inv) addFamilyEdge(G, e[1], e[0], inv.label, inv.cat, 2);
+    });
+
+    // 3) 1촌 간접 확장 (우선순위 3) — 역추론까지 끝난 그래프를 스냅숏으로 떠서 계산합니다.
+    var snap = {};
+    Object.keys(G.edges).forEach(function (a) {
+      snap[a] = {};
+      Object.keys(G.edges[a]).forEach(function (b) { snap[a][b] = G.edges[a][b]; });
+    });
+    function targetsOf(a, cats) {
+      var out = [];
+      var mm = snap[a] || {};
+      Object.keys(mm).forEach(function (b) { if (cats.indexOf(mm[b].cat) >= 0) out.push(b); });
+      return out;
+    }
+    Object.keys(snap).forEach(function (a) {
+      // ③-1 배우자의 부모 → 장인/시어버지·장모/시어머니, 배우자의 자녀 → 자녀
+      targetsOf(a, ['spouse']).forEach(function (sp) {
+        targetsOf(sp, ['parent']).forEach(function (p) {
+          var e = snap[sp][p];
+          var lab = e.rel === '아버지' ? '장인/시아버지' : (e.rel === '어머니' ? '장모/시어머니' : '처가·시가');
+          addFamilyEdge(G, a, p, lab, 'inlaw', 3);
+          addFamilyEdge(G, p, a, '사위·며느리', 'inlaw', 3);
+        });
+        targetsOf(sp, ['child']).forEach(function (ch) {
+          addFamilyEdge(G, a, ch, '자녀', 'child', 3);
+          addFamilyEdge(G, ch, a, '부모', 'parent', 3);
+        });
+      });
+    });
+    // ③-2 같은 부모를 둔 자녀끼리 → 형제·자매
+    var childrenOf = {};
+    Object.keys(snap).forEach(function (a) {
+      Object.keys(snap[a]).forEach(function (b) {
+        var e = snap[a][b];
+        var parent = null, child = null;
+        if (e.cat === 'child') { parent = a; child = b; }
+        else if (e.cat === 'parent') { parent = b; child = a; }
+        if (!parent || !child) return;
+        if (!childrenOf[parent]) childrenOf[parent] = [];
+        if (childrenOf[parent].indexOf(child) < 0) childrenOf[parent].push(child);
+      });
+    });
+    Object.keys(childrenOf).forEach(function (p) {
+      var ch = childrenOf[p];
+      for (var i = 0; i < ch.length; i++) {
+        for (var j = i + 1; j < ch.length; j++) {
+          addFamilyEdge(G, ch[i], ch[j], '형제·자매', 'sibling', 3);
+          addFamilyEdge(G, ch[j], ch[i], '형제·자매', 'sibling', 3);
+        }
+      }
+    });
+    // ③-3 부모의 부모 → 조부모, 손주 (배우자 자녀 확장까지 반영한 최종 그래프 기준)
+    Object.keys(G.edges).forEach(function (a) {
+      Object.keys(G.edges[a]).forEach(function (p) {
+        if (G.edges[a][p].cat !== 'parent') return;
+        var pm = G.edges[p] || {};
+        Object.keys(pm).forEach(function (g) {
+          if (pm[g].cat !== 'parent') return;
+          addFamilyEdge(G, a, g, '조부모', 'grandparent', 3);
+          addFamilyEdge(G, g, a, '손주', 'grandchild', 3);
+        });
+      });
+    });
+
+    FAMILY_GRAPH = G;
+    return G;
+  }
+
+  var REL_ORDER = { spouse: 0, parent: 1, child: 2, sibling: 3, inlaw: 4, grandparent: 5, grandchild: 6, family: 7 };
+
+  function familyEdgesFor(m) {
+    var key = memberUniqueKey(m);
+    var edges = (FAMILY_GRAPH.edges || {})[key] || {};
+    var list = [];
+    Object.keys(edges).forEach(function (tk) {
+      var recs = MEMBERS_BY_KEY[tk];
+      if (!recs || !recs.length) return;
+      list.push({ key: tk, member: recs[0], rel: edges[tk].rel, cat: edges[tk].cat });
+    });
+    list.sort(function (a, b) {
+      var ao = REL_ORDER.hasOwnProperty(a.cat) ? REL_ORDER[a.cat] : 9;
+      var bo = REL_ORDER.hasOwnProperty(b.cat) ? REL_ORDER[b.cat] : 9;
+      if (ao !== bo) return ao - bo;
+      return String(a.member.name || '').localeCompare(String(b.member.name || ''), 'ko');
+    });
+    return list;
+  }
+
+  function modalFamilyHTML(m) {
+    var edges = familyEdgesFor(m);
+    var exts = (FAMILY_GRAPH.externals || {})[memberUniqueKey(m)] || [];
+    if (!m.family && !edges.length && !exts.length) return '';
     var html = '<div class="mm-sec">' +
-      '<p class="mm-sec-h"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>가족</p>' +
-      '<div class="mm-fam-text">' + esc(m.family) + '</div>';
-    if (matched.length) {
+      '<p class="mm-sec-h"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>가족</p>';
+    if (m.family) html += '<div class="mm-fam-text">' + esc(m.family) + '</div>';
+    if (edges.length) {
       html += '<div class="mm-fams">';
-      matched.forEach(function (fm) {
-        var ph = fm.photo ? thumbUrl(fm.photo) : '';
-        var role = memberRoleLine(fm);
-        html += '<button type="button" class="mm-fam" data-mm-go="' + esc(fm._id) + '" aria-label="' + esc(fm.name) + ' 상세 보기">' +
+      edges.forEach(function (e) {
+        var disp = mergeDuplicateMember(e.member);
+        var ph = disp.photo ? thumbUrl(disp.photo) : '';
+        var role = memberRoleLine(disp);
+        html += '<button type="button" class="mm-fam" data-mm-go="' + esc(disp._id) + '" data-rel="' + esc(e.rel) + '" aria-label="' + esc(disp.name) + ' ' + esc(e.rel) + ' 상세 보기">' +
             '<span class="mm-fam-ava">' +
-              '<span aria-hidden="true">' + esc(initial(fm.name)) + '</span>' +
+              '<span aria-hidden="true">' + esc(initial(disp.name)) + '</span>' +
               (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy" decoding="async">' : '') +
             '</span>' +
-            '<span class="mm-fam-t"><b>' + esc(fm.name) + '</b><span>' + esc([fm.group, role].filter(Boolean).join(' · ')) + '</span></span>' +
+            '<span class="mm-fam-t">' +
+              '<span class="mm-fam-nm"><b>' + esc(disp.name) + '</b><span class="mm-rel mm-rel-' + esc(e.cat) + '">' + esc(e.rel) + '</span></span>' +
+              '<span class="mm-fam-sub">' + esc([disp.group, role].filter(Boolean).join(' · ')) + '</span>' +
+            '</span>' +
             '<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>' +
           '</button>';
       });
       html += '</div><p class="mm-fam-note">성가대 단원으로 연결되어 있어요. 누르면 바로 상세 정보로 이동합니다.</p>';
+    }
+    if (exts.length) {
+      html += '<div class="mm-exts">';
+      exts.forEach(function (x) {
+        html += '<span class="mm-ext mm-ext-' + esc(x.cat) + '" data-ext="' + esc(x.name) + '"><span class="mm-rel mm-rel-' + esc(x.cat) + '">' + esc(x.rel) + '</span>' + esc(x.name) + ' <small>(미등록)</small></span>';
+      });
+      html += '</div>';
     }
     return html + '</div>';
   }
@@ -1172,7 +1524,8 @@
   function memberModalHTML(m) {
     var photo = m.photo ? String(m.photo).replace(/=(w|s|h)\d+(-[a-z0-9]+)?$/i, '=w480') : '';
     var tags = '';
-    if (m.group) tags += '<span class="mm-tag t-dark">' + esc(m.group) + '</span>';
+    var groupTag = memberGroupsLabel(m);
+    if (groupTag) tags += '<span class="mm-tag t-dark">' + esc(groupTag) + '</span>';
     if (m.duty) tags += '<span class="mm-tag">' + esc(m.duty) + '</span>';
     if (m.part) tags += '<span class="mm-tag t-teal">' + esc(m.part) + '</span>';
     if (m.pos) tags += '<span class="mm-tag t-teal">' + esc(m.pos) + '</span>';
