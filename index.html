@@ -226,6 +226,40 @@
   .bk.l3{padding-left:34px;text-indent:-9px;font-size:13px;color:#4A5C74;}
   .bk.bullet{padding-left:18px;text-indent:-9px;font-size:13px;color:#4A5C74;}
 
+  /* ── 찬양·공지 ─────────────────────────────────── */
+  .wcard{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,45,80,.04);}
+  .wcard.now{border-color:#BFE0DA;box-shadow:0 10px 24px -18px rgba(15,118,110,.6),0 1px 2px rgba(20,45,80,.04);}
+  .wtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
+  .wdate{font-size:15px;font-weight:800;color:#12233C;letter-spacing:-.2px;line-height:1.2;}
+  .wdate span{font-size:12.5px;font-weight:700;color:#7B8AA0;margin-left:3px;}
+  .wbadges{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
+  .wkind{font-size:11px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:4px 9px;line-height:1.25;border:1px solid #DCE5F0;background:#EEF3FA;color:#2B4C78;white-space:nowrap;}
+  .wkind.k-teal{background:var(--teal-bg);border-color:var(--teal-line);color:var(--teal);}
+  .wkind.k-indigo{background:#EEF0FB;border-color:#D9DEF4;color:#3D4C97;}
+  .wkind.k-gray{background:#F2F4F8;border-color:#E2E7EF;color:#5B6C84;}
+  .wnow{font-size:10.5px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:4px 8px;line-height:1.25;color:#fff;white-space:nowrap;background:linear-gradient(135deg,#0F766E,#13A093);box-shadow:0 3px 9px -4px rgba(15,118,110,.65);}
+  .wthumb{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(150deg,#DCE7F4,#C7D7EC);text-decoration:none;}
+  .wthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+  .wthumb .wph{position:absolute;inset:0;display:grid;place-items:center;}
+  .wthumb .wph .ic{width:30px;height:30px;color:#8CA3BF;}
+  .wplay{position:absolute;left:50%;top:50%;width:54px;height:54px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(15,30,55,.72);display:grid;place-items:center;box-shadow:0 6px 18px -4px rgba(10,25,50,.5);transition:transform .12s ease,background .15s ease;}
+  .wplay .ic{width:22px;height:22px;color:#fff;margin-left:2px;}
+  .wthumb:active .wplay{transform:translate(-50%,-50%) scale(.92);background:rgba(15,118,110,.9);}
+  .wthumb:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .wtitle{margin-top:10px;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.25px;line-height:1.42;word-break:keep-all;overflow-wrap:anywhere;}
+  .wacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
+  .wact{display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:-.1px;color:#2B4C78;background:#F3F7FC;border:1px solid #DCE6F2;border-radius:999px;padding:6px 11px;text-decoration:none;cursor:pointer;line-height:1.2;}
+  .wact:active{background:#E6EEF9;}
+  .wact .ic{width:13px;height:13px;}
+  .wframe{position:relative;aspect-ratio:16/9;margin-top:10px;border-radius:12px;overflow:hidden;background:#0F172A;}
+  .wframe iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;}
+  .wnotice{margin-top:10px;padding:10px 12px;border-radius:12px;background:#F5F9FD;border:1px solid #DFE9F5;}
+  .wnotice-h{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:800;color:#2B4C78;letter-spacing:.02em;}
+  .wnotice-h .ic{width:13px;height:13px;}
+  .wnotice ul{margin:5px 0 0;padding:0;list-style:none;display:grid;gap:3px;}
+  .wnotice li{position:relative;padding-left:11px;font-size:13px;line-height:1.55;color:#33445C;word-break:keep-all;overflow-wrap:anywhere;}
+  .wnotice li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:#4A6B96;}
+
   /* ── 로그인 화면 (자체 인증: 이름 + 휴대폰 뒤 4자리) ── */
   #login{
     min-height:100vh; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center;
@@ -339,6 +373,9 @@
   <symbol id="i-up" viewBox="0 0 24 24"><path d="m6 14.5 6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" fill="currentColor"/></symbol>
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 4v6h-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.2v13.6a1 1 0 0 0 1.53.85l10.4-6.8a1 1 0 0 0 0-1.7L9.53 4.35A1 1 0 0 0 8 5.2Z" fill="currentColor"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M12 22a2.2 2.2 0 0 0 2.2-2.2H9.8A2.2 2.2 0 0 0 12 22Zm6.5-5V11a6.5 6.5 0 1 0-13 0v6l-1.6 1.9h16.2L18.5 17Z" fill="currentColor"/></symbol>
+  <symbol id="i-yt" viewBox="0 0 24 24"><path d="M21.6 7.2a2.5 2.5 0 0 0-1.76-1.77C18.25 5 12 5 12 5s-6.25 0-7.84.43A2.5 2.5 0 0 0 2.4 7.2 26 26 0 0 0 2 12a26 26 0 0 0 .4 4.8 2.5 2.5 0 0 0 1.76 1.77C5.75 19 12 19 12 19s6.25 0 7.84-.43a2.5 2.5 0 0 0 1.76-1.77A26 26 0 0 0 22 12a26 26 0 0 0-.4-4.8ZM10 15.2V8.8l5.5 3.2Z" fill="currentColor"/></symbol>
 </svg>
 
 <section id="login" hidden aria-labelledby="lg-title">
@@ -505,9 +542,14 @@
 
   /* ── 탭 ─────────────────────────────────────── */
   function buildTabs(data) {
-    var list = (data.tabs || []).map(function (t) {
+    var parts = (data.tabs || []).map(function (t) {
       return { key: t.key, label: t.label, count: t.count };
     });
+    var list = [];
+    // '찬양·공지'는 임원 탭 바로 옆에 두어 눈에 잘 띄게 합니다.
+    if (parts.length) list.push(parts[0]);
+    list.push({ key: 'worship', label: '찬양·공지', count: 0 });
+    for (var i = 1; i < parts.length; i++) list.push(parts[i]);
     list.push({ key: 'history', label: '연혁', count: 0 });
     list.push({ key: 'rules', label: '규범', count: 0 });
     return list;
@@ -517,7 +559,8 @@
     var html = '';
     tabs.forEach(function (t) {
       var on = (t.key === state.tab && !state.q) ? ' on' : '';
-      var n = (t.key !== 'history' && t.key !== 'rules' && t.count) ? '<span class="n">' + t.count + '</span>' : '';
+      var hasN = (t.key !== 'history' && t.key !== 'rules' && t.key !== 'worship');
+      var n = (hasN && t.count) ? '<span class="n">' + t.count + '</span>' : '';
       html += '<button class="tab' + on + '" type="button" data-tab="' + esc(t.key) + '">' + esc(t.label) + n + '</button>';
     });
     elTabs.innerHTML = html;
@@ -620,7 +663,125 @@
     return html;
   }
 
+  /* ── 찬양·공지 ───────────────────────────────── */
+  var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function worshipDateLabel(d) {
+    var m = String(d || '').match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
+    if (!m) return String(d || '');
+    var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var wd = isNaN(dt.getTime()) ? '' : ' (' + WEEKDAYS[dt.getDay()] + ')';
+    return m[1] + '.' + ('0' + m[2]).slice(-2) + '.' + ('0' + m[3]).slice(-2) + wd;
+  }
+
+  function kindClass(kind) {
+    var k = String(kind || '');
+    if (k.indexOf('오전') >= 0) return ' k-teal';
+    if (k.indexOf('저녁') >= 0) return ' k-indigo';
+    if (k.indexOf('연습') >= 0) return ' k-gray';
+    return '';
+  }
+
+  // 공지내용은 ' / ' (양쪽에 띄어쓰기) 또는 줄바꿈으로 나눠 여러 줄로 보여 줍니다.
+  // '12/2(수)' 같은 날짜 표기를 자르지 않도록 띄어쓰기 있는 슬래시만 구분자로 봅니다.
+  function noticeLines(notice) {
+    return String(notice || '').split(/\s+\/\s+|\r?\n+/).map(function (s) {
+      return s.replace(/^\s+|\s+$/g, '');
+    }).filter(function (s) { return !!s; });
+  }
+
+  function renderWorship() {
+    var list = (DATA && DATA.worships) || [];
+    var html = '<div class="phead"><h2>찬양·공지</h2><p>주일 찬양곡과 성가대 공지를 모아 두었습니다</p></div>';
+    if (!list.length) {
+      return html + '<p class="empty">찬양·공지 자료가 없습니다.<br>구글 시트 ‘찬양_공지’ 탭에 내용을 넣으면 여기에 표시됩니다.</p>';
+    }
+
+    // 가장 최신 날짜의 카드에 '이번 주' 뱃지를 답니다.
+    var newest = '';
+    list.forEach(function (w) { if ((w.date || '') > newest) newest = w.date || ''; });
+
+    list.forEach(function (w) {
+      var vid = w.videoId || '';
+      var url = w.url || (vid ? 'https://youtu.be/' + vid : '');
+      var isNow = !!newest && w.date === newest;
+
+      var thumb = '';
+      if (vid) {
+        thumb = '<a class="wthumb" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(w.title || '찬양 영상') + ' 유튜브에서 열기">' +
+            '<span class="wph" aria-hidden="true"><svg class="ic"><use href="#i-yt"/></svg></span>' +
+            '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" data-yt="' + esc(vid) + '" alt="" loading="lazy" decoding="async">' +
+            '<span class="wplay" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
+          '</a>';
+      }
+
+      var acts = '';
+      if (vid || url) {
+        acts = '<div class="wacts">' +
+          (vid ? '<button class="wact" type="button" data-embed="' + esc(vid) + '" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기</button>' : '') +
+          '<a class="wact" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
+        '</div>';
+      }
+
+      var notice = noticeLines(w.notice);
+      var noticeHTML = notice.length
+        ? '<div class="wnotice"><div class="wnotice-h"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>공지</div><ul>' +
+            notice.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') +
+          '</ul></div>'
+        : '';
+
+      html += '<article class="wcard' + (isNow ? ' now' : '') + '">' +
+          '<div class="wtop">' +
+            '<div class="wdate">' + esc(worshipDateLabel(w.date)) + '</div>' +
+            '<div class="wbadges">' +
+              (w.kind ? '<span class="wkind' + kindClass(w.kind) + '">' + esc(w.kind) + '</span>' : '') +
+              (isNow ? '<span class="wnow">이번 주</span>' : '') +
+            '</div>' +
+          '</div>' +
+          thumb +
+          (w.title ? '<div class="wtitle">' + esc(w.title) + '</div>' : '') +
+          acts +
+          '<div class="wframe" hidden></div>' +
+          noticeHTML +
+        '</article>';
+    });
+    return html;
+  }
+
+  // 카드 안에서 바로 유튜브 보기 ↔ 썸네일로 되돌리기
+  function toggleWorshipEmbed(btn) {
+    var card = btn.closest ? btn.closest('.wcard') : null;
+    if (!card) return;
+    var frame = card.querySelector('.wframe');
+    var thumb = card.querySelector('.wthumb');
+    var vid = btn.getAttribute('data-embed');
+    if (!frame || !vid) return;
+
+    if (!frame.hidden) {
+      frame.hidden = true;
+      frame.innerHTML = '';
+      if (thumb) thumb.style.display = '';
+      btn.setAttribute('aria-expanded', 'false');
+      btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기';
+      return;
+    }
+    frame.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&playsinline=1&rel=0" title="찬양 영상 재생" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+    frame.hidden = false;
+    if (thumb) thumb.style.display = 'none';
+    btn.setAttribute('aria-expanded', 'true');
+    btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-x"/></svg>재생 닫기';
+  }
+
   /* ── 화면 그리기 ─────────────────────────────── */
+  function bodyHTML() {
+    if (state.q) return renderSearch();
+    var key = state.tab;
+    if (key === 'worship') return renderWorship();
+    if (key === 'history') return renderHistory();
+    if (key === 'rules') return renderRules();
+    return renderPart(key);
+  }
+
   function render() {
     renderTabs();
     elCount.textContent = '총 ' + DATA.total + '명';
@@ -632,10 +793,7 @@
 
     elHdr.classList.toggle('searching', !!state.q);
 
-    if (state.q) elBody.innerHTML = renderSearch();
-    else if (key === 'history') elBody.innerHTML = renderHistory();
-    else if (key === 'rules') elBody.innerHTML = renderRules();
-    else elBody.innerHTML = renderPart(key);
+    elBody.innerHTML = bodyHTML();
 
     var warn = (DATA.warnings && DATA.warnings.length)
       ? '<div class="warn">일부 자료를 불러오지 못했습니다: ' + esc(DATA.warnings.join(' / ')) + '</div>'
@@ -979,6 +1137,11 @@
   });
 
   elBody.addEventListener('click', function (e) {
+    var emb = e.target.closest ? e.target.closest('[data-embed]') : null;
+    if (emb) {
+      toggleWorshipEmbed(emb);
+      return;
+    }
     var b = e.target.closest ? e.target.closest('[data-jump]') : null;
     if (!b) return;
     var node = document.getElementById(b.getAttribute('data-jump'));
@@ -1009,7 +1172,7 @@
           return label;
         })();
         elHdr.classList.toggle('searching', !!v);
-        elBody.innerHTML = v ? renderSearch() : (state.tab === 'history' ? renderHistory() : state.tab === 'rules' ? renderRules() : renderPart(state.tab));
+        elBody.innerHTML = bodyHTML();
       }
     }, 130);
   });
@@ -1113,6 +1276,23 @@
   elBody.addEventListener('error', function (e) {
     var img = e.target;
     if (!img || img.tagName !== 'IMG') return;
+    // 유튜브 썸네일은 다른 주소로 한 번씩 더 시도하고, 그래도 실패하면 밑의 기본 아이콘을 보여 줍니다.
+    var yt = img.getAttribute('data-yt');
+    if (yt) {
+      var tried = img.getAttribute('data-yt-try') || '';
+      if (!tried) {
+        img.setAttribute('data-yt-try', '1');
+        img.setAttribute('src', 'https://img.youtube.com/vi/' + yt + '/hqdefault.jpg');
+        return;
+      }
+      if (tried === '1') {
+        img.setAttribute('data-yt-try', '2');
+        img.setAttribute('src', 'https://i.ytimg.com/vi/' + yt + '/mqdefault.jpg');
+        return;
+      }
+      img.style.display = 'none';
+      return;
+    }
     var full = img.getAttribute('data-full');
     if (full && img.getAttribute('src') !== full) { img.setAttribute('src', full); return; }
     if (img.parentNode) img.parentNode.removeChild(img);

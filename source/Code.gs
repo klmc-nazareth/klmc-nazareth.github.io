@@ -6,6 +6,9 @@
  *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태)
  *   · 나사렛_연혁  : B열에 연혁 (날짜 줄 + 설명 줄)
  *   · 나사렛_규범  : B열에 규범 (제N장 / 제N조 / 본문)
+ *   · 찬양_공지    : 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크 E공지내용)
+ *                   C(찬양제목)를 비워 두고 D에 유튜브 링크만 넣어도
+ *                   서버가 YouTube oEmbed로 제목을 가져와 채워 줍니다.
  * 시트 값을 고치면 웹앱을 새로고침했을 때 바로 반영됩니다.
  *
  * [인증 방식]
@@ -48,6 +51,11 @@ const FORM_SHEET = '단원_관리';       // 신규 등록 입력 폼
 const TOC_SHEET = '대원·단원 수첩';   // 목차 탭
 const HISTORY_SHEET = '나사렛_연혁';  // 연혁
 const RULES_SHEET = '나사렛_규범';    // 규범
+const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크 E공지내용)
+const WORSHIP_COLUMNS = 5;            // 찬양_공지 A~E
+const WORSHIP_TITLE_FALLBACK = '찬양 영상';   // 제목을 가져오지 못했을 때 표시
+const YT_TITLE_CACHE_PREFIX = 'choir_yt_title_';
+const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
 
 const WEBAPP_TITLE = '광림교회 나사렛성가대 수첩';
 const TIMEZONE = 'Asia/Seoul';
@@ -286,6 +294,7 @@ function buildChoirPayload_(ss, memberName, token) {
 
   let history = { intro: '', items: [] };
   let rules = { meta: '', blocks: [] };
+  let worships = [];
   try {
     history = readHistory_(ss);
   } catch (e) {
@@ -295,6 +304,11 @@ function buildChoirPayload_(ss, memberName, token) {
     rules = readRules_(ss);
   } catch (e) {
     warnings.push('나사렛_규범 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+  }
+  try {
+    worships = readWorships_(ss);
+  } catch (e) {
+    warnings.push('찬양_공지 시트를 읽지 못했습니다 (' + errText_(e) + ')');
   }
 
   return {
@@ -306,6 +320,7 @@ function buildChoirPayload_(ss, memberName, token) {
     addressMode: ADDRESS_MODE,
     history: history,
     rules: rules,
+    worships: worships,
     warnings: warnings,
     generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
   };
@@ -611,6 +626,154 @@ function readRules_(ss) {
 }
 
 /* ==================================================================
+ *  찬양·공지 읽기 (찬양_공지 시트)
+ *  A: 날짜(YYYY-MM-DD) | B: 구분 | C: 찬양제목 | D: 유튜브링크 | E: 공지내용
+ *  · 최신 날짜순(내림차순)으로 정렬하고, 같은 날은 시트 순서를 유지합니다.
+ *  · C가 비어 있고 D에 유튜브 링크가 있으면 YouTube oEmbed로 제목을 가져와
+ *    캐시에 담고, 받은 제목을 시트 C칸에도 채워 둡니다. 실패하면 '찬양 영상'.
+ * ================================================================== */
+
+/**
+ * 찬양_공지 시트를 읽어 [{ date, kind, title, url, videoId, notice }] 로 정리합니다.
+ * @param {Spreadsheet} ss
+ * @return {Array<Object>}
+ */
+function readWorships_(ss) {
+  const sh = ss.getSheetByName(WORSHIP_SHEET);
+  if (!sh) throw new Error('SHEET_MISSING:' + WORSHIP_SHEET);
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return [];
+
+  const values = sh.getRange(2, 1, lastRow - 1, WORSHIP_COLUMNS).getValues();
+  const items = [];
+
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const date = normalizeWorshipDate_(row[0]);
+    const kind = text_(row[1]);
+    let title = text_(row[2]);
+    const url = normalizeYoutubeUrl_(row[3]);
+    const notice = text_(row[4]);
+    if (!date && !kind && !title && !url && !notice) continue;   // 빈 줄
+    if (!title && !url && !notice) continue;                     // 날짜·구분만 있는 줄은 보여 줄 내용이 없음
+
+    const videoId = youtubeId_(url);
+    if (!title) {
+      if (videoId) {
+        title = youtubeTitle_(videoId);         // 캐시 → oEmbed
+        if (title) {
+          writeWorshipTitle_(sh, i + 2, title);  // 시트 C칸이 비어 있으면 채워 둡니다
+        } else {
+          title = WORSHIP_TITLE_FALLBACK;
+        }
+      } else if (url) {
+        title = WORSHIP_TITLE_FALLBACK;
+      }
+    }
+
+    items.push({
+      date: date,
+      kind: kind,
+      title: title,
+      url: url,
+      videoId: videoId,
+      notice: notice,
+      _order: i
+    });
+  }
+
+  // 최신 날짜순(내림차순). 같은 날짜는 시트에 적힌 순서 그대로.
+  items.sort(function (a, b) {
+    const da = a.date || '';
+    const db = b.date || '';
+    if (da !== db) return da < db ? 1 : -1;
+    return a._order - b._order;
+  });
+  items.forEach(function (it) { delete it._order; });
+  return items;
+}
+
+/** 날짜 칸을 YYYY-MM-DD 문자열로 맞춥니다. (Date 객체·2026.12.20 같은 표기도 허용) */
+function normalizeWorshipDate_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd');
+  }
+  const s = text_(v);
+  if (!s) return '';
+  const m = s.match(/^(\d{4})\s*[.\-/년]\s*(\d{1,2})\s*[.\-/월]\s*(\d{1,2})/);
+  if (m) return m[1] + '-' + pad2_(m[2]) + '-' + pad2_(m[3]);
+  return s;
+}
+
+function pad2_(n) {
+  const s = String(n);
+  return s.length < 2 ? '0' + s : s;
+}
+
+/** 유튜브 링크 칸을 정리합니다. 링크만 있거나 영상 ID만 있어도 통하게 맞춥니다. */
+function normalizeYoutubeUrl_(v) {
+  const s = text_(v);
+  if (!s) return '';
+  if (/^https?:\/\//i.test(s)) return s;
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return 'https://youtu.be/' + s;   // 영상 ID만 적은 경우
+  if (/^(?:www\.|m\.)?(?:youtube\.com|youtu\.be)\//i.test(s)) return 'https://' + s;
+  return s;
+}
+
+/**
+ * 유튜브 주소에서 11자리 영상 ID를 뽑습니다.
+ * youtu.be/ID · youtube.com/watch?v=ID · /shorts/ID · /embed/ID · /live/ID 모두 처리.
+ */
+function youtubeId_(u) {
+  const s = text_(u);
+  if (!s) return '';
+  if (/^[A-Za-z0-9_-]{11}$/.test(s)) return s;
+  let m = s.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:[^#]*&)?v=|shorts\/|embed\/|live\/|v\/))([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  m = s.match(/[?&]v=([A-Za-z0-9_-]{11})/);
+  if (m) return m[1];
+  return '';
+}
+
+/** 유튜브 영상 제목: 캐시 → YouTube oEmbed. 못 가져오면 빈 문자열. */
+function youtubeTitle_(videoId) {
+  if (!videoId) return '';
+  const cache = CacheService.getScriptCache();
+  const key = YT_TITLE_CACHE_PREFIX + videoId;
+  try {
+    const hit = cache.get(key);
+    if (hit) return hit;
+  } catch (e) { /* 캐시를 못 쓰면 oEmbed만 시도 */ }
+
+  const title = fetchYoutubeTitle_(videoId);
+  if (title) {
+    try { cache.put(key, title, YT_TITLE_CACHE_SECONDS); } catch (e) { /* 무시 */ }
+  }
+  return title;
+}
+
+function fetchYoutubeTitle_(videoId) {
+  try {
+    const watchUrl = 'https://www.youtube.com/watch?v=' + videoId;
+    const oembed = 'https://www.youtube.com/oembed?url=' + encodeURIComponent(watchUrl) + '&format=json';
+    const res = UrlFetchApp.fetch(oembed, { muteHttpExceptions: true });
+    if (res.getResponseCode() !== 200) return '';
+    const data = JSON.parse(res.getContentText());
+    return (data && data.title) ? String(data.title).trim() : '';
+  } catch (e) {
+    return '';
+  }
+}
+
+/** 비어 있던 찬양제목을 시트 C칸에 적어 둡니다. (못 써도 화면에는 제목이 내려갑니다) */
+function writeWorshipTitle_(sh, row, title) {
+  try {
+    sh.getRange(row, 3).setValue(title);
+  } catch (e) { /* 무시 */ }
+}
+
+/* ==================================================================
  *  주소 정리 (개인정보 보호)
  * ================================================================== */
 
@@ -765,6 +928,7 @@ function onOpen() {
     .addItem('📷 사진 파일 업로드 (D16)', 'openPhotoUploader')
     .addItem('🧹 입력칸 초기화', 'clearForm')
     .addSeparator()
+    .addItem('🎵 빈 찬양제목 채우기', 'fillEmptyWorshipTitles')
     .addItem('🏠 수첩 목차 열기', 'openIndex')
     .addToUi();
 }
@@ -795,6 +959,46 @@ function uploadMemberPhoto(base64Data, mimeType, fileName) {
   const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
   form.getRange(16, FORM_VALUE_COL).setValue(url);
   return url;
+}
+
+/**
+ * 찬양_공지 탭에서 찬양제목(C열)이 비어 있고 유튜브 링크(D열)가 있는 줄의
+ * 제목을 YouTube oEmbed로 가져와 채웁니다. (메뉴: 성가대 관리 → 🎵 빈 찬양제목 채우기)
+ */
+function fillEmptyWorshipTitles() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss) return;   // 독립 스크립트(웹앱 전용)에서는 동작하지 않습니다.
+  const sh = ss.getSheetByName(WORSHIP_SHEET);
+  if (!sh) {
+    SpreadsheetApp.getUi().alert('"' + WORSHIP_SHEET + '" 탭을 찾을 수 없습니다.');
+    return;
+  }
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) {
+    ss.toast('채울 찬양제목이 없습니다.', '🎵 빈 찬양제목 채우기', 4);
+    return;
+  }
+
+  const values = sh.getRange(2, 1, lastRow - 1, WORSHIP_COLUMNS).getValues();
+  let filled = 0;
+  let failed = 0;
+  for (let i = 0; i < values.length; i++) {
+    const title = text_(values[i][2]);
+    const videoId = youtubeId_(normalizeYoutubeUrl_(values[i][3]));
+    if (title || !videoId) continue;
+    const found = youtubeTitle_(videoId);
+    if (found) {
+      sh.getRange(i + 2, 3).setValue(found);
+      filled++;
+    } else {
+      failed++;
+    }
+  }
+
+  let msg = filled ? filled + '곡의 찬양제목을 채웠습니다.' : '채울 찬양제목이 없습니다.';
+  if (failed) msg += ' (' + failed + '곡은 제목을 가져오지 못했습니다)'; 
+  ss.toast(msg, '🎵 빈 찬양제목 채우기', 5);
 }
 
 /** 목차 탭으로 이동합니다. */
