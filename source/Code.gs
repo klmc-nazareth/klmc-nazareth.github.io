@@ -354,9 +354,10 @@ function authSecret_() {
 
 /** name + exp 를 HMAC-SHA256 으로 서명해 돌려줍니다. */
 function signAuth_(name, exp) {
-  // 한글 이름이 '?' 로 뭉개지지 않도록 입력을 UTF-8 바이트로 넣습니다.
+  // 한글 이름이 '?' 로 뭉개지지 않도록 입력과 비밀값을 모두 UTF-8 바이트로 넣습니다.
   const bytes = Utilities.computeHmacSha256Signature(
-    Utilities.newBlob(name + '\n' + exp).getBytes(), authSecret_());
+    Utilities.newBlob(name + '\n' + exp).getBytes(),
+    Utilities.newBlob(authSecret_()).getBytes());
   return Utilities.base64EncodeWebSafe(bytes);
 }
 
