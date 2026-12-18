@@ -14,15 +14,24 @@
  *  · 잘못된 입력이 AUTH_MAX_FAILS 회 연속되면 AUTH_LOCK_SECONDS 동안 잠깁니다.
  *  · 성공하면 서명된 세션 토큰을 돌려주고, 이후 getChoirData(token) 로만 데이터를 엽니다.
  *
+ * [구조]
+ *  · 화면(프론트): https://klmc-nazareth.github.io/ (GitHub Pages, index.html)
+ *  · 데이터(API)  : 이 Apps Script 웹앱의 doPost(e) JSON API
+ *      - action:'login' → loginChoir(name, last4)
+ *      - action:'data'  → getChoirData(token)
+ *      - doGet ?action=ping → { ok:true }
+ *    구글 회색 경고 배너 없이 고정 도메인에서 열리고, localStorage 토큰이 유지됩니다.
+ *
  * [넣는 방법]
- *  1) 모바일 크롬에서 script.google.com → 새 프로젝트 → 이 파일 내용을 Code.gs 에 붙여넣기
+ *  1) 모바일 크롬에서 script.google.com → 프로젝트 → 이 파일 내용을 Code.gs 에 붙여넣기
  *     (시트 안 [확장 프로그램] → [Apps Script] 로 열어도 그대로 동작합니다.)
  *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 nasaret_Index.html 내용을 붙여넣기
- *  3) [배포] → [새 배포] → 유형 "웹 앱"
+ *     (Apps Script /exec 주소로 직접 들어오면 이 Index 화면이 그대로 보입니다.)
+ *  3) [배포] → [배포 관리] → 수정 → 버전 "새 버전" → "배포"
  *       · 설명: 나사렛성가대 수첩
  *       · 다음 사용자로 실행: "나" (hanseung0609@gmail.com)
  *       · 액세스 권한: "모든 사용자"
- *  4) 배포 후 나오는 웹 앱 URL을 단원분들께 공유
+ *  4) 배포 후 나오는 웹 앱 URL은 GitHub Pages(index.html)의 API_EXEC_URL 과 같아야 합니다.
  *
  * ※ 실행을 "나"로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다.
  *    그래서 접속한 사람은 구글 로그인 없이도 열 수 있고, 대신 위 자체 인증으로
@@ -106,14 +115,59 @@ const FIELDS = [
  * ================================================================== */
 
 /**
- * 웹앱 화면을 돌려줍니다. (배포 URL로 접속할 때 실행)
- * @param {Object} e 배포 URL 파라미터 (사용하지 않음)
- * @return {HtmlOutput}
+ * GET 진입점.
+ *  · /exec?action=ping → { ok: true } JSON (GitHub Pages 프론트가 API 상태를 확인할 때)
+ *  · 그 밖의 일반 브라우저 접속 → 기존 Index 화면을 그대로 보여 줍니다.
+ *    (Index.html 은 google.script.run 이 있으면 그걸 쓰고, 없으면 /exec JSON API 로 통신합니다.)
+ * @param {Object} e 배포 URL 파라미터
+ * @return {HtmlOutput|TextOutput}
  */
 function doGet(e) {
+  if (e && e.parameter && e.parameter.action === 'ping') {
+    return jsonOutput_({ ok: true });
+  }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(WEBAPP_TITLE)
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
+}
+
+/**
+ * JSON API 진입점 (GitHub Pages 프론트에서 호출)
+ *  · 요청: fetch(API_EXEC_URL, {
+ *      method: 'POST',
+ *      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+ *      body: JSON.stringify({ action, name, last4, token })
+ *    })
+ *    처럼 Content-Type 을 text/plain 으로 보내면 CORS preflight(OPTIONS) 없이 전달됩니다.
+ *  · action === 'login' → loginChoir(name, last4)
+ *  · action === 'data'  → getChoirData(token)
+ *  · 예외 → { ok:false, error:{ code:'ERROR', detail:... } }
+ * @param {Object} e POST 요청
+ * @return {TextOutput} JSON
+ */
+function doPost(e) {
+  try {
+    const raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '';
+    const body = raw ? JSON.parse(raw) : {};
+    const action = body && body.action;
+    let res;
+    if (action === 'login') {
+      res = loginChoir(body.name, body.last4);
+    } else if (action === 'data') {
+      res = getChoirData(body.token);
+    } else {
+      res = { ok: false, error: { code: 'ERROR', detail: '요청을 처리할 수 없습니다.' } };
+    }
+    return jsonOutput_(res);
+  } catch (err) {
+    return jsonOutput_({ ok: false, error: { code: 'ERROR', detail: errText_(err) } });
+  }
+}
+
+/** 객체를 JSON 문자열 응답으로 돌려줍니다. */
+function jsonOutput_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
 }
 
 /**

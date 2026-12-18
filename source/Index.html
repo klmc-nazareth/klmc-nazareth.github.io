@@ -202,7 +202,7 @@
 
   /* ── 로그인 화면 (자체 인증: 이름 + 휴대폰 뒤 4자리) ── */
   #login{
-    min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    min-height:100vh; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center;
     padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px);
     background:
       radial-gradient(120% 80% at 100% 0%, rgba(15,118,110,.11) 0%, rgba(15,118,110,0) 55%),
@@ -210,7 +210,7 @@
       var(--bg);
   }
   .lg-card{
-    width:100%; max-width:380px; background:rgba(255,255,255,.95);
+    width:100%; max-width:380px; margin:auto; background:rgba(255,255,255,.95);
     -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
     border:1px solid rgba(255,255,255,.9); border-radius:24px; padding:30px 24px 24px; text-align:center;
     box-shadow:0 24px 60px -30px rgba(15,35,64,.38),0 2px 6px rgba(20,45,80,.04);
@@ -255,7 +255,24 @@
     width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff;
     border-radius:50%; animation:sp .7s linear infinite; flex:0 0 auto;
   }
-  .lg-note{margin:18px 0 0; font-size:11px; color:#9AA7B8; line-height:1.6; word-break:keep-all;}
+  .lg-note{margin:0; font-size:11px; color:#9AA7B8; line-height:1.6; word-break:keep-all;}
+
+  /* ── 간단한 이용 안내 ─────────────────────────── */
+  .lg-guide{
+    margin:18px 0 0; padding:12px 12px 11px; border-radius:14px;
+    background:#F5F8FC; border:1px solid #E3EAF4; text-align:left;
+  }
+  .lg-guide b{color:var(--navy); font-weight:800;}
+  .lg-guide-t{
+    margin:0 0 7px; display:flex; align-items:center; gap:6px;
+    font-size:11px; font-weight:800; letter-spacing:.02em; color:#63748C;
+  }
+  .lg-guide-t::before{content:""; width:6px; height:6px; border-radius:50%; background:linear-gradient(145deg,#26466F,#0F766E); flex:0 0 auto;}
+  .lg-guide ul{margin:0; padding:0; list-style:none; display:grid; gap:5px;}
+  .lg-guide li{position:relative; padding-left:11px; font-size:11.5px; line-height:1.55; color:#46586F; word-break:keep-all;}
+  .lg-guide li::before{content:""; position:absolute; left:0; top:7px; width:4px; height:4px; border-radius:50%; background:#9FB2C9;}
+  .lg-foot{margin:14px 0 0; padding-top:12px; border-top:1px solid #EDF0F5;}
+  .lg-foot img{display:block; width:92px; height:auto; margin:0 auto; opacity:.92;}
 
   /* ── 로딩 / 오류 / 기타 ─────────────────────────── */
   .load{display:flex;flex-direction:column;align-items:center;gap:14px;padding:76px 0;color:#8A97A8;font-size:13px;}
@@ -321,7 +338,18 @@
         <span id="lg-btn-txt">수첩 열기</span>
       </button>
     </form>
-    <p class="lg-note">이름과 휴대폰 뒤 4자리는 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
+    <div class="lg-guide" aria-label="이용 안내">
+      <p class="lg-guide-t">이용 안내</p>
+      <ul>
+        <li>성가대에 등록된 <b>이름</b>과 <b>휴대폰 뒤 4자리</b>를 입력해 주세요.</li>
+        <li>한 번 로그인하면 <b>30일 동안</b> 자동으로 로그인되어 유지됩니다.</li>
+        <li>카카오톡에서 열리지 않으면 오른쪽 위 <b>⋯</b> → <b>외부 브라우저로 열기</b>로 열어 주세요.</li>
+      </ul>
+    </div>
+    <div class="lg-foot">
+      <img src="https://klmc-nazareth.github.io/assets/klmc-logo.png" alt="광림교회" width="92" height="18" loading="lazy">
+    </div>
+    <p class="lg-note" style="margin-top:12px">이름과 휴대폰 뒤 4자리는 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
   </div>
 </section>
 
@@ -390,6 +418,8 @@
 
   // 자체 인증(이름 + 휴대폰 뒤 4자리)
   var TOKEN_KEY = 'choir_auth_token';
+  // GitHub Pages 프론트 + Apps Script JSON API (V1 /exec)
+  var API_EXEC_URL = 'https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec';
   var elMain = document.getElementById('main');
   var elLogin = document.getElementById('login');
   var elLogout = document.getElementById('logout');
@@ -630,6 +660,49 @@
     return !(typeof google === 'undefined' || !google.script || !google.script.run);
   }
 
+  // Apps Script JSON API 호출.
+  // Content-Type 을 text/plain 으로 보내면 CORS preflight(OPTIONS) 없이 전달됩니다.
+  function apiPost(payload, onSuccess, onFailure) {
+    fetch(API_EXEC_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload),
+      redirect: 'follow'
+    }).then(function (resp) {
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      return resp.text();
+    }).then(function (text) {
+      var data;
+      try { data = JSON.parse(text); }
+      catch (e) { throw new Error('서버 응답을 읽지 못했습니다.'); }
+      onSuccess(data);
+    }).catch(function (err) {
+      onFailure(err || new Error('network error'));
+    });
+  }
+
+  function callLogin(name, last4, onSuccess, onFailure) {
+    if (hasRunner()) {
+      google.script.run
+        .withSuccessHandler(onSuccess)
+        .withFailureHandler(onFailure)
+        .loginChoir(name, last4);
+      return;
+    }
+    apiPost({ action: 'login', name: name, last4: last4 }, onSuccess, onFailure);
+  }
+
+  function callData(token, onSuccess, onFailure) {
+    if (hasRunner()) {
+      google.script.run
+        .withSuccessHandler(onSuccess)
+        .withFailureHandler(onFailure)
+        .getChoirData(token);
+      return;
+    }
+    apiPost({ action: 'data', token: token }, onSuccess, onFailure);
+  }
+
   function readSavedToken() {
     try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
   }
@@ -742,16 +815,11 @@
       try { elLgLast4.focus(); } catch (e1) { /* 무시 */ }
       return;
     }
-    if (!hasRunner()) {
-      showError({ code: 'ENV', detail: '' });
-      return;
-    }
 
     setLoginError('');
     setLoggingIn(true);
 
-    google.script.run
-      .withSuccessHandler(function (res) {
+    callLogin(name, last4, function (res) {
         setLoggingIn(false);
         if (res && res.ok) {
           if (res.token) saveToken(res.token);
@@ -773,12 +841,10 @@
           return;
         }
         showError(err);
-      })
-      .withFailureHandler(function (err) {
+      }, function (err) {
         setLoggingIn(false);
         setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
-      })
-      .loginChoir(name, last4);
+      });
   }
 
   function showError(info) {
@@ -820,15 +886,10 @@
   /* ── 새로고침 (현재 탭·검색어 유지) ─────────────── */
   function refresh() {
     if (refreshing) return;
-    if (!hasRunner()) {
-      showError({ code: 'ENV', detail: '' });
-      return;
-    }
     refreshing = true;
     elRefresh.classList.add('on');
     elRefresh.disabled = true;
-    google.script.run
-      .withSuccessHandler(function (res) {
+    callData(getSavedToken(), function (res) {
         stopRefreshSpin();
         if (!res || !res.ok) {
           var err = (res && res.error) || { code: 'ERROR' };
@@ -850,12 +911,10 @@
         render();
         showHdr();
         toast('새로 불러왔어요');
-      })
-      .withFailureHandler(function (err) {
+      }, function (err) {
         stopRefreshSpin();
         showError({ code: 'NETWORK', detail: (err && err.message) || '' });
-      })
-      .getChoirData(getSavedToken());
+      });
   }
 
   /* ── 데이터 불러오기 ─────────────────────────── */
@@ -867,14 +926,8 @@
     elCount.textContent = '불러오는 중';
     setView('boot');
 
-    if (!hasRunner()) {
-      showError({ code: 'ENV', detail: '' });
-      return;
-    }
-
     var saved = getSavedToken();
-    google.script.run
-      .withSuccessHandler(function (res) {
+    callData(saved, function (res) {
         if (res && res.ok) {
           if (res.token) saveToken(res.token);
           enterApp(res);
@@ -887,11 +940,9 @@
           return;
         }
         showError(err);
-      })
-      .withFailureHandler(function (err) {
+      }, function (err) {
         showError({ code: 'NETWORK', detail: (err && err.message) || '' });
-      })
-      .getChoirData(saved);
+      });
   }
 
   /* ── 이벤트 ─────────────────────────────────── */
