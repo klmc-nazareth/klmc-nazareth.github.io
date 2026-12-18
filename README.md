@@ -7,7 +7,8 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | GitHub Pages 메인 진입 페이지 (직접 열기 또는 5초 뒤 Apps Script 웹앱으로 자동 이동) |
+| `index.html` | GitHub Pages 첫 관문 페이지 — 들어가는 방법 안내, `수첩 바로 열기` 버튼, 5초 뒤 Apps Script 웹앱으로 자동 이동(잠시 멈추기 가능) |
+| `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
 | `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범을 읽어 `getChoirData(token)` 로 돌려줌 |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 로그인 화면 + 모바일 수첩 화면 |
 

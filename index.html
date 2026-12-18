@@ -2,169 +2,284 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#f4f7fb" />
+  <meta name="format-detection" content="telephone=no" />
+  <title>광림교회 나사렛성가대 모바일 수첩</title>
+  <meta name="description" content="광림교회 나사렛성가대 모바일 수첩. 성가대에 등록된 이름과 휴대폰 뒤 4자리로 바로 열람할 수 있습니다. 앱 설치나 구글 로그인 없이 모바일 웹에서 이용하세요." />
+  <link rel="canonical" href="https://klmc-nazareth.github.io/" />
+
+  <!-- 카카오톡·SNS 공유 미리보기 (OG) -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="나사렛 성가대" />
-  <meta property="og:description" content="성가대 단원 수첩으로 이동합니다." />
-  <meta property="og:image" content="https://klmc-nazareth.github.io/source/img/church-logo.png" />
-  <meta property="og:image:alt" content="나사렛 교회 로고" />
-  <meta name="twitter:card" content="summary" />
-  <title>나사렛 성가대</title>
+  <meta property="og:locale" content="ko_KR" />
+  <meta property="og:site_name" content="광림교회 나사렛성가대 모바일 수첩" />
+  <meta property="og:url" content="https://klmc-nazareth.github.io/" />
+  <meta property="og:title" content="광림교회 나사렛성가대 모바일 수첩" />
+  <meta property="og:description" content="성가대에 등록된 이름과 휴대폰 뒤 4자리로 바로 열람하세요. 앱 설치나 구글 로그인 없이 모바일 웹에서 이용할 수 있습니다." />
+  <meta property="og:image" content="https://klmc-nazareth.github.io/assets/og-image.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="광림교회 로고와 광림교회 나사렛성가대 모바일 수첩 제목이 담긴 안내 이미지" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="광림교회 나사렛성가대 모바일 수첩" />
+  <meta name="twitter:description" content="성가대에 등록된 이름과 휴대폰 뒤 4자리로 바로 열람하세요. 앱 설치나 구글 로그인 없이 모바일 웹에서 이용할 수 있습니다." />
+  <meta name="twitter:image" content="https://klmc-nazareth.github.io/assets/og-image.png" />
+
+  <!-- 파비콘 -->
+  <link rel="icon" href="assets/favicon.ico" sizes="any" />
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/favicon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="assets/apple-touch-icon.png" />
+
   <style>
     :root {
       color-scheme: light;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans KR", sans-serif;
-      color: #17243a;
-      background: #f4f7fb;
-      font-synthesis: none;
+      --navy: #1F3A5F;
+      --navy2: #2B4C78;
+      --teal: #0F766E;
+      --teal-bg: #E9F5F3;
+      --teal-line: #C9E7E2;
+      --ink: #1E293B;
+      --sub: #475569;
+      --muted: #8A97A8;
+      --line: #E3E8F0;
+      --bg: #F4F7FB;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    html, body { margin: 0; padding: 0; }
+
+    body {
+      min-width: 320px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px);
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Segoe UI", Roboto, system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      color: var(--ink);
+      background:
+        radial-gradient(120% 80% at 100% 0%, rgba(15,118,110,.11) 0%, rgba(15,118,110,0) 55%),
+        radial-gradient(120% 90% at 0% 100%, rgba(31,58,95,.10) 0%, rgba(31,58,95,0) 55%),
+        var(--bg);
+      -webkit-text-size-adjust: 100%;
       text-rendering: optimizeLegibility;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
     }
 
-    * { box-sizing: border-box; }
-
-    body {
-      min-width: 320px;
-      min-height: 100vh;
-      min-height: 100svh;
-      margin: 0;
-      display: grid;
-      place-items: center;
-      padding: 28px 20px;
-      background:
-        radial-gradient(ellipse at 12% 10%, rgba(201, 224, 255, 0.62), transparent 34rem),
-        radial-gradient(ellipse at 90% 92%, rgba(222, 231, 248, 0.75), transparent 30rem),
-        #f4f7fb;
-    }
-
+    /* ── 인증 화면과 같은 화이트 글래스 카드 ───────────── */
     .card {
-      width: min(100%, 440px);
-      padding: 44px 40px 32px;
-      border: 1px solid rgba(220, 228, 239, 0.9);
+      width: 100%;
+      max-width: 380px;
+      padding: 30px 24px 22px;
+      border: 1px solid rgba(255, 255, 255, .9);
       border-radius: 24px;
-      background: rgba(255, 255, 255, 0.94);
-      box-shadow: 0 24px 70px rgba(37, 57, 91, 0.1), 0 2px 8px rgba(37, 57, 91, 0.04);
+      background: rgba(255, 255, 255, .95);
+      -webkit-backdrop-filter: saturate(180%) blur(20px);
+      backdrop-filter: saturate(180%) blur(20px);
+      box-shadow: 0 24px 60px -30px rgba(15, 35, 64, .38), 0 2px 6px rgba(20, 45, 80, .04);
       text-align: center;
     }
 
     .mark {
-      width: 68px;
-      height: 68px;
-      margin: 0 auto 24px;
+      width: 56px;
+      height: 56px;
+      margin: 0 auto;
       display: grid;
       place-items: center;
-      border-radius: 21px;
-      background: #edf4ff;
-      color: #315d9c;
+      border-radius: 17px;
+      color: #fff;
+      background: linear-gradient(145deg, #26466F 0%, #1F3A5F 55%, #0F766E 100%);
+      box-shadow: 0 10px 22px -10px rgba(15, 60, 90, .55), inset 0 1px 0 rgba(255, 255, 255, .22);
     }
 
+    .mark svg { width: 28px; height: 28px; display: block; }
+
     .eyebrow {
-      margin: 0 0 10px;
-      color: #6480a6;
-      font-size: 12px;
+      margin-top: 16px;
+      font-size: 9.5px;
       font-weight: 700;
-      letter-spacing: 0.16em;
+      letter-spacing: .14em;
+      color: #8C9AB0;
+      line-height: 1.4;
     }
 
     h1 {
-      margin: 0;
-      color: #17243a;
-      font-size: clamp(25px, 6vw, 30px);
-      font-weight: 750;
-      letter-spacing: -0.045em;
+      margin: 6px 0 0;
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: -.5px;
+      color: #12233C;
+      line-height: 1.3;
     }
 
-    .description {
-      margin: 13px 0 28px;
-      color: #718096;
-      font-size: 15px;
-      line-height: 1.7;
-      word-break: keep-all;
-    }
-
-    .login-note {
-      margin: -10px 0 22px;
-      padding: 12px 14px;
-      border-radius: 12px;
-      background: #f6f8fc;
-      color: #63748b;
+    .desc {
+      margin: 7px 0 0;
       font-size: 13px;
-      line-height: 1.65;
+      color: #7B8AA0;
+      line-height: 1.5;
+    }
+
+    /* ── 들어가는 방법 안내 ─────────────────────────── */
+    .steps {
+      list-style: none;
+      margin: 20px 0 0;
+      padding: 0;
+      display: grid;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .steps li {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 11px 12px;
+      border: 1px solid #E3EAF4;
+      border-radius: 13px;
+      background: #F5F8FC;
+    }
+
+    .steps .num {
+      flex: 0 0 auto;
+      width: 21px;
+      height: 21px;
+      margin-top: 1px;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      background: linear-gradient(145deg, #26466F 0%, #1F3A5F 60%, #0F766E 130%);
+    }
+
+    .steps p {
+      margin: 0;
+      font-size: 12.5px;
+      line-height: 1.55;
+      color: #3E5069;
       word-break: keep-all;
     }
 
+    .steps b { color: var(--navy); font-weight: 800; }
+
+    /* ── 자동 이동 안내 & 버튼 ────────────────────────── */
     .status {
-      min-height: 24px;
-      margin: 0 0 18px;
+      min-height: 22px;
+      margin: 18px 0 12px;
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 9px;
-      color: #526984;
-      font-size: 13px;
+      gap: 8px;
+      color: #63748C;
+      font-size: 12.5px;
+      line-height: 1.5;
+      word-break: keep-all;
     }
 
     .spinner {
-      width: 15px;
-      height: 15px;
-      border: 2px solid #dce7f5;
-      border-top-color: #527bb1;
+      flex: 0 0 auto;
+      width: 14px;
+      height: 14px;
+      border: 2px solid #DCE7F5;
+      border-top-color: #2B5D8C;
       border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      animation: spin .8s linear infinite;
     }
 
-    .link {
-      min-height: 52px;
+    .status.paused .spinner { display: none; }
+
+    .status.paused { color: var(--teal); font-weight: 600; }
+
+    .btn {
+      min-height: 50px;
       padding: 0 20px;
       display: flex;
       align-items: center;
       justify-content: center;
       gap: 9px;
-      border-radius: 13px;
-      background: #244b7d;
+      border-radius: 14px;
       color: #fff;
-      font-size: 15px;
-      font-weight: 650;
+      font-size: 15.5px;
+      font-weight: 800;
+      letter-spacing: -.2px;
       text-decoration: none;
-      transition: background 160ms ease, transform 160ms ease;
+      background: linear-gradient(145deg, #26466F 0%, #1F3A5F 60%, #0F5F59 130%);
+      box-shadow: 0 12px 22px -13px rgba(20, 50, 85, .65), inset 0 1px 0 rgba(255, 255, 255, .14);
+      transition: transform .1s, opacity .16s;
     }
 
-    .link:hover {
-      transform: translateY(-1px);
-      background: #1c3e6b;
+    .btn:active { transform: scale(.985); }
+
+    .btn:focus-visible,
+    .pause:focus-visible { outline: 2px solid rgba(31, 58, 95, .35); outline-offset: 2px; }
+
+    .btn svg { width: 17px; height: 17px; display: block; }
+
+    .pause {
+      margin: 8px auto 0;
+      padding: 6px 10px;
+      display: inline-flex;
+      align-items: center;
+      border: 0;
+      border-radius: 999px;
+      background: transparent;
+      color: #6B7C93;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: -.1px;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+      cursor: pointer;
     }
 
-    .link:focus-visible {
-      outline: 3px solid #9bb9e3;
-      outline-offset: 3px;
+    .pause:active { color: var(--navy); }
+
+    /* ── 하단 안내 ──────────────────────────────────── */
+    .foot {
+      margin: 18px 0 0;
+      padding-top: 16px;
+      border-top: 1px solid #EDF0F5;
+    }
+
+    .foot img {
+      display: block;
+      width: 92px;
+      height: auto;
+      margin: 0 auto 10px;
+      opacity: .92;
     }
 
     .hint {
-      margin: 24px 0 0;
-      padding-top: 20px;
-      border-top: 1px solid #edf0f5;
-      color: #8a96a8;
-      font-size: 12px;
-      line-height: 1.7;
+      margin: 0;
+      color: #8A96A8;
+      font-size: 11px;
+      line-height: 1.65;
       word-break: keep-all;
     }
 
-    @keyframes spin {
-      to { transform: rotate(360deg); }
-    }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
-    @media (max-width: 480px) {
-      .card { padding: 36px 24px 26px; }
+    @media (max-width: 360px) {
+      .card { padding: 26px 18px 20px; }
+      .steps p { font-size: 12px; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
-        animation-duration: 0.01ms !important;
+        animation-duration: .01ms !important;
         animation-iteration-count: 1 !important;
+        transition-duration: .01ms !important;
         scroll-behavior: auto !important;
-        transition-duration: 0.01ms !important;
       }
     }
   </style>
@@ -172,46 +287,97 @@
 <body>
   <main class="card">
     <div class="mark" aria-hidden="true">
-      <svg width="34" height="34" viewBox="0 0 34 34" fill="none">
-        <path d="M17 4.5v13m-6.5-6.5h13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" />
-        <path d="M7.5 22.5c2.6-2.2 5.3-2.2 8 0s5.4 2.2 8 0 4.1-2.2 5.5-1.1M7.5 27c2.6-2.2 5.3-2.2 8 0s5.4 2.2 8 0 4.1-2.2 5.5-1.1" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
-      </svg>
+      <svg viewBox="0 0 24 24" fill="none"><path d="M12 3v10.55A4 4 0 1 0 14 17V7h4V3h-6z" fill="currentColor" /></svg>
     </div>
-    <p class="eyebrow">NAZARETH CHOIR</p>
-    <h1>나사렛 성가대</h1>
-    <p class="description">성가대 단원 수첩으로 이동합니다.</p>
-    <p class="login-note">단원 수첩을 보려면 열람 권한이 있는 Google 계정으로 로그인해야 합니다.</p>
-    <p class="status" role="status" aria-live="off"><span class="spinner" aria-hidden="true"></span><span id="countdown">5</span>초 후 자동으로 이동합니다</p>
-    <a class="link" id="openLink" href="https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec">
-      바로 열기
-      <svg width="17" height="17" viewBox="0 0 17 17" fill="none" aria-hidden="true">
+    <p class="eyebrow">GLIM CHURCH · MUSIC MINISTRY</p>
+    <h1>광림교회 나사렛성가대 수첩</h1>
+    <p class="desc">단원 확인 후 열람하실 수 있습니다</p>
+
+    <ol class="steps">
+      <li>
+        <span class="num" aria-hidden="true">1</span>
+        <p>아래 <b>수첩 바로 열기</b> 버튼을 누르거나, 잠시 후 수첩 화면으로 자동 이동합니다.</p>
+      </li>
+      <li>
+        <span class="num" aria-hidden="true">2</span>
+        <p>성가대에 등록된 <b>이름</b>과 <b>휴대폰 뒤 4자리</b>를 입력하면 바로 열람할 수 있어요.</p>
+      </li>
+      <li>
+        <span class="num" aria-hidden="true">3</span>
+        <p>별도 앱 설치나 구글 로그인 없이 모바일 웹에서 바로 이용할 수 있습니다.</p>
+      </li>
+    </ol>
+
+    <p class="status" id="status" role="status" aria-live="polite">
+      <span class="spinner" aria-hidden="true"></span>
+      <span id="statusText"><span id="countdown">5</span>초 후 수첩 화면으로 자동 이동합니다</span>
+    </p>
+
+    <a class="btn" id="openLink" href="https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec">
+      수첩 바로 열기
+      <svg viewBox="0 0 17 17" fill="none" aria-hidden="true">
         <path d="M3.5 8.5h10m-4-4 4 4-4 4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
       </svg>
     </a>
-    <p class="hint">카카오톡에서 페이지가 열리지 않으면 우측 메뉴에서 외부 브라우저로 열어 주세요.</p>
+
+    <button class="pause" id="pauseBtn" type="button" aria-pressed="false">자동 이동 잠시 멈추기</button>
+
+    <div class="foot">
+      <img src="assets/klmc-logo.png" alt="광림교회" width="92" height="18" />
+      <p class="hint">카카오톡에서 페이지가 열리지 않으면 우측 메뉴에서 외부 브라우저로 열어 주세요.</p>
+    </div>
   </main>
+
   <script>
     const TARGET_EXEC_URL =
       "https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec";
+    const AUTO_REDIRECT_MS = 5000;
 
-    document.getElementById("openLink").href = TARGET_EXEC_URL;
-    const countdown = document.getElementById("countdown");
-    const redirectAt = Date.now() + 5000;
-    let countdownTimer;
+    const openLink = document.getElementById("openLink");
+    const statusEl = document.getElementById("status");
+    const statusText = document.getElementById("statusText");
+    const pauseBtn = document.getElementById("pauseBtn");
 
-    function updateCountdown() {
+    openLink.href = TARGET_EXEC_URL;
+
+    let redirectAt = Date.now() + AUTO_REDIRECT_MS;
+    let paused = false;
+    let timer;
+
+    function tick() {
+      if (paused) return;
+      const el = document.getElementById("countdown");
+      if (!el) return;
       const millisecondsLeft = redirectAt - Date.now();
-      const secondsLeft = Math.max(0, Math.ceil(millisecondsLeft / 1000));
-      countdown.textContent = String(secondsLeft);
+      el.textContent = String(Math.max(0, Math.ceil(millisecondsLeft / 1000)));
 
-      if (secondsLeft === 0) {
-        window.clearInterval(countdownTimer);
+      if (millisecondsLeft <= 0) {
+        window.clearInterval(timer);
         window.location.replace(TARGET_EXEC_URL);
       }
     }
 
-    countdownTimer = window.setInterval(updateCountdown, 250);
-    updateCountdown();
+    function setPaused(next) {
+      paused = next;
+      statusEl.classList.toggle("paused", paused);
+      pauseBtn.setAttribute("aria-pressed", String(paused));
+      if (paused) {
+        statusText.textContent = "자동 이동을 멈췄어요. 준비되면 수첩 바로 열기를 눌러 주세요.";
+        pauseBtn.textContent = "자동 이동 다시 시작";
+      } else {
+        redirectAt = Date.now() + AUTO_REDIRECT_MS;
+        statusText.innerHTML = '<span id="countdown">5</span>초 후 수첩 화면으로 자동 이동합니다';
+        pauseBtn.textContent = "자동 이동 잠시 멈추기";
+        tick();
+      }
+    }
+
+    pauseBtn.addEventListener("click", function () {
+      setPaused(!paused);
+    });
+
+    timer = window.setInterval(tick, 250);
+    tick();
   </script>
 </body>
 </html>
