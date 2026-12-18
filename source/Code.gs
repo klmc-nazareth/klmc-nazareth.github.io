@@ -478,6 +478,7 @@ function readMembers_(ss) {
       duty: text_(row[3]),            // 직분 (장로·권사·집사·성도)
       part: text_(row[4]),            // 파트 (SOP·ALTO·TEN·BASS …)
       pos: text_(row[5]),             // 직책 (대장·총무 …)
+      joined: text_(row[7]),          // 입단일 (YYYY-MM-DD 또는 YYYY-MM)
       phone: text_(row[8]),           // 휴대폰
       home: text_(row[9]),            // 자택전화
       addr: formatAddress_(row[10], ADDRESS_MODE), // 주소 (설정에 따라 숨김·축약·표시)
