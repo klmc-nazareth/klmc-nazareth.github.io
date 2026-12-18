@@ -8,19 +8,25 @@
  *   · 나사렛_규범  : B열에 규범 (제N장 / 제N조 / 본문)
  * 시트 값을 고치면 웹앱을 새로고침했을 때 바로 반영됩니다.
  *
+ * [인증 방식]
+ *  · 구글 계정 권한 대신 자체 인증(이름 + 휴대폰 뒤 4자리)을 씁니다.
+ *  · 로그인 전에는 명단·연혁·규범 어떤 데이터도 내려보내지 않습니다.
+ *  · 잘못된 입력이 AUTH_MAX_FAILS 회 연속되면 AUTH_LOCK_SECONDS 동안 잠깁니다.
+ *  · 성공하면 서명된 세션 토큰을 돌려주고, 이후 getChoirData(token) 로만 데이터를 엽니다.
+ *
  * [넣는 방법]
  *  1) 모바일 크롬에서 script.google.com → 새 프로젝트 → 이 파일 내용을 Code.gs 에 붙여넣기
  *     (시트 안 [확장 프로그램] → [Apps Script] 로 열어도 그대로 동작합니다.)
  *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 nasaret_Index.html 내용을 붙여넣기
  *  3) [배포] → [새 배포] → 유형 "웹 앱"
  *       · 설명: 나사렛성가대 수첩
- *       · 다음 사용자로 실행: "웹 앱에 액세스하는 사용자"
- *       · 액세스 권한: "Google 계정이 있는 모든 사용자"
+ *       · 다음 사용자로 실행: "나" (hanseung0609@gmail.com)
+ *       · 액세스 권한: "모든 사용자"
  *  4) 배포 후 나오는 웹 앱 URL을 단원분들께 공유
  *
- * ※ 실행을 "웹 앱에 액세스하는 사용자"로 두면, 접속한 사람의 구글 계정 권한으로
- *    시트를 읽습니다. 따라서 이 스프레드시트에 열람 권한이 있는 계정만 명단을 볼 수 있고,
- *    권한이 없는 계정으로 열면 "권한이 없습니다" 안내 화면이 나옵니다.
+ * ※ 실행을 "나"로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다.
+ *    그래서 접속한 사람은 구글 로그인 없이도 열 수 있고, 대신 위 자체 인증으로
+ *    성가대 단원인지 확인합니다.
  */
 
 /* ==================================================================
@@ -45,6 +51,12 @@ const TIMEZONE = 'Asia/Seoul';
  * 이 값은 서버(Code.gs)에서 적용되므로, 브라우저가 받는 응답에도 상세 주소가 남지 않습니다.
  */
 const ADDRESS_MODE = 'none'; // 'none' | 'district' | 'full'
+
+/* ── 자체 인증(이름 + 휴대폰 뒤 4자리) 설정값 ─────────────────────── */
+const AUTH_MAX_FAILS = 5;        // 연속 실패 허용 횟수
+const AUTH_LOCK_SECONDS = 600;   // AUTH_MAX_FAILS 회 실패 시 잠금 시간(초) — 600 = 10분
+const AUTH_TOKEN_DAYS = 30;      // 로그인 세션 토큰 유효 기간(일)
+const AUTH_SECRET_PROP = 'CHOIR_AUTH_SECRET';   // HMAC 서명 비밀값을 둘 스크립트 속성 이름
 
 const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
 const MASTER_COLUMNS = 15;            // 전체_주소록 A~O
@@ -116,42 +128,246 @@ function getSpreadsheet_() {
   return SpreadsheetApp.openById(SHEET_ID);
 }
 
+/* ==================================================================
+ *  자체 인증 (이름 + 휴대폰 뒤 4자리)
+ * ================================================================== */
+
 /**
- * 웹앱이 쓰는 모든 데이터를 한 번에 돌려줍니다.
- * @return {Object} { ok, total, tabs, history, rules, warnings, generatedAt } 또는 { ok:false, error }
+ * 로그인: 이름과 휴대폰 뒤 4자리가 전체_주소록의 활동 단원과 맞으면
+ * 서명된 세션 토큰과 함께 수첩 데이터를 돌려줍니다.
+ * @param {string} name  단원 이름
+ * @param {string|number} last4  휴대폰 번호 뒤 4자리
+ * @return {Object} 수첩 데이터(ok:true) 또는 { ok:false, error:{ code, detail } }
  */
-function getChoirData() {
+function loginChoir(name, last4) {
   try {
+    const cleanName = String(name === null || name === undefined ? '' : name).trim();
+    const clean4 = String(last4 === null || last4 === undefined ? '' : last4).replace(/[^0-9]/g, '');
+
+    if (!cleanName) {
+      return { ok: false, error: { code: 'AUTH_INVALID_INPUT', detail: '이름을 입력해 주세요.' } };
+    }
+    if (clean4.length !== 4) {
+      return { ok: false, error: { code: 'AUTH_INVALID_INPUT', detail: '휴대폰 뒤 4자리 숫자를 입력해 주세요.' } };
+    }
+
+    const cache = CacheService.getScriptCache();
+    const nameKey = failKeyName_(cleanName);
+    const actor = actorKey_();
+    const actorKey = actor ? 'choir_fail_actor_' + actor : '';
+
+    const nameFails = Number(cache.get(nameKey) || 0);
+    const actorFails = actorKey ? Number(cache.get(actorKey) || 0) : 0;
+
+    // 이미 잠겨 있으면 맞는 정보여도 잠금 안내를 돌려줍니다.
+    if (nameFails >= AUTH_MAX_FAILS || actorFails >= AUTH_MAX_FAILS) {
+      return { ok: false, error: lockError_() };
+    }
+
     const ss = getSpreadsheet_();
-    const members = readMembers_(ss);
-    const warnings = [];
+    const memberName = findActiveMember_(ss, cleanName, clean4);
 
-    let history = { intro: '', items: [] };
-    let rules = { meta: '', blocks: [] };
-    try {
-      history = readHistory_(ss);
-    } catch (e) {
-      warnings.push('나사렛_연혁 시트를 읽지 못했습니다 (' + errText_(e) + ')');
-    }
-    try {
-      rules = readRules_(ss);
-    } catch (e) {
-      warnings.push('나사렛_규범 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+    if (!memberName) {
+      const n = nameFails + 1;
+      const a = actorFails + 1;
+      cache.put(nameKey, String(n), AUTH_LOCK_SECONDS);
+      if (actorKey) cache.put(actorKey, String(a), AUTH_LOCK_SECONDS);
+
+      if (n >= AUTH_MAX_FAILS || (actorKey && a >= AUTH_MAX_FAILS)) {
+        return { ok: false, error: lockError_() };
+      }
+      return {
+        ok: false,
+        error: { code: 'AUTH_FAILED', detail: '이름 또는 휴대폰 뒤 4자리가 일치하지 않습니다.' },
+        attemptsLeft: AUTH_MAX_FAILS - Math.max(n, actorKey ? a : n)
+      };
     }
 
-    return {
-      ok: true,
-      total: members.length,
-      tabs: buildTabs_(members),
-      addressMode: ADDRESS_MODE,
-      history: history,
-      rules: rules,
-      warnings: warnings,
-      generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
-    };
+    // 성공 → 실패 기록 초기화
+    cache.remove(nameKey);
+    if (actorKey) cache.remove(actorKey);
+
+    const token = createToken_(memberName);
+    return buildChoirPayload_(ss, memberName, token);
   } catch (err) {
     return { ok: false, error: describeError_(err) };
   }
+}
+
+/**
+ * 세션 토큰을 확인하고 수첩 데이터를 돌려줍니다.
+ * 토큰이 없거나 서명·만료가 틀리면 AUTH_REQUIRED, 제적으로 바뀐 단원도 차단합니다.
+ * @param {string} token  loginChoir 가 돌려준 토큰
+ * @return {Object} 수첩 데이터(ok:true) 또는 { ok:false, error:{ code, detail } }
+ */
+function getChoirData(token) {
+  try {
+    const memberName = verifyToken_(token);
+    if (!memberName) {
+      return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '로그인이 필요합니다.' } };
+    }
+
+    const ss = getSpreadsheet_();
+    // 토큰이 유효해도 지금 활동 중인 단원인지 다시 확인합니다 (중도 제적 시 즉시 차단).
+    if (!hasActiveMember_(ss, memberName)) {
+      return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '활동 중인 단원 정보를 찾을 수 없습니다. 다시 로그인해 주세요.' } };
+    }
+
+    return buildChoirPayload_(ss, memberName, token);
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
+}
+
+/**
+ * 수첩 화면에 필요한 모든 데이터를 한 번에 만듭니다. (인증을 통과한 뒤에만 호출)
+ * @param {Spreadsheet} ss
+ * @param {string} memberName  로그인한 단원 이름
+ * @param {string} token  세션 토큰
+ * @return {Object}
+ */
+function buildChoirPayload_(ss, memberName, token) {
+  const members = readMembers_(ss);
+  const warnings = [];
+
+  let history = { intro: '', items: [] };
+  let rules = { meta: '', blocks: [] };
+  try {
+    history = readHistory_(ss);
+  } catch (e) {
+    warnings.push('나사렛_연혁 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+  }
+  try {
+    rules = readRules_(ss);
+  } catch (e) {
+    warnings.push('나사렛_규범 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+  }
+
+  return {
+    ok: true,
+    token: token,
+    viewer: memberName,
+    total: members.length,
+    tabs: buildTabs_(members),
+    addressMode: ADDRESS_MODE,
+    history: history,
+    rules: rules,
+    warnings: warnings,
+    generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
+  };
+}
+
+/** 잠금 안내 오류 객체 */
+function lockError_() {
+  const mins = Math.round(AUTH_LOCK_SECONDS / 60);
+  return {
+    code: 'AUTH_LOCKED',
+    detail: '로그인에 ' + AUTH_MAX_FAILS + '회 연속 실패하여 ' + mins + '분간 잠겼습니다. 잠시 후 다시 시도해 주세요.'
+  };
+}
+
+/** 이름별 실패 횟수를 담을 캐시 키 (공백·특수문자 제거) */
+function failKeyName_(name) {
+  const enc = Utilities.base64EncodeWebSafe(name).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+  return 'choir_fail_name_' + enc;
+}
+
+/**
+ * 전체 IP 대체용 키. Apps Script 에서는 접속자 IP 를 알 수 없어
+ * Session.getTemporaryActiveUserKey() 로 접속자별 키를 만듭니다.
+ * (같은 사람이 여러 이름으로 시도하는 것을 막습니다.)
+ */
+function actorKey_() {
+  try {
+    const k = Session.getTemporaryActiveUserKey();
+    return String(k || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 60);
+  } catch (e) {
+    return '';
+  }
+}
+
+/** HMAC 서명 비밀값 (없으면 최초 1회 생성해 스크립트 속성에 저장) */
+function authSecret_() {
+  const props = PropertiesService.getScriptProperties();
+  let secret = props.getProperty(AUTH_SECRET_PROP);
+  if (!secret) {
+    secret = Utilities.getUuid() + '-' + Utilities.getUuid();
+    props.setProperty(AUTH_SECRET_PROP, secret);
+  }
+  return secret;
+}
+
+/** name + exp 를 HMAC-SHA256 으로 서명해 돌려줍니다. */
+function signAuth_(name, exp) {
+  const bytes = Utilities.computeHmacSha256Signature(name + '\n' + exp, authSecret_());
+  return Utilities.base64EncodeWebSafe(bytes);
+}
+
+/** { name, exp, sig } 를 base64 로 묶어 세션 토큰을 만듭니다. */
+function createToken_(name) {
+  const exp = Date.now() + AUTH_TOKEN_DAYS * 24 * 60 * 60 * 1000;
+  const body = { name: name, exp: exp, sig: signAuth_(name, exp) };
+  return Utilities.base64EncodeWebSafe(JSON.stringify(body));
+}
+
+/** 토큰을 풀어 서명·만료를 확인하고 단원 이름을 돌려줍니다. 틀리면 null. */
+function verifyToken_(token) {
+  if (!token || typeof token !== 'string') return null;
+  try {
+    const json = Utilities.newBlob(Utilities.base64DecodeWebSafe(token)).getDataAsString();
+    const body = JSON.parse(json);
+    if (!body || typeof body.name !== 'string' || !body.name) return null;
+    if (typeof body.exp !== 'number' || !isFinite(body.exp)) return null;
+    if (typeof body.sig !== 'string' || !body.sig) return null;
+    if (Date.now() > body.exp) return null;
+    if (signAuth_(body.name, body.exp) !== body.sig) return null;
+    return body.name;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 전체_주소록에서 제적되지 않은 단원 중 이름과 휴대폰 뒤 4자리가 맞는 사람을 찾습니다.
+ * @return {string|null} 맞는 단원 이름 (없으면 null)
+ */
+function findActiveMember_(ss, name, last4) {
+  const sh = ss.getSheetByName(MASTER_SHEET);
+  if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return null;
+
+  const values = sh.getRange(2, 1, lastRow - 1, MASTER_COLUMNS).getValues();
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const rowName = text_(row[2]);
+    const status = text_(row[14]);
+    if (!rowName || status === '제적') continue;
+    if (rowName !== name) continue;
+    const phone = text_(row[8]).replace(/[^0-9]/g, '');
+    if (phone.length < 4) continue;
+    if (phone.slice(-4) === last4) return rowName;
+  }
+  return null;
+}
+
+/** 이름이 현재 '활동 중'(제적 아님) 단원으로 전체_주소록에 있는지 확인합니다. */
+function hasActiveMember_(ss, name) {
+  const sh = ss.getSheetByName(MASTER_SHEET);
+  if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
+
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return false;
+
+  const values = sh.getRange(2, 1, lastRow - 1, MASTER_COLUMNS).getValues();
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const rowName = text_(row[2]);
+    const status = text_(row[14]);
+    if (rowName === name && status !== '제적') return true;
+  }
+  return false;
 }
 
 /* ==================================================================

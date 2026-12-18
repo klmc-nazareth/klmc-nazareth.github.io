@@ -57,6 +57,13 @@
   .hd-txt h1{margin:2px 0 0;font-size:17.5px;font-weight:800;letter-spacing:-.45px;line-height:1.22;color:#12233C;white-space:nowrap;}
   .hd-sub{margin-top:2px;display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:500;color:#7B8AA0;line-height:1.3;white-space:nowrap;transition:color .16s;}
   .hd-sub .dot{width:5px;height:5px;border-radius:50%;background:#14A399;box-shadow:0 0 0 2.5px rgba(15,118,110,.13);flex:0 0 auto;transition:background .16s,box-shadow .16s;}
+  .hd-out{
+    flex:0 0 auto;border:1px solid #E2E8F1;background:#F1F5FA;color:#5B6C84;font-family:inherit;
+    font-size:10.5px;font-weight:800;letter-spacing:-.1px;line-height:1.2;padding:3px 8px;border-radius:999px;
+    cursor:pointer;transition:background .15s,color .15s;
+  }
+  .hd-out:active{background:#DDE6F1;color:var(--navy);}
+  .hd-out:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
   #hdr.searching .hd-sub{color:var(--teal);}
   #hdr.searching .hd-sub .dot{background:var(--teal);box-shadow:0 0 0 2.5px rgba(15,118,110,.18);}
   .hd-act{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
@@ -193,6 +200,63 @@
   .bk.l3{padding-left:34px;text-indent:-9px;font-size:13px;color:#4A5C74;}
   .bk.bullet{padding-left:18px;text-indent:-9px;font-size:13px;color:#4A5C74;}
 
+  /* ── 로그인 화면 (자체 인증: 이름 + 휴대폰 뒤 4자리) ── */
+  #login{
+    min-height:100vh; min-height:100dvh; display:flex; align-items:center; justify-content:center;
+    padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px);
+    background:
+      radial-gradient(120% 80% at 100% 0%, rgba(15,118,110,.11) 0%, rgba(15,118,110,0) 55%),
+      radial-gradient(120% 90% at 0% 100%, rgba(31,58,95,.10) 0%, rgba(31,58,95,0) 55%),
+      var(--bg);
+  }
+  .lg-card{
+    width:100%; max-width:380px; background:rgba(255,255,255,.95);
+    -webkit-backdrop-filter:saturate(180%) blur(20px); backdrop-filter:saturate(180%) blur(20px);
+    border:1px solid rgba(255,255,255,.9); border-radius:24px; padding:30px 24px 24px; text-align:center;
+    box-shadow:0 24px 60px -30px rgba(15,35,64,.38),0 2px 6px rgba(20,45,80,.04);
+  }
+  .lg-mark{
+    width:56px; height:56px; margin:0 auto; border-radius:17px; display:grid; place-items:center; color:#fff;
+    background:linear-gradient(145deg,#26466F 0%,#1F3A5F 55%,#0F766E 100%);
+    box-shadow:0 10px 22px -10px rgba(15,60,90,.55),inset 0 1px 0 rgba(255,255,255,.22);
+  }
+  .lg-mark .ic{width:28px; height:28px;}
+  .lg-eyebrow{margin-top:16px; font-size:9.5px; font-weight:700; letter-spacing:.14em; color:#8C9AB0;}
+  .lg-card h2{margin:6px 0 0; font-size:20px; font-weight:800; letter-spacing:-.5px; color:#12233C; line-height:1.3;}
+  .lg-desc{margin:7px 0 0; font-size:13px; color:#7B8AA0; line-height:1.5;}
+  .lg-form{margin-top:24px; text-align:left; display:grid; gap:14px;}
+  .lg-field label{display:block; margin:0 0 6px 2px; font-size:12px; font-weight:800; color:#5B6C84; letter-spacing:-.1px;}
+  .lg-field input{
+    width:100%; height:48px; border:1px solid #DCE4EF; border-radius:13px; background:#F5F8FC;
+    padding:0 14px; font-family:inherit; font-size:16px; color:var(--ink); outline:none;
+    -webkit-appearance:none; appearance:none;
+    transition:background .16s,border-color .16s,box-shadow .16s;
+  }
+  .lg-field input::placeholder{color:#A2AEC0; font-size:15px;}
+  .lg-field input:focus{background:#fff; border-color:#9FB6D2; box-shadow:0 0 0 3px rgba(31,58,95,.08);}
+  #lg-last4{letter-spacing:.35em; font-weight:800; font-size:18px; font-variant-numeric:tabular-nums;}
+  #lg-last4::placeholder{letter-spacing:normal; font-weight:400; font-size:15px; font-variant-numeric:normal;}
+  .lg-err{
+    margin:0; padding:10px 12px; border-radius:11px; background:#FDF1F1; border:1px solid #F3D2D2;
+    color:#A53B3B; font-size:12.5px; font-weight:600; line-height:1.5; text-align:left; word-break:keep-all;
+  }
+  .lg-btn{
+    margin-top:2px; width:100%; height:50px; border:0; border-radius:14px; cursor:pointer;
+    background:linear-gradient(145deg,#26466F 0%,#1F3A5F 60%,#0F5F59 130%); color:#fff;
+    font-family:inherit; font-size:15.5px; font-weight:800; letter-spacing:-.2px;
+    display:flex; align-items:center; justify-content:center; gap:9px;
+    box-shadow:0 12px 22px -13px rgba(20,50,85,.65),inset 0 1px 0 rgba(255,255,255,.14);
+    transition:transform .1s,opacity .16s;
+  }
+  .lg-btn:active{transform:scale(.985);}
+  .lg-btn[disabled]{opacity:.72; cursor:default;}
+  .lg-btn:focus-visible{outline:2px solid rgba(31,58,95,.35); outline-offset:2px;}
+  .lg-spin{
+    width:16px; height:16px; border:2px solid rgba(255,255,255,.35); border-top-color:#fff;
+    border-radius:50%; animation:sp .7s linear infinite; flex:0 0 auto;
+  }
+  .lg-note{margin:18px 0 0; font-size:11px; color:#9AA7B8; line-height:1.6; word-break:keep-all;}
+
   /* ── 로딩 / 오류 / 기타 ─────────────────────────── */
   .load{display:flex;flex-direction:column;align-items:center;gap:14px;padding:76px 0;color:#8A97A8;font-size:13px;}
   .spin{width:26px;height:26px;border:3px solid #DCE6F2;border-top-color:var(--navy);border-radius:50%;animation:sp .8s linear infinite;}
@@ -234,7 +298,34 @@
   <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 4v6h-6" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
-<header id="hdr">
+<section id="login" hidden aria-labelledby="lg-title">
+  <div class="lg-card">
+    <div class="lg-mark" aria-hidden="true"><svg class="ic"><use href="#i-note"/></svg></div>
+    <div class="lg-eyebrow">GLIM CHURCH · MUSIC MINISTRY</div>
+    <h2 id="lg-title">광림교회 나사렛성가대 수첩</h2>
+    <p class="lg-desc">단원 확인 후 열람하실 수 있습니다</p>
+    <form id="lg-form" class="lg-form" novalidate autocomplete="off">
+      <div class="lg-field">
+        <label for="lg-name">이름</label>
+        <input id="lg-name" name="name" type="text" autocomplete="name" placeholder="이름을 입력해 주세요"
+               autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      </div>
+      <div class="lg-field">
+        <label for="lg-last4">휴대폰 뒤 4자리</label>
+        <input id="lg-last4" name="last4" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*"
+               autocomplete="off" placeholder="숫자 4자리" enterkeyhint="go">
+      </div>
+      <div id="lg-err" class="lg-err" role="alert" hidden></div>
+      <button id="lg-submit" class="lg-btn" type="submit">
+        <span id="lg-spin" class="lg-spin" aria-hidden="true" hidden></span>
+        <span id="lg-btn-txt">수첩 열기</span>
+      </button>
+    </form>
+    <p class="lg-note">이름과 휴대폰 뒤 4자리는 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
+  </div>
+</section>
+
+<header id="hdr" hidden>
   <div class="wrap">
     <div class="hd-top">
       <div class="hd-brand">
@@ -242,7 +333,7 @@
         <div class="hd-txt">
           <div class="hd-eyebrow">GLIM CHURCH · MUSIC MINISTRY</div>
           <h1>광림교회 나사렛성가대</h1>
-          <div class="hd-sub"><span class="dot" aria-hidden="true"></span><span id="h-tab">2026 대원·단원 수첩</span></div>
+          <div class="hd-sub"><span class="dot" aria-hidden="true"></span><span id="h-tab">2026 대원·단원 수첩</span><button id="logout" class="hd-out" type="button" aria-label="로그아웃" title="로그아웃">로그아웃</button></div>
         </div>
       </div>
       <div class="hd-act">
@@ -260,7 +351,7 @@
   </div>
 </header>
 
-<main id="main">
+<main id="main" hidden>
   <div class="wrap">
     <section id="body"></section>
     <footer id="foot"></footer>
@@ -296,6 +387,20 @@
   var elToast = document.getElementById('toast');
   var toastTimer = null;
   var refreshing = false;
+
+  // 자체 인증(이름 + 휴대폰 뒤 4자리)
+  var TOKEN_KEY = 'choir_auth_token';
+  var elMain = document.getElementById('main');
+  var elLogin = document.getElementById('login');
+  var elLogout = document.getElementById('logout');
+  var elLgForm = document.getElementById('lg-form');
+  var elLgName = document.getElementById('lg-name');
+  var elLgLast4 = document.getElementById('lg-last4');
+  var elLgErr = document.getElementById('lg-err');
+  var elLgBtn = document.getElementById('lg-submit');
+  var elLgBtnTxt = document.getElementById('lg-btn-txt');
+  var elLgSpin = document.getElementById('lg-spin');
+  var loggingIn = false;
 
   /* ── 도우미 ─────────────────────────────────── */
   function esc(s) {
@@ -520,10 +625,166 @@
     }
   };
 
+  /* ── 화면 전환 / 토큰 보관 ──────────────────── */
+  function hasRunner() {
+    return !(typeof google === 'undefined' || !google.script || !google.script.run);
+  }
+
+  function readSavedToken() {
+    try { return localStorage.getItem(TOKEN_KEY) || ''; } catch (e) { return ''; }
+  }
+
+  function saveToken(t) {
+    try {
+      if (t) localStorage.setItem(TOKEN_KEY, t);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch (e) { /* 저장소를 쓸 수 없으면 이번 방문 동안만 유지 */ }
+  }
+
+  function getSavedToken() {
+    return readSavedToken();
+  }
+
+  // view: 'boot' | 'login' | 'app' | 'error'
+  function setView(view) {
+    var app = view === 'app';
+    if (elHdr) elHdr.hidden = !app;
+    if (elMain) elMain.hidden = !app;
+    if (elLogin) elLogin.hidden = view !== 'login';
+    if (elLoad) elLoad.hidden = view !== 'boot';
+    if (elState) elState.hidden = view !== 'error';
+    if (!app) {
+      if (elTop) elTop.classList.remove('on');
+      if (elToast) elToast.classList.remove('on');
+    }
+  }
+
+  function setLoginError(msg) {
+    if (!elLgErr) return;
+    if (msg) {
+      elLgErr.textContent = msg;
+      elLgErr.hidden = false;
+    } else {
+      elLgErr.textContent = '';
+      elLgErr.hidden = true;
+    }
+  }
+
+  function setLoggingIn(on) {
+    loggingIn = !!on;
+    if (elLgBtn) elLgBtn.disabled = !!on;
+    if (elLgSpin) elLgSpin.hidden = !on;
+    if (elLgBtnTxt) elLgBtnTxt.textContent = on ? '확인 중…' : '수첩 열기';
+  }
+
+  // 로그인 화면으로 돌아갑니다. (토큰 삭제는 호출하는 쪽에서 먼저 처리)
+  function showLogin(msg) {
+    DATA = null;
+    tabs = [];
+    state.tab = '';
+    state.q = '';
+    elBody.innerHTML = '';
+    elFoot.innerHTML = '';
+    elFoot.hidden = true;
+    elTabs.innerHTML = '';
+    elState.innerHTML = '';
+    elCount.textContent = '—';
+    elTabLabel.textContent = '2026 대원·단원 수첩';
+    elHdr.classList.remove('searching');
+    elHdr.classList.remove('scrolled');
+    elHdr.classList.remove('hdr-hidden');
+    if (elLgName) elLgName.value = '';
+    if (elLgLast4) elLgLast4.value = '';
+    setLoggingIn(false);
+    setLoginError(msg || '');
+    setView('login');
+    window.scrollTo(0, 0);
+  }
+
+  function enterApp(res) {
+    DATA = res;
+    tabs = buildTabs(DATA);
+    state.tab = tabs.length ? tabs[0].key : '';
+    state.q = '';
+    elQ.value = '';
+    elQC.hidden = true;
+    elState.innerHTML = '';
+    elHdr.classList.remove('searching');
+    elHdr.classList.remove('scrolled');
+    elHdr.classList.remove('hdr-hidden');
+    setLoginError('');
+    setView('app');
+    render();
+    showHdr();
+    window.scrollTo(0, 0);
+  }
+
+  function logout() {
+    saveToken('');
+    showLogin('');
+    setTimeout(function () { try { elLgName.focus(); } catch (e) { /* 무시 */ } }, 60);
+  }
+
+  function submitLogin(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    if (loggingIn) return;
+
+    var name = String(elLgName.value || '').replace(/^\s+|\s+$/g, '');
+    var last4 = digits(elLgLast4.value);
+
+    if (!name) {
+      setLoginError('이름을 입력해 주세요.');
+      try { elLgName.focus(); } catch (e1) { /* 무시 */ }
+      return;
+    }
+    if (last4.length !== 4) {
+      setLoginError('휴대폰 뒤 4자리 숫자를 입력해 주세요.');
+      try { elLgLast4.focus(); } catch (e1) { /* 무시 */ }
+      return;
+    }
+    if (!hasRunner()) {
+      showError({ code: 'ENV', detail: '' });
+      return;
+    }
+
+    setLoginError('');
+    setLoggingIn(true);
+
+    google.script.run
+      .withSuccessHandler(function (res) {
+        setLoggingIn(false);
+        if (res && res.ok) {
+          if (res.token) saveToken(res.token);
+          elLgLast4.value = '';
+          enterApp(res);
+          return;
+        }
+        var err = (res && res.error) || { code: 'ERROR' };
+        if (err.code === 'AUTH_LOCKED' || err.code === 'AUTH_FAILED' || err.code === 'AUTH_INVALID_INPUT') {
+          var msg = err.detail || '이름 또는 휴대폰 뒤 4자리가 일치하지 않습니다.';
+          if (err.code === 'AUTH_FAILED' && res && typeof res.attemptsLeft === 'number' && res.attemptsLeft > 0) {
+            msg += ' (남은 시도 ' + res.attemptsLeft + '회)';
+          }
+          setLoginError(msg);
+          try {
+            elLgLast4.focus();
+            if (elLgLast4.select) elLgLast4.select();
+          } catch (e1) { /* 무시 */ }
+          return;
+        }
+        showError(err);
+      })
+      .withFailureHandler(function (err) {
+        setLoggingIn(false);
+        setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+      })
+      .loginChoir(name, last4);
+  }
+
   function showError(info) {
     var key = (info && info.code) || 'ERROR';
     var cfg = ERRORS[key] || ERRORS.ERROR;
-    elLoad.hidden = true;
+    setView('error');
     elCount.textContent = '—';
     elBody.innerHTML = '';
     elFoot.innerHTML = '';
@@ -539,7 +800,6 @@
   }
 
   function hideLoading() {
-    elLoad.hidden = true;
     elState.innerHTML = '';
   }
 
@@ -560,7 +820,7 @@
   /* ── 새로고침 (현재 탭·검색어 유지) ─────────────── */
   function refresh() {
     if (refreshing) return;
-    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    if (!hasRunner()) {
       showError({ code: 'ENV', detail: '' });
       return;
     }
@@ -571,9 +831,16 @@
       .withSuccessHandler(function (res) {
         stopRefreshSpin();
         if (!res || !res.ok) {
-          showError((res && res.error) || { code: 'ERROR' });
+          var err = (res && res.error) || { code: 'ERROR' };
+          if (err.code === 'AUTH_REQUIRED') {
+            saveToken('');
+            showLogin(err.detail || '');
+            return;
+          }
+          showError(err);
           return;
         }
+        if (res.token) saveToken(res.token);
         DATA = res;
         tabs = buildTabs(DATA);
         var keep = state.tab, found = false;
@@ -588,43 +855,43 @@
         stopRefreshSpin();
         showError({ code: 'NETWORK', detail: (err && err.message) || '' });
       })
-      .getChoirData();
+      .getChoirData(getSavedToken());
   }
 
   /* ── 데이터 불러오기 ─────────────────────────── */
   function load() {
-    elLoad.hidden = false;
     elState.innerHTML = '';
     elBody.innerHTML = '';
     elFoot.innerHTML = '';
     elFoot.hidden = true;
     elCount.textContent = '불러오는 중';
+    setView('boot');
 
-    if (typeof google === 'undefined' || !google.script || !google.script.run) {
+    if (!hasRunner()) {
       showError({ code: 'ENV', detail: '' });
       return;
     }
 
+    var saved = getSavedToken();
     google.script.run
       .withSuccessHandler(function (res) {
-        if (!res || !res.ok) {
-          showError((res && res.error) || { code: 'ERROR' });
+        if (res && res.ok) {
+          if (res.token) saveToken(res.token);
+          enterApp(res);
           return;
         }
-        DATA = res;
-        tabs = buildTabs(DATA);
-        state.tab = tabs.length ? tabs[0].key : '';
-        state.q = '';
-        elQ.value = '';
-        elQC.hidden = true;
-        hideLoading();
-        render();
-        showHdr();
+        var err = (res && res.error) || { code: 'ERROR' };
+        if (err.code === 'AUTH_REQUIRED') {
+          saveToken('');
+          showLogin(saved ? (err.detail || '다시 로그인해 주세요.') : '');
+          return;
+        }
+        showError(err);
       })
       .withFailureHandler(function (err) {
         showError({ code: 'NETWORK', detail: (err && err.message) || '' });
       })
-      .getChoirData();
+      .getChoirData(saved);
   }
 
   /* ── 이벤트 ─────────────────────────────────── */
@@ -688,6 +955,18 @@
 
   if (elRefresh) elRefresh.addEventListener('click', refresh);
 
+  if (elLogout) elLogout.addEventListener('click', logout);
+
+  if (elLgForm) {
+    elLgForm.addEventListener('submit', submitLogin);
+  }
+  if (elLgLast4) {
+    elLgLast4.addEventListener('input', function () {
+      var v = digits(elLgLast4.value).slice(0, 4);
+      if (v !== elLgLast4.value) elLgLast4.value = v;
+    });
+  }
+
   /* ── 상단 바: 스크롤 방향에 따른 자동 숨김 (headroom) ── */
   var HDR_HIDE_ZONE = 60;  // 이 위치 위에서는 항상 헤더를 보여 줍니다
   var HDR_TICK = 10;       // 방향 전환을 반영하기 전 최소 이동량(px)
@@ -712,6 +991,7 @@
 
   // 스크롤 상태에 따라 상단 바 그림자·배경 조정 + 아래로 스크롤 시 숨김
   function onScroll() {
+    if (elHdr && elHdr.hidden) { elTop.classList.remove('on'); return; }
     var raw = window.pageYOffset || 0;
     if (elHdr) elHdr.classList.toggle('scrolled', raw > 6);
     if (raw > 620) elTop.classList.add('on');
