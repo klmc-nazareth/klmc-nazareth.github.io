@@ -322,7 +322,8 @@ function lockError_() {
 
 /** 이름별 실패 횟수를 담을 캐시 키 (공백·특수문자 제거) */
 function failKeyName_(name) {
-  const enc = Utilities.base64EncodeWebSafe(name).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
+  // 한글 이름이 '?' 로 바뀌지 않도록 UTF-8 바이트를 base64 로 씁니다.
+  const enc = Utilities.base64EncodeWebSafe(Utilities.newBlob(name).getBytes()).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80);
   return 'choir_fail_name_' + enc;
 }
 
@@ -353,7 +354,9 @@ function authSecret_() {
 
 /** name + exp 를 HMAC-SHA256 으로 서명해 돌려줍니다. */
 function signAuth_(name, exp) {
-  const bytes = Utilities.computeHmacSha256Signature(name + '\n' + exp, authSecret_());
+  // 한글 이름이 '?' 로 뭉개지지 않도록 입력을 UTF-8 바이트로 넣습니다.
+  const bytes = Utilities.computeHmacSha256Signature(
+    Utilities.newBlob(name + '\n' + exp).getBytes(), authSecret_());
   return Utilities.base64EncodeWebSafe(bytes);
 }
 
@@ -361,14 +364,16 @@ function signAuth_(name, exp) {
 function createToken_(name) {
   const exp = Date.now() + AUTH_TOKEN_DAYS * 24 * 60 * 60 * 1000;
   const body = { name: name, exp: exp, sig: signAuth_(name, exp) };
-  return Utilities.base64EncodeWebSafe(JSON.stringify(body));
+  // JSON 문자열을 UTF-8 바이트로 바꿔 base64 로 묶습니다.
+  // (문자열을 그대로 base64EncodeWebSafe 하면 한글이 '?' 로 깨져서 토큰의 이름이 사라집니다.)
+  return Utilities.base64EncodeWebSafe(Utilities.newBlob(JSON.stringify(body)).getBytes());
 }
 
 /** 토큰을 풀어 서명·만료를 확인하고 단원 이름을 돌려줍니다. 틀리면 null. */
 function verifyToken_(token) {
   if (!token || typeof token !== 'string') return null;
   try {
-    const json = Utilities.newBlob(Utilities.base64DecodeWebSafe(token)).getDataAsString();
+    const json = Utilities.newBlob(Utilities.base64DecodeWebSafe(token)).getDataAsString('UTF-8');
     const body = JSON.parse(json);
     if (!body || typeof body.name !== 'string' || !body.name) return null;
     if (typeof body.exp !== 'number' || !isFinite(body.exp)) return null;
