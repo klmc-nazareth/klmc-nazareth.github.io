@@ -1473,29 +1473,16 @@
       modalFamilyHTML(m);
   }
 
-  function openMemberModal(id, keepFocus) {
-    var m = MEMBERS_BY_ID[id];
-    if (!m || !elMM || !elMMBody) return;
-    if (!keepFocus && elMM.hidden) mmLastFocus = document.activeElement;
-    mmOpenId = id;
-    elMMBody.innerHTML = memberModalHTML(m);
-    if (!keepFocus) {
-      elMM.hidden = false;
-      elMM.setAttribute('aria-hidden', 'false');
-      document.documentElement.classList.add('mm-lock');
-      document.body.classList.add('mm-lock');
-      requestAnimationFrame(function () {
-        elMM.classList.add('open');
-        if (elMMScroll) elMMScroll.scrollTop = 0;
-        var x = elMM.querySelector('.mm-x');
-        if (x && x.focus) { try { x.focus({ preventScroll: true }); } catch (e1) { /* 무시 */ } }
-      });
-    } else if (elMMScroll) {
-      elMMScroll.scrollTop = 0;
-    }
+  // 스마트폰 뒤로가기(백버튼)로 앱이 꺼지지 않고 모달만 닫히도록 히스토리 한 칸을 씁니다.
+  var mmHistoryPushed = false;   // 지금 열린 모달이 history 엔트리 하나를 차지하고 있는지
+  var mmSkipPop = 0;             // 닫기 버튼 등으로 직접 닫으며 부른 history.back()의 popstate를 무시
+
+  function mmStateIsModal() {
+    try { return !!(window.history && history.state && history.state.nasaretModal); } catch (e) { return false; }
   }
 
-  function closeMemberModal() {
+  // 모달 UI만 닫습니다. (히스토리는 건드리지 않음)
+  function hideMemberModal() {
     if (!elMM || elMM.hidden) return;
     elMM.classList.remove('open');
     elMM.setAttribute('aria-hidden', 'true');
@@ -1513,6 +1500,57 @@
     }
     mmLastFocus = null;
   }
+
+  function openMemberModal(id, keepFocus) {
+    var m = MEMBERS_BY_ID[id];
+    if (!m || !elMM || !elMMBody) return;
+    var wasClosed = elMM.hidden;
+    if (!keepFocus && wasClosed) mmLastFocus = document.activeElement;
+    mmOpenId = id;
+    elMMBody.innerHTML = memberModalHTML(m);
+    if (!keepFocus) {
+      elMM.hidden = false;
+      elMM.setAttribute('aria-hidden', 'false');
+      document.documentElement.classList.add('mm-lock');
+      document.body.classList.add('mm-lock');
+      requestAnimationFrame(function () {
+        elMM.classList.add('open');
+        if (elMMScroll) elMMScroll.scrollTop = 0;
+        var x = elMM.querySelector('.mm-x');
+        if (x && x.focus) { try { x.focus({ preventScroll: true }); } catch (e1) { /* 무시 */ } }
+      });
+      // 닫혀 있던 상태에서 처음 열 때만 히스토리 한 칸을 쌓습니다.
+      // (가족 카드로 다른 단원을 보는 것은 같은 모달 안의 이동이라 쌓지 않습니다.)
+      if (wasClosed && !mmStateIsModal()) {
+        try {
+          history.pushState({ nasaretModal: true }, '');
+          mmHistoryPushed = true;
+        } catch (e2) { mmHistoryPushed = false; }
+      }
+    } else if (elMMScroll) {
+      elMMScroll.scrollTop = 0;
+    }
+  }
+
+  function closeMemberModal() {
+    if (!elMM || elMM.hidden) return;
+    // 히스토리에 남긴 모달 칸이 있으면 함께 정리합니다.
+    if (mmStateIsModal()) {
+      mmSkipPop++;
+      hideMemberModal();
+      try { history.back(); } catch (e) { mmSkipPop = Math.max(0, mmSkipPop - 1); }
+    } else {
+      hideMemberModal();
+    }
+  }
+
+  window.addEventListener('popstate', function () {
+    // 닫기 버튼이 부른 history.back()은 이미 모달을 닫았으므로 그냥 넘깁니다.
+    if (mmSkipPop > 0) { mmSkipPop--; return; }
+    mmHistoryPushed = false;
+    // 뒤로가기: 페이지는 그대로 두고 모달만 닫습니다. 추가 history.back()은 부르지 않습니다.
+    if (elMM && !elMM.hidden) hideMemberModal();
+  });
 
   /* ── 화면 그리기 ─────────────────────────────── */
   function bodyHTML() {
