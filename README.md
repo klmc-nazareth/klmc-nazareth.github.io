@@ -12,7 +12,18 @@
 | `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
 | `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
-| `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 로그인 화면 + 모바일 수첩 화면(PWA 설치 안내 제외) |
+| `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 루트 `index.html` 하나뿐**이라 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
+
+## 설정 한곳에 모으기 (`APP_CONFIG` · `CONFIG`)
+
+- **화면(`index.html`)** — 메인 `<script>` 최상단 `var APP_CONFIG = { ... }` 한 곳에 브랜드·외부 주소를 모았습니다.
+  - `apiExecUrl`(Apps Script V1 `/exec` JSON API) · `siteUrl`(`https://klmc-nazareth.github.io/`) · `churchName`(`광림교회`) · `choirName`(`나사렛성가대`) · `choirEngName`(`KLMC · NAZARETH CHOIR`) · `appTitle`(`광림교회 나사렛성가대 수첩`) · `sharePrefix`(`[광림교회 나사렛성가대]`) · `historyTitle` · `historySub` · `rulesTitle` · `rulesSubDefault` · `adminGroups`(관리자 폼의 14개 그룹)
+  - 로그인·헤더의 브랜드 문구, 연혁·규범 제목, 찬양 공유 문구, 관리자 그룹 선택지가 모두 이 값에서 렌더링됩니다.
+  - `<head>`의 정적 `<title>`·OG/트위터 메타태그는 카카오톡 크롤러가 JS를 실행하지 않으므로 그대로 둡니다. GA4 측정 ID `G-DCDQTQLKR7`도 `<head>`의 gtag 스니펫에 그대로 있습니다(주석으로 표시).
+- **서버(`source/Code.gs`)** — 위쪽 `CONFIG_DEFAULTS`가 기본값이고, `getConfig_()`가 `PropertiesService.getScriptProperties()`에 같은 이름의 값이 있으면 그것을 우선 적용해 최종 `CONFIG` 객체를 만듭니다. (없거나 비면 기본값)
+  - 스크립트 속성으로 덮어쓸 수 있는 키: `SHEET_ID` · `WEB_APP_URL` · `WEBAPP_TITLE` · `TIMEZONE` · `MASTER_SHEET` · `FORM_SHEET` · `HISTORY_SHEET` · `RULES_SHEET` · `WORSHIP_SHEET` · `ADMIN_SHEET` · `WORSHIP_REACTION_SHEET` · `ADDRESS_MODE` · `AUTH_MAX_FAILS` · `AUTH_LOCK_SECONDS` · `AUTH_TOKEN_DAYS` · `PROFILE_PHOTO_FOLDER` · `STATS_YEAR`
+  - Apps Script **프로젝트 설정 → 스크립트 속성**에 예 `SHEET_ID` = 새 시트 ID, `ADDRESS_MODE` = `district` 처럼 넣으면 코드를 고치지 않고 바꿀 수 있습니다(속성 변경은 다음 실행부터 바로 반영).
+  - 기존 코드·테스트 호환을 위해 `SHEET_ID`·`MASTER_SHEET`·`WORSHIP_SHEET` 같은 상수명은 `CONFIG` 값을 가리키는 별칭으로 그대로 남겨 두었습니다.
 
 ## 단원 목록 소그룹 구분 (상단 미니 칩 · 구분 헤더)
 
@@ -23,12 +34,13 @@
 
 1. 스프레드시트에서 **확장 프로그램 → Apps Script**(또는 script.google.com 에서 새 프로젝트)를 엽니다.
 2. `Code.gs` 내용을 전부 지우고 `source/Code.gs` 내용 전체를 붙여넣습니다.
-3. 왼쪽 **+ → HTML** 로 파일을 추가하고 이름을 **`Index`** 로 만든 뒤, `source/Index.html` 내용을 붙여넣습니다.
+3. 왼쪽 **+ → HTML** 로 파일을 추가하고 이름을 **`Index`** 로 만든 뒤, `source/Index.html` 내용(가벼운 리다이렉트 페이지)을 붙여넣습니다.
 4. **배포 → 새 배포 → 유형: 웹 앱**
    - 다음 사용자 인증 정보로 실행: **나 (hanseung0609@gmail.com)**
    - 액세스 권한이 있는 사용자: **모든 사용자**
 5. 배포 후 나오는 웹 앱 URL을 안내합니다.
    - 수정 후 다시 배포할 때는 **배포 관리 → 연필(수정) → 새 버전 → 배포** 를 누르면 주소가 바뀌지 않습니다.
+   - `/exec` 주소로 직접 들어와도 이 `Index.html`이 `https://klmc-nazareth.github.io/`로 안내·이동시킵니다. **화면 수정은 `index.html`만 고쳐 push하면 GitHub Pages에 반영**되고, Apps Script 재배포는 `source/Code.gs`를 바꿀 때만 하면 됩니다.
 
 > 실행을 **나**로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다. 접속한 사람은 구글 로그인 없이 열 수 있고,
 > 대신 아래 **자체 인증(이름 + 휴대폰 뒤 4자리)** 으로 성가대 단원인지 확인합니다.
@@ -42,12 +54,16 @@
 - 헤더의 **로그아웃** 을 누르면 저장된 토큰을 지우고 로그인 화면으로 돌아갑니다.
 - 서버는 토큰이 유효해도 현재 `전체_주소록` 에서 활동 중인지 다시 확인합니다. 중도에 제적되면 즉시 차단됩니다.
 
-`source/Code.gs` 위쪽 설정값으로 조정합니다.
+`source/Code.gs` 위쪽 `CONFIG_DEFAULTS`(또는 Apps Script 스크립트 속성의 같은 이름)로 조정합니다.
 
 ```javascript
-const AUTH_MAX_FAILS = 5;        // 연속 실패 허용 횟수
-const AUTH_LOCK_SECONDS = 600;   // 5회 실패 시 잠금 시간(초) — 600 = 10분
-const AUTH_TOKEN_DAYS = 30;      // 세션 토큰 유효 기간(일)
+const CONFIG_DEFAULTS = {
+  ...
+  AUTH_MAX_FAILS: 5,             // 연속 실패 허용 횟수
+  AUTH_LOCK_SECONDS: 600,        // 5회 실패 시 잠금 시간(초) — 600 = 10분
+  AUTH_TOKEN_DAYS: 30,           // 세션 토큰 유효 기간(일)
+  ...
+};
 ```
 
 - 실패 횟수는 `CacheService` 에 이름별 키와 접속자별 키(`Session.getTemporaryActiveUserKey()`)로 기록해,
@@ -60,10 +76,14 @@ const AUTH_TOKEN_DAYS = 30;      // 세션 토큰 유효 기간(일)
 개인 주소는 민감하므로 **서버(`Code.gs`)에서** 시트의 주소를 잘라 화면으로 내려보냅니다.
 브라우저가 받는 네트워크 응답에도 도로명·동호수 같은 상세 주소가 남지 않습니다.
 
-`source/Code.gs` 위쪽의 설정값 하나만 바꾸면 됩니다.
+`source/Code.gs` 위쪽 `CONFIG_DEFAULTS.ADDRESS_MODE` 기본값을 바꾸거나, Apps Script 스크립트 속성에 `ADDRESS_MODE`를 넣으면 됩니다(속성이 우선).
 
 ```javascript
-const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
+const CONFIG_DEFAULTS = {
+  ...
+  ADDRESS_MODE: 'district',      // 'none' | 'district' | 'full'
+  ...
+};
 ```
 
 | 값 | 화면에 내려가는 주소 | 예시 |
@@ -75,7 +95,7 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
 - 시트의 주소 데이터는 그대로 두고 **화면에 내려보내는 값만** 바꿉니다. 나중에 다시 켜거나 끌 수 있습니다.
 - `'district'` 에서 주소 형태를 알아볼 수 없는 값이 들어오면 상세 주소가 새지 않도록 빈 문자열을 돌려줍니다.
 - 화면 카드의 라벨도 설정에 맞춰 바뀝니다 (`'district'` → `지역`, 그 외 → `주소`).
-- 값을 바꾼 뒤에는 Apps Script에서 **배포 → 배포 관리 → 새 버전** 으로 다시 배포해야 반영됩니다.
+- `CONFIG_DEFAULTS` 코드를 바꾼 뒤에는 Apps Script에서 **배포 → 배포 관리 → 새 버전** 으로 다시 배포해야 반영됩니다. 스크립트 속성만 바꾸면 다음 실행부터 바로 반영됩니다.
 
 ## 찬양·공지 (`찬양_공지` 시트 탭)
 
@@ -248,7 +268,7 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
 
 ## 운영지표 (GA4 방문·탭 전환 통계)
 
-방문 수와 탭별 이용 현황을 보기 위해 Google Analytics 4(속성 `klmc-nazareth`)를 붙였습니다. `index.html`·`source/Index.html` 공통입니다.
+방문 수와 탭별 이용 현황을 보기 위해 Google Analytics 4(속성 `klmc-nazareth`)를 붙였습니다. `index.html`에만 적용됩니다(Apps Script의 `Index.html`은 리다이렉트 페이지뿐).
 
 - **측정 ID**: `G-DCDQTQLKR7` — `<head>` 의 gtag.js 스니펫(`anonymize_ip: true` 포함)이 `config`를 보내 페이지 방문(`page_view`)을 기록합니다.
 - **`tab_view` 이벤트**: 로그인 직후 첫 탭이 열릴 때 1회, 이후 탭을 바꿀 때마다 `{ tab_key, tab_label }`를 보냅니다(예: `tab_key: "exec"`, `tab_label: "임원"`). 햄버거 메뉴의 `내 정보 수정`을 열 때도 `{ tab_key: "edit", tab_label: "내 정보 수정" }`을, `통계`를 열 때 `{ tab_key: "stats", tab_label: "통계" }`를 보냅니다.

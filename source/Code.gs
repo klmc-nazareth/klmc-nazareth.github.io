@@ -38,13 +38,14 @@
  * [넣는 방법]
  *  1) 모바일 크롬에서 script.google.com → 프로젝트 → 이 파일 내용을 Code.gs 에 붙여넣기
  *     (시트 안 [확장 프로그램] → [Apps Script] 로 열어도 그대로 동작합니다.)
- *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 nasaret_Index.html 내용을 붙여넣기
- *     (Apps Script /exec 주소로 직접 들어오면 이 Index 화면이 그대로 보입니다.)
+ *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 source/Index.html 내용을 붙여넣기
+ *     (가벼운 리다이렉트 페이지입니다. /exec 로 직접 들어오면 화면은
+ *      https://klmc-nazareth.github.io/ 로 이동합니다. 화면 원본은 루트 index.html 하나뿐입니다.)
  *  3) [배포] → [배포 관리] → 수정 → 버전 "새 버전" → "배포"
  *       · 설명: 나사렛성가대 수첩
  *       · 다음 사용자로 실행: "나" (hanseung0609@gmail.com)
  *       · 액세스 권한: "모든 사용자"
- *  4) 배포 후 나오는 웹 앱 URL은 GitHub Pages(index.html)의 API_EXEC_URL 과 같아야 합니다.
+ *  4) 배포 후 나오는 웹 앱 URL은 GitHub Pages(index.html)의 APP_CONFIG.apiExecUrl 과 같아야 합니다.
  *
  * ※ 실행을 "나"로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다.
  *    그래서 접속한 사람은 구글 로그인 없이도 열 수 있고, 대신 위 자체 인증으로
@@ -53,20 +54,102 @@
 
 /* ==================================================================
  *  설정값
+ * ------------------------------------------------------------------
+ *  · 이 파일 위쪽 CONFIG_DEFAULTS 가 기본값입니다.
+ *  · 값을 바꿀 때는 Apps Script [프로젝트 설정 → 스크립트 속성]에
+ *    같은 이름(예: SHEET_ID, ADDRESS_MODE)으로 넣으면 이 파일을 고치지 않고도
+ *    그 값이 우선 적용됩니다. (속성이 없거나 비어 있으면 기본값 사용)
+ *  · 아래 CONFIG 객체가 최종 설정값이며, 기존 상수명(SHEET_ID 등)은
+ *    호환을 위해 CONFIG 값을 그대로 가리키는 별칭으로 남겨 둡니다.
  * ================================================================== */
-const SHEET_ID = '1jRvnDl1ynt7SMIKi5F3mroFTsqQmw_ExmJy3-rS30NI'; // 사본 시트 (원본으로 옮길 때 이 값만 교체)
+const CONFIG_DEFAULTS = {
+  SHEET_ID: '1jRvnDl1ynt7SMIKi5F3mroFTsqQmw_ExmJy3-rS30NI', // 사본 시트 (원본으로 옮길 때 이 값만 교체)
+  WEB_APP_URL: 'https://klmc-nazareth.github.io/',            // GitHub Pages 프론트(화면 원본)
+  WEBAPP_TITLE: '광림교회 나사렛성가대 수첩',
+  TIMEZONE: 'Asia/Seoul',
 
-const MASTER_SHEET = '전체_주소록';   // 단원 명단
-const FORM_SHEET = '단원_관리';       // 신규 등록 입력 폼
-const HISTORY_SHEET = '나사렛_연혁';  // 연혁
-const RULES_SHEET = '나사렛_규범';    // 규범
-const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크 G곡명 H작곡가 I출처 J원본일자)
+  MASTER_SHEET: '전체_주소록',   // 단원 명단
+  FORM_SHEET: '단원_관리',       // 신규 등록 입력 폼
+  HISTORY_SHEET: '나사렛_연혁',  // 연혁
+  RULES_SHEET: '나사렛_규범',    // 규범
+  WORSHIP_SHEET: '찬양_공지',    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크 G곡명 H작곡가 I출처 J원본일자)
+  ADMIN_SHEET: '관리자',         // 관리자 (A이름 B휴대폰(선택) C비밀번호 D비고)
+  WORSHIP_REACTION_SHEET: '찬양_반응',   // 찬양 좋아요·댓글 (A키 B종류 C이름 D내용 E시각 FID)
+
+  /**
+   * 단원 카드에 내려보낼 주소의 수준. (개인정보 보호)
+   *   'none'     : 주소를 숨김 (빈 문자열)
+   *   'district' : 시/도 + 시/군/구까지만 (예: "서울 서초구") — 도로명·읍면동·번지·동호수는 서버에서 잘라냄
+   *   'full'     : 시트에 적힌 주소 원문 그대로
+   * 이 값은 서버(Code.gs)에서 적용되므로, 브라우저가 받는 응답에도 상세 주소가 남지 않습니다.
+   */
+  ADDRESS_MODE: 'district',      // 'none' | 'district' | 'full'
+
+  /* ── 자체 인증(이름 + 휴대폰 뒤 4자리) 설정값 ─────────────────────── */
+  AUTH_MAX_FAILS: 5,             // 연속 실패 허용 횟수
+  AUTH_LOCK_SECONDS: 600,        // AUTH_MAX_FAILS 회 실패 시 잠금 시간(초) — 600 = 10분
+  AUTH_TOKEN_DAYS: 30,           // 로그인 세션 토큰 유효 기간(일)
+
+  PROFILE_PHOTO_FOLDER: '성가대_단원_사진',
+
+  /* ── 성가대 통계 (📊 통계 화면) ───────────────────────────────────
+   * 생년월일 등 개인정보 원문은 내려보내지 않고, 집계값만 getChoirData 응답의 stats.members 로 내려보냅니다.
+   * 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 휴대폰 숫자(없으면 이름+생년월일)로 묶어 고유 인원을 셉니다. */
+  STATS_YEAR: 2026               // 연령대·입단 연차 기준 연도
+};
+
+/**
+ * 스크립트 속성(PropertiesService.getScriptProperties())에 같은 이름의 값이 있으면
+ * 우선 적용하고, 없으면 CONFIG_DEFAULTS 기본값을 쓰는 최종 설정 객체를 돌려줍니다.
+ */
+function getConfig_() {
+  const out = {};
+  let props = null;
+  try { props = PropertiesService.getScriptProperties(); } catch (e) { props = null; }
+  Object.keys(CONFIG_DEFAULTS).forEach(function (key) {
+    const def = CONFIG_DEFAULTS[key];
+    let raw = null;
+    if (props) {
+      try { raw = props.getProperty(key); } catch (e1) { raw = null; }
+    }
+    if (raw === null || raw === undefined || raw === '') { out[key] = def; return; }
+    if (typeof def === 'number') {
+      const num = Number(raw);
+      out[key] = isNaN(num) ? def : num;
+    } else {
+      out[key] = String(raw).trim();
+    }
+  });
+  return out;
+}
+
+const CONFIG = getConfig_();
+
+/* ── CONFIG 별칭 (기존 코드·테스트 호환용 — 값은 CONFIG에서 옵니다) ── */
+const SHEET_ID = CONFIG.SHEET_ID;
+const WEB_APP_URL = CONFIG.WEB_APP_URL;
+const WEBAPP_TITLE = CONFIG.WEBAPP_TITLE;
+const TIMEZONE = CONFIG.TIMEZONE;
+const ADDRESS_MODE = CONFIG.ADDRESS_MODE;
+const MASTER_SHEET = CONFIG.MASTER_SHEET;
+const FORM_SHEET = CONFIG.FORM_SHEET;
+const HISTORY_SHEET = CONFIG.HISTORY_SHEET;
+const RULES_SHEET = CONFIG.RULES_SHEET;
+const WORSHIP_SHEET = CONFIG.WORSHIP_SHEET;
+const ADMIN_SHEET = CONFIG.ADMIN_SHEET;
+const WORSHIP_REACTION_SHEET = CONFIG.WORSHIP_REACTION_SHEET;
+const AUTH_MAX_FAILS = CONFIG.AUTH_MAX_FAILS;
+const AUTH_LOCK_SECONDS = CONFIG.AUTH_LOCK_SECONDS;
+const AUTH_TOKEN_DAYS = CONFIG.AUTH_TOKEN_DAYS;
+const PROFILE_PHOTO_FOLDER = CONFIG.PROFILE_PHOTO_FOLDER;
+const STATS_YEAR = CONFIG.STATS_YEAR;
+
+/* ── 나머지 설정값 (고정) ─────────────────────────────────────────── */
 const WORSHIP_COLUMNS = 10;           // 찬양_공지 A~J (G곡명 H작곡가 I출처 J원본일자)
 const WORSHIP_TITLE_FALLBACK = '찬양 영상';   // 제목을 가져오지 못했을 때 표시
 const YT_TITLE_CACHE_PREFIX = 'choir_yt_title_';
 const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
 
-const ADMIN_SHEET = '관리자';                  // 관리자 (A이름 B휴대폰(선택) C비밀번호 D비고)
 const ADMIN_COLUMNS = 4;                       // 관리자 A~D
 const ADMIN_HEADER = ['이름', '휴대폰(선택)', '비밀번호', '비고'];
 const ADMIN_LOCK_MS = 5000;                    // 관리자 쓰기 잠금 대기(ms)
@@ -88,7 +171,6 @@ const ADMIN_MEMBER_LIMITS = {
   status: { max: 10,  label: '상태' }
 };
 
-const WORSHIP_REACTION_SHEET = '찬양_반응';   // 찬양 좋아요·댓글 (A키 B종류 C이름 D내용 E시각 FID)
 const WORSHIP_REACTION_COLUMNS = 6;            // 찬양_반응 A~F
 const WORSHIP_REACTION_HEADER = ['키', '종류', '이름', '내용', '시각', 'ID'];
 const REACTION_KIND_LIKE = '좋아요';
@@ -97,22 +179,6 @@ const REACTION_KEY_MAX = 400;                  // 찬양 키 길이 상한
 const REACTION_TEXT_MAX = 500;                 // 댓글 본문 길이 상한
 const REACTION_LOCK_MS = 5000;                 // 쓰기 잠금 대기(ms)
 
-const WEBAPP_TITLE = '광림교회 나사렛성가대 수첩';
-const TIMEZONE = 'Asia/Seoul';
-
-/**
- * 단원 카드에 내려보낼 주소의 수준. (개인정보 보호)
- *   'none'     : 주소를 숨김 (빈 문자열)
- *   'district' : 시/도 + 시/군/구까지만 (예: "서울 서초구") — 도로명·읍면동·번지·동호수는 서버에서 잘라냄
- *   'full'     : 시트에 적힌 주소 원문 그대로
- * 이 값은 서버(Code.gs)에서 적용되므로, 브라우저가 받는 응답에도 상세 주소가 남지 않습니다.
- */
-const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
-
-/* ── 자체 인증(이름 + 휴대폰 뒤 4자리) 설정값 ─────────────────────── */
-const AUTH_MAX_FAILS = 5;        // 연속 실패 허용 횟수
-const AUTH_LOCK_SECONDS = 600;   // AUTH_MAX_FAILS 회 실패 시 잠금 시간(초) — 600 = 10분
-const AUTH_TOKEN_DAYS = 30;      // 로그인 세션 토큰 유효 기간(일)
 const AUTH_SECRET_PROP = 'CHOIR_AUTH_SECRET';   // HMAC 서명 비밀값을 둘 스크립트 속성 이름
 
 const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
@@ -121,7 +187,6 @@ const MASTER_READ_COLUMNS = 16;       // 전체_주소록 A~P (P열 = 수정일)
 const EDITED_COL = 16;                // P열: 마지막 수정 시각 (yyyy-MM-dd HH:mm)
 const EDITED_HEADER = '수정일';
 const PROFILE_PHOTO_COL = 14;         // N열: 사진URL
-const PROFILE_PHOTO_FOLDER = '성가대_단원_사진';
 const PROFILE_PHOTO_MAX_BYTES = 1572864;   // 사진 dataURL 디코드 크기 상한 (1.5MB)
 const PROFILE_LOCK_MS = 5000;          // 정보 수정 잠금 대기(ms)
 
@@ -146,7 +211,7 @@ const GROUPS = ['임원', '상임위원', '전공자위원', '운영위원',
 /* ── 성가대 통계 (📊 통계 화면) ───────────────────────────────────
  * 생년월일 등 개인정보 원문은 내려보내지 않고, 집계값만 getChoirData 응답의 stats.members 로 내려보냅니다.
  * 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 휴대폰 숫자(없으면 이름+생년월일)로 묶어 고유 인원을 셉니다. */
-const STATS_YEAR = 2026;   // 연령대·입단 연차 기준 연도
+// STATS_YEAR 는 위 CONFIG(CONFIG_DEFAULTS.STATS_YEAR)에서 옵니다.
 const STATS_VOCAL_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2'];
 const STATS_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라'];
 const STATS_ORCH_GROUPS = ['오케스트라', '오케스트라 임원'];

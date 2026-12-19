@@ -1046,6 +1046,24 @@
 </div>
 
 <script>
+  /* ── 앱 설정 (브랜드 · 외부 주소 · 관리자 그룹) ──────────────
+   *  화면 문구와 외부 주소는 여기 APP_CONFIG 한 곳에서 바꿉니다.
+   *  (<head>의 정적 <title>·OG 메타태그는 카카오톡 크롤러가 JS를 실행하지
+   *   않으므로 별도로 유지합니다. GA4 측정 ID도 <head>에 그대로 있습니다.) */
+  var APP_CONFIG = {
+    apiExecUrl: 'https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec',
+    siteUrl: 'https://klmc-nazareth.github.io/',
+    churchName: '광림교회',
+    choirName: '나사렛성가대',
+    choirEngName: 'KLMC · NAZARETH CHOIR',
+    appTitle: '광림교회 나사렛성가대 수첩',
+    sharePrefix: '[광림교회 나사렛성가대]',
+    historyTitle: '나사렛성가대 연혁',
+    historySub: '광림교회 나사렛성가대 · 나사렛오케스트라',
+    rulesTitle: '나사렛성가대 규범',
+    rulesSubDefault: '광림교회 나사렛성가대 · 나사렛오케스트라',
+    adminGroups: ['임원', '상임위원', '전공자위원', '운영위원', '소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라 임원', '오케스트라']
+  };
 (function () {
   'use strict';
 
@@ -1081,7 +1099,7 @@
   var elStatsBody = document.getElementById('stats-body');
   var adminState = { open: false, tab: 'members', password: '', members: [], worships: [], q: '', status: 'all', mode: 'list', form: null, photoData: '', saving: false, error: '', note: '', confirmDelete: false, dirty: false };
   var statsState = { open: false, tab: 'members' };
-  var ADMIN_GROUPS = ['임원', '상임위원', '전공자위원', '운영위원', '소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라 임원', '오케스트라'];
+  var ADMIN_GROUPS = APP_CONFIG.adminGroups;
   var elToast = document.getElementById('toast');
   var elMM = document.getElementById('mm');
   var elMMBody = document.getElementById('mm-body');
@@ -1099,8 +1117,7 @@
 
   // 자체 인증(이름 + 휴대폰 뒤 4자리)
   var TOKEN_KEY = 'choir_auth_token';
-  // GitHub Pages 프론트 + Apps Script JSON API (V1 /exec)
-  var API_EXEC_URL = 'https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec';
+  // GitHub Pages 프론트 + Apps Script JSON API (V1 /exec) — 주소는 APP_CONFIG.apiExecUrl
   var elMain = document.getElementById('main');
   var elLogin = document.getElementById('login');
   var elLogout = document.getElementById('logout');
@@ -1131,6 +1148,21 @@
     return nm + '|' + String(m.part || '').trim();
   }
   function initial(name) { var s = String(name || '?').replace(/\s+/g, ''); return s.charAt(0) || '?'; }
+
+  // 브랜드 문구·로고는 APP_CONFIG 한 곳에서 화면에 반영합니다. (초기 HTML 문구는 JS 미실행 대비 폴백)
+  function applyBrandConfig() {
+    var cfg = APP_CONFIG;
+    var h1 = document.querySelector('#hdr .hd-brand h1');
+    if (h1) h1.textContent = cfg.churchName + ' ' + cfg.choirName;
+    ['.lg-eyebrow', '.hd-eyebrow'].forEach(function (sel) {
+      var el = document.querySelector(sel);
+      if (el) el.textContent = cfg.choirEngName;
+    });
+    var lgTitle = document.getElementById('lg-title');
+    if (lgTitle) lgTitle.textContent = cfg.appTitle;
+    var logo = document.querySelector('#login .lg-foot img');
+    if (logo) { logo.src = cfg.siteUrl + 'assets/klmc-logo.png'; logo.alt = cfg.churchName; }
+  }
 
   // 구글 드라이브 사진은 =w600 같은 크기 파라미터가 붙습니다. 목록용으로 작게 받습니다.
   function thumbUrl(u) {
@@ -1312,7 +1344,7 @@
   /* ── 연혁 ───────────────────────────────────── */
   function renderHistory() {
     var h = DATA.history || { intro: '', items: [] };
-    var html = '<div class="phead"><h2>나사렛성가대 연혁</h2><p>광림교회 나사렛성가대 · 나사렛오케스트라</p></div>';
+    var html = '<div class="phead"><h2>' + esc(APP_CONFIG.historyTitle) + '</h2><p>' + esc(APP_CONFIG.historySub) + '</p></div>';
     if (h.intro) html += '<div class="intro">' + esc(h.intro) + '</div>';
     if (!h.items || !h.items.length) return html + '<p class="empty">연혁 자료가 없습니다.</p>';
     html += '<ol class="tl">';
@@ -1325,7 +1357,7 @@
   /* ── 규범 ───────────────────────────────────── */
   function renderRules() {
     var r = DATA.rules || { meta: '', blocks: [] };
-    var html = '<div class="phead"><h2>나사렛성가대 규범</h2><p>' + esc(r.meta || '광림교회 나사렛성가대 · 나사렛오케스트라') + '</p></div>';
+    var html = '<div class="phead"><h2>' + esc(APP_CONFIG.rulesTitle) + '</h2><p>' + esc(r.meta || APP_CONFIG.rulesSubDefault) + '</p></div>';
     if (!r.blocks || !r.blocks.length) return html + '<p class="empty">규범 자료가 없습니다.</p>';
 
     var chapters = [];
@@ -1708,7 +1740,7 @@
     if (!url) return;
     var t = title || '찬양 영상';
     var d = dateLabel || '';
-    var shareText = '[광림교회 나사렛성가대] ' + (d ? d + ' · ' : '') + t;
+    var shareText = APP_CONFIG.sharePrefix + ' ' + (d ? d + ' · ' : '') + t;
     function copyFallback() {
       copyToClipboard(url, '링크를 복사했어요', '복사하지 못했어요. 길게 눌러 복사해 주세요.');
     }
@@ -3836,7 +3868,7 @@
   // Apps Script JSON API 호출.
   // Content-Type 을 text/plain 으로 보내면 CORS preflight(OPTIONS) 없이 전달됩니다.
   function apiPost(payload, onSuccess, onFailure) {
-    fetch(API_EXEC_URL, {
+    fetch(APP_CONFIG.apiExecUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload),
@@ -5319,6 +5351,7 @@
   // 새로고침으로 히스토리에 남은 관리자·내 정보 수정 상태는 화면을 다시 열지 않으므로 지웁니다.
   if (admStateIsAdmin() || admStateIsForm() || editStateIsEdit() || statsStateIsStats()) { try { history.replaceState(null, ''); } catch (e) { /* 무시 */ } }
 
+  applyBrandConfig();
   load();
 })();
 </script>
