@@ -285,6 +285,7 @@
   .wthumb:active .wplay{transform:translate(-50%,-50%) scale(.92);background:rgba(15,118,110,.9);}
   .wthumb:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
   .wtitle{margin-top:10px;font-size:15px;font-weight:800;color:var(--ink);letter-spacing:-.25px;line-height:1.42;word-break:keep-all;overflow-wrap:anywhere;}
+  .wbyline{margin-top:4px;font-size:12px;font-weight:600;color:#7B8AA0;letter-spacing:-.05em;line-height:1.4;word-break:keep-all;overflow-wrap:anywhere;}
   .wacts{display:flex;flex-wrap:wrap;gap:6px;margin-top:9px;}
   .wact{display:inline-flex;align-items:center;gap:5px;font-family:inherit;font-size:12px;font-weight:700;letter-spacing:-.1px;color:#2B4C78;background:#F3F7FC;border:1px solid #DCE6F2;border-radius:999px;padding:6px 11px;text-decoration:none;cursor:pointer;line-height:1.2;}
   .wact:active{background:#E6EEF9;}
@@ -575,6 +576,7 @@
   .wm-badges{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding-right:40px;}
   .wm-date{margin-top:8px;font-size:12.5px;font-weight:800;color:#5B6C84;letter-spacing:-.05em;}
   .wm-title{margin:4px 0 0;font-size:19px;font-weight:800;color:#12233C;letter-spacing:-.4px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;}
+  .wm-byline{margin-top:4px;font-size:12.5px;font-weight:600;color:#7B8AA0;letter-spacing:-.05em;line-height:1.45;word-break:keep-all;overflow-wrap:anywhere;}
   .wm-srcbar{margin-top:12px;}
   .wm-video{position:relative;aspect-ratio:16/9;margin-top:10px;border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#DCE7F4,#C7D7EC);}
   .wm-novid{margin-top:10px;}
@@ -721,6 +723,7 @@
   .adm-warrow{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:1px;font-size:11px;font-weight:800;color:#9AA7B8;white-space:nowrap;}
   .adm-warrow-c{font-size:17px;line-height:1;font-weight:700;color:#A9B7C9;}
   .adm-wtitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:7px;font-size:15px;font-weight:800;color:#12233C;letter-spacing:-.25px;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere;}
+  .adm-wbyline{display:block;margin-top:3px;font-size:12px;font-weight:600;color:#7B8AA0;letter-spacing:-.05em;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .adm-wnotice{display:block;margin-top:4px;font-size:12px;font-weight:600;color:#6B7C92;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all;}
   .adm-note{margin:0 0 10px;padding:9px 12px;border-radius:11px;background:var(--teal-bg);border:1px solid var(--teal-line);color:#0F6B62;font-size:12.5px;font-weight:700;line-height:1.5;word-break:keep-all;}
   .adm-form-head{display:flex;align-items:center;gap:8px;margin:0 0 10px;}
@@ -1317,6 +1320,25 @@
     return vid ? ('v:' + vid) : ('t:' + (w.date || '') + '|' + (w.title || ''));
   }
 
+  // 화면에 보여 줄 곡명: G열 곡명(song) 우선, 없으면 C열 원문 제목(title), 둘 다 없으면 '찬양 영상'.
+  function worshipDisplayTitle(w) {
+    if (!w) return '찬양 영상';
+    return w.song || w.title || '찬양 영상';
+  }
+
+  // 곡명 아래 보조 줄: 작곡가 · 출처 (있는 것만)
+  function worshipByline(w) {
+    if (!w) return '';
+    return [w.composer, w.source].filter(function (x) { return !!x; }).join(' · ');
+  }
+
+  // 상세 모달 보조 줄: 작곡가 · 출처 · 원본일자
+  function worshipModalByline(w) {
+    var parts = [worshipByline(w)];
+    if (w && w.originDate) parts.push('원본 ' + w.originDate);
+    return parts.filter(function (x) { return !!x; }).join(' · ');
+  }
+
   // 좋아요·댓글 반응: 서버 응답 DATA.worshipReactions 를 키(worshipKey)별로 읽고 씁니다.
   function reactionOf(key) {
     if (!DATA) return { likeCount: 0, likedByMe: false, comments: [] };
@@ -1362,7 +1384,7 @@
   function matchWorshipQuery(w, q) {
     var tokens = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) return true;
-    var hay = [w.title, w.date, worshipDateLabel(w.date), w.kind, w.notice, w.url, w.videoId, w.liveUrl, w.liveVideoId]
+    var hay = [w.title, w.song, w.composer, w.source, w.date, worshipDateLabel(w.date), w.kind, w.notice, w.url, w.videoId, w.liveUrl, w.liveVideoId]
       .join(' ').toLowerCase();
     for (var i = 0; i < tokens.length; i++) { if (hay.indexOf(tokens[i]) < 0) return false; }
     return true;
@@ -1395,6 +1417,8 @@
     var wkey = worshipKey(w);
     var favOn = (favs || []).indexOf(wkey) >= 0;
     var reactTxt = reactionText(reactionOf(wkey));
+    var dispTitle = worshipDisplayTitle(w);
+    var byline = worshipByline(w);
 
     // 한 가지 영상만 있으면 뱃지, 둘 다 있으면 [🎧 연습 영상] / [🎥 예배 실황] 전환 버튼
     var vbadge = '';
@@ -1412,7 +1436,7 @@
 
     var thumb = '';
     if (hasVideo) {
-      thumb = '<a class="wthumb" href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(w.title || '찬양 영상') + ' 상세 보기">' +
+      thumb = '<a class="wthumb" href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(dispTitle) + ' 상세 보기">' +
           '<span class="wph" aria-hidden="true"><svg class="ic"><use href="#i-yt"/></svg></span>' +
           '<img src="https://i.ytimg.com/vi/' + esc(cur.id) + '/hqdefault.jpg" data-yt="' + esc(cur.id) + '" alt="" loading="lazy" decoding="async">' +
           '<span class="wplay" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
@@ -1428,7 +1452,7 @@
       acts = '<div class="wacts">' +
         '<button class="wact" type="button" data-embed="' + esc(cur.id) + '" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기</button>' +
         '<a class="wact" data-watch href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
-        '<button class="wact" type="button" data-share="' + esc(cur.url) + '" data-share-title="' + esc(w.title || '찬양 영상') + '" data-share-date="' + esc(worshipDateLabel(w.date)) + '" aria-label="' + esc((w.title || '찬양 영상') + ' 공유') + '"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>공유</button>' +
+        '<button class="wact" type="button" data-share="' + esc(cur.url) + '" data-share-title="' + esc(dispTitle) + '" data-share-date="' + esc(worshipDateLabel(w.date)) + '" aria-label="' + esc(dispTitle + ' 공유') + '"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>공유</button>' +
         favBtn +
       '</div>';
     } else {
@@ -1455,7 +1479,8 @@
         '</div>' +
         vtabs +
         thumb +
-        (w.title ? '<div class="wtitle">' + esc(w.title) + '</div>' : '') +
+        '<div class="wtitle">' + esc(dispTitle) + '</div>' +
+        (byline ? '<div class="wbyline">' + esc(byline) + '</div>' : '') +
         '<div class="wreact" data-wreact' + (reactTxt ? '' : ' hidden') + '>' + esc(reactTxt) + '</div>' +
         acts +
         '<div class="wframe" hidden></div>' +
@@ -1530,7 +1555,7 @@
 
     if (!list.length) {
       var msg;
-      if (q) msg = '‘' + esc(q) + '’ 검색 결과가 없습니다.<br>찬양 제목 · 날짜 · 구분 · 공지 내용으로 다시 찾아보세요.';
+      if (q) msg = '‘' + esc(q) + '’ 검색 결과가 없습니다.<br>곡명 · 작곡가 · 날짜 · 구분 · 공지 내용으로 다시 찾아보세요.';
       else if (state.wFilter === 'fav') msg = '즐겨찾기한 찬양이 없습니다.<br>카드의 <b>즐겨찾기</b> 버튼을 누르면 여기에 모입니다.';
       else msg = '이 구분의 찬양·공지가 없습니다.';
       return html + '<p class="empty">' + msg + '</p>';
@@ -1746,6 +1771,8 @@
     var isNow = !!w.date && w.date === wmNewestDate();
     var react = reactionOf(key);
     var favOn = readFavs().indexOf(key) >= 0;
+    var dispTitle = worshipDisplayTitle(w);
+    var modalByline = worshipModalByline(w);
 
     var badges = '';
     if (w.kind) badges += '<span class="wkind' + kindClass(w.kind) + '">' + esc(w.kind) + '</span>';
@@ -1764,7 +1791,7 @@
     var video;
     if (hasVideo) {
       video = '<div class="wm-video">' +
-          '<button type="button" class="wm-thumb" data-wmplay="' + esc(cur.id) + '" aria-label="' + esc((w.title || '찬양 영상') + ' 재생') + '">' +
+          '<button type="button" class="wm-thumb" data-wmplay="' + esc(cur.id) + '" aria-label="' + esc(dispTitle + ' 재생') + '">' +
             '<img src="https://i.ytimg.com/vi/' + esc(cur.id) + '/hqdefault.jpg" data-yt="' + esc(cur.id) + '" alt="">' +
             '<span class="wm-play" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
           '</button>' +
@@ -1777,7 +1804,7 @@
     var acts = '<div class="wacts wm-acts">' +
       (hasVideo
         ? '<a class="wact" data-wmwatch href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
-          '<button class="wact" type="button" data-share="' + esc(cur.url) + '" data-share-title="' + esc(w.title || '찬양 영상') + '" data-share-date="' + esc(worshipDateLabel(w.date)) + '" aria-label="' + esc((w.title || '찬양 영상') + ' 공유') + '"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>공유</button>'
+          '<button class="wact" type="button" data-share="' + esc(cur.url) + '" data-share-title="' + esc(dispTitle) + '" data-share-date="' + esc(worshipDateLabel(w.date)) + '" aria-label="' + esc(dispTitle + ' 공유') + '"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>공유</button>'
         : '') +
       '<button class="wact' + (favOn ? ' fav-on' : '') + '" type="button" data-fav="' + esc(key) + '" aria-pressed="' + (favOn ? 'true' : 'false') + '" aria-label="' + (favOn ? '즐겨찾기 해제' : '즐겨찾기 추가') + '"><svg class="ic" aria-hidden="true"><use href="#' + (favOn ? 'i-star' : 'i-staro') + '"/></svg><span>' + (favOn ? '즐겨찾기됨' : '즐겨찾기') + '</span></button>' +
     '</div>';
@@ -1800,7 +1827,8 @@
     return '<div class="wm-head">' +
         '<div class="wm-badges">' + badges + '</div>' +
         (w.date ? '<div class="wm-date">' + esc(worshipDateLabel(w.date)) + '</div>' : '') +
-        '<h2 class="wm-title" id="wm-title">' + esc(w.title || '찬양 영상') + '</h2>' +
+        '<h2 class="wm-title" id="wm-title">' + esc(dispTitle) + '</h2>' +
+        (modalByline ? '<div class="wm-byline">' + esc(modalByline) + '</div>' : '') +
       '</div>' +
       vtabs +
       video +
@@ -4392,7 +4420,7 @@
     var q = String(adminState.q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
     return adminState.worships.filter(function (w) {
       if (!q) return true;
-      return [w.date, w.kind, w.title, w.notice, w.url, w.liveUrl].join(' ').toLowerCase().indexOf(q) >= 0;
+      return [w.date, w.kind, w.title, w.song, w.composer, w.source, w.notice, w.url, w.liveUrl].join(' ').toLowerCase().indexOf(q) >= 0;
     });
   }
   function adminWorshipDateInfo(d) {
@@ -4434,7 +4462,8 @@
           (tags ? '<span class="adm-wtags">' + tags + '</span>' : '') +
           '<span class="adm-warrow" aria-hidden="true"><span class="adm-warrow-t">수정</span><span class="adm-warrow-c">›</span></span>' +
         '</span>' +
-        '<span class="adm-wtitle">' + esc(w.title || '(곡명 없음)') + '</span>' +
+        '<span class="adm-wtitle">' + esc(w.song || w.title || '(곡명 없음)') + '</span>' +
+        (worshipByline(w) ? '<span class="adm-wbyline">' + esc(worshipByline(w)) + '</span>' : '') +
         (notice ? '<span class="adm-wnotice">' + esc(notice) + '</span>' : '') +
       '</button>';
     });
@@ -4470,7 +4499,11 @@
         '<div class="edit-field"><label for="adm-w-date">날짜 *</label><input id="adm-w-date" type="date" value="' + esc(f.date || '') + '"></div>' +
         '<div class="edit-field"><label for="adm-w-kind">구분</label><select id="adm-w-kind" class="adm-select">' + kindOpts + '</select></div>' +
         '<div class="edit-field"><label for="adm-w-url">연습 링크 (유튜브)</label><input id="adm-w-url" type="url" inputmode="url" autocomplete="off" value="' + esc(f.url || '') + '" placeholder="https://youtu.be/..."></div>' +
-        '<div class="edit-field"><label for="adm-w-title">곡명</label><input id="adm-w-title" type="text" autocomplete="off" value="' + esc(f.title || '') + '" placeholder="비우면 유튜브에서 자동으로 가져와요"><p class="edit-hint">비워 두고 유튜브 링크를 넣으면 저장할 때 곡명을 자동으로 가져와요.</p></div>' +
+        '<div class="edit-field"><label for="adm-w-song">곡명</label><input id="adm-w-song" type="text" autocomplete="off" value="' + esc(f.song || '') + '" placeholder="비우면 원문 제목에서 자동으로 나눠요"></div>' +
+        '<div class="edit-field"><label for="adm-w-composer">작곡가</label><input id="adm-w-composer" type="text" autocomplete="off" value="' + esc(f.composer || '') + '" placeholder="예: Adolphe Adam"></div>' +
+        '<div class="edit-field"><label for="adm-w-source">출처</label><input id="adm-w-source" type="text" autocomplete="off" value="' + esc(f.source || '') + '" placeholder="예: 나사렛성가대 · 중앙성가 14집 21"></div>' +
+        '<div class="edit-field"><label for="adm-w-origindate">원본일자</label><input id="adm-w-origindate" type="text" autocomplete="off" value="' + esc(f.originDate || '') + '" placeholder="예: 2025.12.14"></div>' +
+        '<div class="edit-field"><label for="adm-w-title">원문 제목 (참고)</label><input id="adm-w-title" type="text" autocomplete="off" value="' + esc(f.title || '') + '" placeholder="비우면 유튜브에서 자동으로 가져와요"><p class="edit-hint">비워 두고 링크를 넣으면 유튜브 제목을 자동으로 가져와요.</p></div>' +
         '<div class="edit-field"><label for="adm-w-live">실황 링크 (유튜브)</label><input id="adm-w-live" type="url" inputmode="url" autocomplete="off" value="' + esc(f.liveUrl || '') + '" placeholder="https://youtu.be/..."></div>' +
         '<div class="edit-field"><label for="adm-w-notice">공지</label><textarea id="adm-w-notice" rows="3" placeholder="예: 수요예배 후 연습">' + esc(f.notice || '') + '</textarea></div>' +
       '</div>' +
@@ -4481,7 +4514,7 @@
       '</div>';
     if (editing && adminState.confirmDelete) {
       html += '<div class="adm-confirm" id="adm-confirm">' +
-        '<p>정말 이 찬양(<b>' + esc(f.origTitle || f.title || f.date || '') + '</b>)을 시트에서 삭제할까요?<br>이 행을 지우면 되돌릴 수 없어요.</p>' +
+        '<p>정말 이 찬양(<b>' + esc(f.song || f.origTitle || f.title || f.date || '') + '</b>)을 시트에서 삭제할까요?<br>이 행을 지우면 되돌릴 수 없어요.</p>' +
         '<div class="adm-confirm-btns">' +
           '<button class="adm-cancel" type="button" id="adm-del-cancel">취소</button>' +
           '<button class="adm-del-yes" type="button" id="adm-del-yes">정말 삭제</button>' +
@@ -4496,7 +4529,7 @@
     return { rowIndex: m.rowIndex, origName: m.name, no: m.no, group: m.group, name: m.name, duty: m.duty, part: m.part, pos: m.pos, birth: m.birth, joined: m.joined, phone: m.phone, home: m.home, addr: m.addr, family: m.family, email: m.email, photo: m.photo, status: adminStatusOf(m), updatedAt: m.updatedAt };
   }
   function copyAdminWorship(w) {
-    return { rowIndex: w.rowIndex, origTitle: w.title || '', origDate: w.date || '', date: w.date, kind: w.kind || '주일오전', title: w.title, url: w.url, liveUrl: w.liveUrl, notice: w.notice };
+    return { rowIndex: w.rowIndex, origTitle: w.title || '', origDate: w.date || '', date: w.date, kind: w.kind || '주일오전', title: w.title || '', song: w.song || '', composer: w.composer || '', source: w.source || '', originDate: w.originDate || '', url: w.url || '', liveUrl: w.liveUrl || '', notice: w.notice || '' };
   }
   function collectAdminMemberForm(base) {
     function v(id) { var n = document.getElementById(id); return n ? String(n.value || '').replace(/^\s+|\s+$/g, '') : ''; }
@@ -4509,7 +4542,7 @@
   function collectAdminWorshipForm(base) {
     function v(id) { var n = document.getElementById(id); return n ? String(n.value || '').replace(/^\s+|\s+$/g, '') : ''; }
     var out = base || {};
-    out.date = v('adm-w-date'); out.kind = v('adm-w-kind'); out.url = v('adm-w-url'); out.title = v('adm-w-title'); out.liveUrl = v('adm-w-live'); out.notice = v('adm-w-notice');
+    out.date = v('adm-w-date'); out.kind = v('adm-w-kind'); out.url = v('adm-w-url'); out.title = v('adm-w-title'); out.song = v('adm-w-song'); out.composer = v('adm-w-composer'); out.source = v('adm-w-source'); out.originDate = v('adm-w-origindate'); out.liveUrl = v('adm-w-live'); out.notice = v('adm-w-notice');
     return out;
   }
   function setAdminSaving(on) {
@@ -4630,7 +4663,7 @@
         adminState.error = '';
         adminState.confirmDelete = false;
         adminState.note = res.titleFilled
-          ? ('저장했어요 · 유튜브에서 곡명을 자동으로 채웠어요: ' + ((res.worship && res.worship.title) || ''))
+          ? ('저장했어요 · 유튜브에서 곡명을 자동으로 채웠어요: ' + ((res.worship && (res.worship.song || res.worship.title)) || ''))
           : '저장했어요';
         renderAdmin();
         admLeaveForm();

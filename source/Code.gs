@@ -60,8 +60,8 @@ const MASTER_SHEET = '전체_주소록';   // 단원 명단
 const FORM_SHEET = '단원_관리';       // 신규 등록 입력 폼
 const HISTORY_SHEET = '나사렛_연혁';  // 연혁
 const RULES_SHEET = '나사렛_규범';    // 규범
-const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
-const WORSHIP_COLUMNS = 6;            // 찬양_공지 A~F
+const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크 G곡명 H작곡가 I출처 J원본일자)
+const WORSHIP_COLUMNS = 10;           // 찬양_공지 A~J (G곡명 H작곡가 I출처 J원본일자)
 const WORSHIP_TITLE_FALLBACK = '찬양 영상';   // 제목을 가져오지 못했을 때 표시
 const YT_TITLE_CACHE_PREFIX = 'choir_yt_title_';
 const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
@@ -823,7 +823,9 @@ function readRules_(ss) {
  * ================================================================== */
 
 /**
- * 찬양_공지 시트를 읽어 [{ date, kind, title, url, videoId, liveUrl, liveVideoId, notice }] 로 정리합니다.
+ * 찬양_공지 시트를 읽어 [{ date, kind, title, song, composer, source, originDate, url, videoId, liveUrl, liveVideoId, notice }] 로 정리합니다.
+ *  · title = C열 원문 그대로
+ *  · song/composer/source/originDate = G~J열 (곡명·작곡가·출처·원본일자)
  *  · url/videoId  = D열 유튜브링크(연습 영상)
  *  · liveUrl/liveVideoId = F열 실황링크(예배 실황)
  * @param {Spreadsheet} ss
@@ -849,7 +851,11 @@ function readWorships_(ss) {
     const liveUrlRaw = row[5];
     const liveUrl = normalizeYoutubeUrl_(liveUrlRaw);
     const liveVideoId = youtubeId_(liveUrlRaw);
-    if (!date && !title && !url && !liveUrl) continue;   // 날짜·제목·영상 링크가 모두 없는 빈 줄
+    const song = text_(row[6]);
+    const composer = text_(row[7]);
+    const source = text_(row[8]);
+    const originDate = text_(row[9]);
+    if (!date && !title && !url && !liveUrl && !song && !composer && !source && !originDate) continue;   // 날짜·제목·영상 링크·곡명 정보가 모두 없는 빈 줄
 
     const videoId = youtubeId_(url);
     if (!title) {
@@ -870,6 +876,10 @@ function readWorships_(ss) {
       date: date,
       kind: kind,
       title: title,
+      song: song,
+      composer: composer,
+      source: source,
+      originDate: originDate,
       url: url,
       videoId: videoId,
       liveUrl: liveUrl,
@@ -967,6 +977,122 @@ function writeWorshipTitle_(sh, row, title) {
   try {
     sh.getRange(row, 3).setValue(title);
   } catch (e) { /* 무시 */ }
+}
+
+/* ==================================================================
+ *  찬양 원문 제목 분리 (곡명·작곡가·출처·원본일자)
+ *  찬양_공지 C열(찬양제목) 원문에서 곡명을 나눠 G~J열 값(곡명·작곡가·출처·원본일자)을 만듭니다.
+ *  규칙은 work/nasaret_stats/parse_titles.py 를 그대로 옮겼고,
+ *  사람이 정리한 예외 11건(WORSHIP_TITLE_EXCEPTIONS)을 포함합니다.
+ * ================================================================== */
+
+/** 작곡가로 보지 않는 단어 (parse_titles.py 의 BAD 와 동일) */
+const WORSHIP_TITLE_BAD = ['합창', '파트연습', '연습', '찬양', 'Chorus', 'chorus', '어린이', '가정의달', '악보', '찬양대', '성가대', '교회', '주일', '특별'];
+
+/** 원문 제목 → [곡명, 작곡가, 출처, 원본일자] 예외 표 (시트 G~J열 정리 결과 11건) */
+const WORSHIP_TITLE_EXCEPTIONS = {
+  "[사랑의교회] 빈 들에 마른 풀같이-할렐루야찬양대": ["빈 들에 마른 풀같이", "", "사랑의교회 할렐루야찬양대", ""],
+  "나의 찬미 (김기영)- 주일찬양 지구촌교회 주은혜찬양대": ["나의 찬미", "김기영", "지구촌교회 주은혜찬양대", ""],
+  "[합창] 송축해 내 영혼(Matt Redman, Arr 서선애) / 주를 찬양할 만가지 이유 악보동영상(Chorus)": ["송축해 내 영혼", "Matt Redman · Arr 서선애", "합창", ""],
+  "길을 만드시는 주 (합창) 전체파트 연습": ["길을 만드시는 주", "", "", ""],
+  "주 하나님 지으신 모든 세계(이현철) - 나사렛성가대 2019.10.27": ["주 하나님 지으신 모든 세계", "이현철", "나사렛성가대", "2019.10.27"],
+  "성령께서 내 맘 속에 ( Holy Spirit is in My Heart ) / Arr. 박지훈  #성령강림주일찬양  #오순절찬양  #성가연습 #성령강림절": ["성령께서 내 맘 속에 (Holy Spirit is in My Heart)", "Arr. 박지훈", "", ""],
+  "나의 영혼이 잠잠히_박나리 곡_합창_파트연습": ["나의 영혼이 잠잠히", "박나리", "", ""],
+  "어머니의 넓은 사랑 Precious Love, the Love of Mother 이현철 작곡6024합창": ["어머니의 넓은 사랑", "이현철", "", ""],
+  "[합창] 어린 아이처럼(임영웅) / As a Child 어린이주일 찬양, 가정의달 찬양, 파트연습": ["어린 아이처럼", "임영웅", "합창", ""],
+  "[신의악단] ‘광야를 지나며’ 감독판 풀버전 공개🥹👏🏻": ["광야를 지나며", "", "신의악단", ""],
+  "주 하나님 지으신 모든 세계⭐️여의도순복음교회 (제갈수영 편곡)": ["주 하나님 지으신 모든 세계", "제갈수영 편곡", "여의도순복음교회", ""]
+};
+
+function worshipLooksPerson_(x) {
+  const s = String(x === null || x === undefined ? '' : x).replace(/^\s+|\s+$/g, '');
+  if (!s || s.length > 40) return false;
+  for (let i = 0; i < WORSHIP_TITLE_BAD.length; i++) {
+    if (s.indexOf(WORSHIP_TITLE_BAD[i]) >= 0) return false;
+  }
+  return true;
+}
+
+/** 분리 결과 칸 정리: 연속 공백을 한 칸으로, 앞뒤 공백·끝 쉼표 제거 */
+function cleanWorshipParsedField_(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/\s+/g, ' ')
+    .replace(/^\s+|\s+$/g, '')
+    .replace(/\s*,\s*$/, '');
+}
+
+/**
+ * 찬양 원문 제목(C열)을 곡명·작곡가·출처·원본일자로 나눕니다.
+ *  ① 앞 [출처] 추출 ② 끝 YYYY.M.D → 원본일자 ③ '…집 NN. …' → 앨범
+ *  ④ 맨 앞 'NN. ' 트랙번호(출처 있으면 앨범='출처 NN') ⑤ 끝 '- 합창'/'파트연습' 등 제거
+ *  ⑥ 끝 (작곡가) 또는 - 작곡가 → 작곡가(사람 이름 같을 때만) ⑦ 출처 문자열 결합
+ * @param {string} raw
+ * @return {{song:string, composer:string, source:string, originDate:string}}
+ */
+function parseWorshipTitle_(raw) {
+  const rawTrim = text_(raw);
+  if (Object.prototype.hasOwnProperty.call(WORSHIP_TITLE_EXCEPTIONS, rawTrim)) {
+    const ex = WORSHIP_TITLE_EXCEPTIONS[rawTrim];
+    return { song: ex[0], composer: ex[1], source: ex[2], originDate: ex[3] };
+  }
+
+  let s = rawTrim;
+  let source = '';
+  let date = '';
+  let album = '';
+
+  let m = s.match(/^\[([^\]]+)\]\s*(.*)$/);
+  if (m) {
+    source = m[1].replace(/^\s+|\s+$/g, '');
+    s = m[2].replace(/^\s+|\s+$/g, '');
+  }
+
+  m = s.match(/(?:\s*[-–]\s*|\s+)((?:19|20)\d{2})\.\s?(\d{1,2})\.\s?(\d{1,2})\s*$/);
+  if (m) {
+    date = m[1] + '.' + m[2] + '.' + m[3];
+    s = s.slice(0, m.index).replace(/^\s+|\s+$/g, '');
+  }
+
+  m = s.match(/^(.+?집)\s*(\d{1,2})\s*[.]\s*(.+)$/);
+  if (m) {
+    album = m[1] + ' ' + m[2];
+    s = m[3].replace(/^\s+|\s+$/g, '');
+  } else {
+    m = s.match(/^(\d{1,2})\s*[.]\s*(.+)$/);
+    if (m && source) {
+      album = source + ' ' + m[1];
+      s = m[2].replace(/^\s+|\s+$/g, '');
+    }
+  }
+
+  // 끝의 연주 표시 제거: '- 합창', '_파트연습', ' 전체파트 연습', ' 합창' 등
+  s = s.replace(/\s*[-_]\s*(합창|파트연습|전체파트\s*연습)\s*$/, '').replace(/^\s+|\s+$/g, '');
+  s = s.replace(/\s+(합창|파트연습)\s*$/, '').replace(/^\s+|\s+$/g, '');
+
+  let composer = '';
+  m = s.match(/\(([^()]+)\)\s*$/);
+  if (m && worshipLooksPerson_(m[1])) {
+    composer = m[1].replace(/^\s+|\s+$/g, '');
+    s = s.slice(0, m.index).replace(/^\s+|\s+$/g, '');
+  } else {
+    m = s.match(/^(.+?)\s*[-–]\s*(.+)$/);
+    if (m && worshipLooksPerson_(m[2])) {
+      composer = m[2].replace(/^\s+|\s+$/g, '');
+      s = m[1].replace(/^\s+|\s+$/g, '');
+    }
+  }
+  s = s.replace(/\s*[-–]\s*$/, '').replace(/^\s+|\s+$/g, '');
+
+  let finalSource;
+  if (source && album) finalSource = album.indexOf(source) === 0 ? album : source + ' · ' + album;
+  else finalSource = source || album;
+
+  return {
+    song: cleanWorshipParsedField_(s),
+    composer: cleanWorshipParsedField_(composer),
+    source: cleanWorshipParsedField_(finalSource),
+    originDate: cleanWorshipParsedField_(date)
+  };
 }
 
 /* ==================================================================
@@ -1569,12 +1695,20 @@ function adminWorshipsPayload_(ss) {
     const url = normalizeYoutubeUrl_(row[3]);
     const notice = text_(row[4]);
     const liveUrl = normalizeYoutubeUrl_(row[5]);
-    if (!date && !kind && !title && !url && !notice && !liveUrl) continue;
+    const song = text_(row[6]);
+    const composer = text_(row[7]);
+    const source = text_(row[8]);
+    const originDate = text_(row[9]);
+    if (!date && !kind && !title && !url && !notice && !liveUrl && !song && !composer && !source && !originDate) continue;
     items.push({
       rowIndex: i + 2,
       date: date,
       kind: kind,
       title: title,
+      song: song,
+      composer: composer,
+      source: source,
+      originDate: originDate,
       url: url,
       notice: notice,
       liveUrl: liveUrl,
@@ -1827,20 +1961,30 @@ function cleanAdminWorship_(w) {
   const kind = text_(w.kind);
   if (kind.length > 20) return invalidInput_('구분은 20자까지 입력할 수 있어요.');
   const title = text_(w.title);
-  if (title.length > 200) return invalidInput_('곡명은 200자까지 입력할 수 있어요.');
+  if (title.length > 200) return invalidInput_('원문 제목은 200자까지 입력할 수 있어요.');
+  const song = text_(w.song);
+  if (song.length > 200) return invalidInput_('곡명은 200자까지 입력할 수 있어요.');
+  const composer = text_(w.composer);
+  if (composer.length > 100) return invalidInput_('작곡가는 100자까지 입력할 수 있어요.');
+  const source = text_(w.source);
+  if (source.length > 100) return invalidInput_('출처는 100자까지 입력할 수 있어요.');
+  const originDate = text_(w.originDate);
+  if (originDate.length > 20) return invalidInput_('원본일자는 20자까지 입력할 수 있어요.');
   const url = normalizeYoutubeUrl_(w.url);
   if (url.length > 500) return invalidInput_('연습 링크가 너무 깁니다.');
   const notice = text_(w.notice);
   if (notice.length > 500) return invalidInput_('공지는 500자까지 입력할 수 있어요.');
   const liveUrl = normalizeYoutubeUrl_(w.liveUrl);
   if (liveUrl.length > 500) return invalidInput_('실황 링크가 너무 깁니다.');
-  return { ok: true, values: { date: date, kind: kind, title: title, url: url, notice: notice, liveUrl: liveUrl } };
+  return { ok: true, values: { date: date, kind: kind, title: title, url: url, notice: notice, liveUrl: liveUrl, song: song, composer: composer, source: source, originDate: originDate } };
 }
 
 /**
  * 관리자 찬양 저장.
  *  · rowIndex 없음/null → 날짜 내림차순을 유지하는 위치에 새 행 삽입
- *  · 제목이 비어 있고 유튜브 링크가 있으면 YouTube oEmbed(youtubeTitle_)로 곡명을 자동 추출
+ *  · 제목이 비어 있고 유튜브 링크가 있으면 YouTube oEmbed(youtubeTitle_)로 제목을 자동 추출
+ *  · 추가할 때 곡명(G)이 비어 있고 원문 제목(C)이 있으면 parseWorshipTitle_ 로 곡명·작곡가·출처·원본일자를 자동 분리
+ *    (사용자가 이미 적은 값이 있으면 그 값 유지)
  *  · rowIndex >= 2 → 기존 행 수정
  */
 function adminSaveWorship(token, adminPassword, rowIndex, worship) {
@@ -1863,6 +2007,16 @@ function adminSaveWorship(token, adminPassword, rowIndex, worship) {
     }
     if (!v.title && !v.url && !v.liveUrl && !v.notice) {
       return invalidInput_('곡명이나 유튜브 링크를 입력해 주세요.');
+    }
+
+    // 추가할 때 곡명이 비어 있으면 원문 제목(C)에서 곡명·작곡가·출처·원본일자를 자동으로 나눕니다.
+    // (oEmbed로 제목을 방금 채운 경우 titleFilled 도 여기서 분리됩니다. 사용자가 적은 값이 우선)
+    if ((rowIndex === null || rowIndex === undefined || rowIndex === '') && !v.song && v.title) {
+      const parsed = parseWorshipTitle_(v.title);
+      if (!v.song && parsed.song) v.song = parsed.song;
+      if (!v.composer && parsed.composer) v.composer = parsed.composer;
+      if (!v.source && parsed.source) v.source = parsed.source;
+      if (!v.originDate && parsed.originDate) v.originDate = parsed.originDate;
     }
 
     let idx = null;
@@ -1905,13 +2059,14 @@ function adminSaveWorship(token, adminPassword, rowIndex, worship) {
         }
       }
 
-      sh.getRange(targetRow, 1, 1, WORSHIP_COLUMNS).setValues([[v.date, v.kind, v.title, v.url, v.notice, v.liveUrl]]);
+      sh.getRange(targetRow, 1, 1, WORSHIP_COLUMNS).setValues([[v.date, v.kind, v.title, v.url, v.notice, v.liveUrl, v.song, v.composer, v.source, v.originDate]]);
       try {
         sh.getRange(targetRow, 1, 1, WORSHIP_COLUMNS).setNumberFormat('@');
       } catch (e) { /* 서식 무시 */ }
 
       const savedWorship = {
         rowIndex: targetRow, date: v.date, kind: v.kind, title: v.title,
+        song: v.song, composer: v.composer, source: v.source, originDate: v.originDate,
         url: v.url, notice: v.notice, liveUrl: v.liveUrl
       };
       return {
