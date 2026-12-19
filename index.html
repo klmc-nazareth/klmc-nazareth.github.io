@@ -827,7 +827,6 @@
     var rows = '';
 
     if (m.home) rows += '<div class="rw"><span class="k">자택</span><span class="v">' + esc(m.home) + '</span></div>';
-    if (m.family) rows += '<div class="rw"><span class="k">가족</span><span class="v">' + esc(m.family) + '</span></div>';
     // 서버(Code.gs)의 ADDRESS_MODE 가 'district' 면 시/구까지만 내려오므로 '지역'으로 표시합니다.
     if (m.addr) rows += '<div class="rw"><span class="k">' + ((DATA && DATA.addressMode === 'district') ? '지역' : '주소') + '</span><span class="v">' + esc(m.addr) + '</span></div>';
 
@@ -2168,23 +2167,22 @@
     var edges = familyEdgesFor(m);
     var exts = (FAMILY_GRAPH.externals || {})[memberUniqueKey(m)] || [];
     var ambs = (FAMILY_GRAPH.ambiguous || {})[memberUniqueKey(m)] || [];
-    if (!m.family && !edges.length && !exts.length && !ambs.length) return '';
+    if (!edges.length && !exts.length && !ambs.length) return '';
     var html = '<div class="mm-sec">' +
       '<p class="mm-sec-h"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>가족</p>';
-    if (m.family) html += '<div class="mm-fam-text">' + esc(m.family) + '</div>';
     if (edges.length) {
       html += '<div class="mm-fams">';
       edges.forEach(function (e) {
         var disp = mergeDuplicateMember(e.member);
         var ph = disp.photo ? thumbUrl(disp.photo) : '';
         var role = memberRoleLine(disp);
-        html += '<button type="button" class="mm-fam" data-mm-go="' + esc(disp._id) + '" data-rel="' + esc(e.rel) + '" aria-label="' + esc(disp.name) + ' ' + esc(e.rel) + ' 상세 보기">' +
+        html += '<button type="button" class="mm-fam" data-mm-go="' + esc(disp._id) + '" data-rel="' + esc(e.rel) + '" aria-label="' + esc(disp.name) + ' 가족 상세 보기">' +
             '<span class="mm-fam-ava">' +
               '<span aria-hidden="true">' + esc(initial(disp.name)) + '</span>' +
               (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy" decoding="async">' : '') +
             '</span>' +
             '<span class="mm-fam-t">' +
-              '<span class="mm-fam-nm"><b>' + esc(disp.name) + '</b><span class="mm-rel mm-rel-' + esc(e.cat) + '">' + esc(e.rel) + '</span></span>' +
+              '<span class="mm-fam-nm"><b>' + esc(disp.name) + '</b><span class="mm-rel mm-rel-family">가족</span></span>' +
               '<span class="mm-fam-sub">' + esc([disp.group, role].filter(Boolean).join(' · ')) + '</span>' +
             '</span>' +
             '<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>' +
@@ -2203,13 +2201,13 @@
           var disp = mergeDuplicateMember(recs[0]);
           var ph = disp.photo ? thumbUrl(disp.photo) : '';
           var sub = [memberGroupsLabel(recs[0]), disp.duty].filter(Boolean).join(' · ');
-          html += '<button type="button" class="mm-fam mm-fam-amb" data-mm-go="' + esc(disp._id) + '" data-amb="' + esc(a.name) + '" aria-label="' + esc(disp.name) + ' ' + esc(a.rel) + ' 후보 상세 보기">' +
+          html += '<button type="button" class="mm-fam mm-fam-amb" data-mm-go="' + esc(disp._id) + '" data-amb="' + esc(a.name) + '" data-rel="' + esc(a.rel) + '" aria-label="' + esc(disp.name) + ' 가족 후보 상세 보기">' +
               '<span class="mm-fam-ava">' +
                 '<span aria-hidden="true">' + esc(initial(disp.name)) + '</span>' +
                 (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy" decoding="async">' : '') +
               '</span>' +
               '<span class="mm-fam-t">' +
-                '<span class="mm-fam-nm"><b>' + esc(disp.name) + '</b><span class="mm-rel mm-rel-' + esc(a.cat) + '">' + esc(a.rel) + '</span></span>' +
+                '<span class="mm-fam-nm"><b>' + esc(disp.name) + '</b><span class="mm-rel mm-rel-family">가족</span></span>' +
                 '<span class="mm-fam-sub">' + esc(sub) + '</span>' +
               '</span>' +
               '<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>' +
@@ -2221,7 +2219,7 @@
     if (exts.length) {
       html += '<div class="mm-exts">';
       exts.forEach(function (x) {
-        html += '<span class="mm-ext mm-ext-' + esc(x.cat) + '" data-ext="' + esc(x.name) + '"><span class="mm-rel mm-rel-' + esc(x.cat) + '">' + esc(x.rel) + '</span>' + esc(x.name) + ' <small>(미등록)</small></span>';
+        html += '<span class="mm-ext mm-ext-' + esc(x.cat) + '" data-ext="' + esc(x.name) + '" data-rel="' + esc(x.rel) + '"><span class="mm-rel mm-rel-family">가족</span>' + esc(x.name) + ' <small>(미등록)</small></span>';
       });
       html += '</div>';
     }
