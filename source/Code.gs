@@ -48,7 +48,6 @@ const SHEET_ID = '1jRvnDl1ynt7SMIKi5F3mroFTsqQmw_ExmJy3-rS30NI'; // 사본 시�
 
 const MASTER_SHEET = '전체_주소록';   // 단원 명단
 const FORM_SHEET = '단원_관리';       // 신규 등록 입력 폼
-const TOC_SHEET = '대원·단원 수첩';   // 목차 탭
 const HISTORY_SHEET = '나사렛_연혁';  // 연혁
 const RULES_SHEET = '나사렛_규범';    // 규범
 const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
@@ -937,7 +936,6 @@ function onOpen() {
     .addItem('🧹 입력칸 초기화', 'clearForm')
     .addSeparator()
     .addItem('🎵 빈 찬양제목 채우기', 'fillEmptyWorshipTitles')
-    .addItem('🏠 수첩 목차 열기', 'openIndex')
     .addToUi();
 }
 
@@ -1007,20 +1005,6 @@ function fillEmptyWorshipTitles() {
   let msg = filled ? filled + '곡의 찬양제목을 채웠습니다.' : '채울 찬양제목이 없습니다.';
   if (failed) msg += ' (' + failed + '곡은 제목을 가져오지 못했습니다)'; 
   ss.toast(msg, '🎵 빈 찬양제목 채우기', 5);
-}
-
-/** 목차 탭으로 이동합니다. */
-function openIndex() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  if (!ss) return;   // 독립 스크립트(웹앱 전용)에서는 시트 UI가 없습니다.
-  const ui = SpreadsheetApp.getUi();
-  const toc = ss.getSheetByName(TOC_SHEET);
-  if (!toc) {
-    ui.alert('"' + TOC_SHEET + '" 탭을 찾을 수 없습니다.');
-    return;
-  }
-  ss.setActiveSheet(toc);
-  toc.getRange('A1').activate();
 }
 
 /**
