@@ -1121,7 +1121,7 @@
       acts = '<div class="wacts">' +
         '<button class="wact" type="button" data-embed="' + esc(cur.id) + '" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기</button>' +
         '<a class="wact" data-watch href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
-        '<button class="wact" type="button" data-copy="' + esc(cur.url) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>링크 복사</button>' +
+        '<button class="wact" type="button" data-share="' + esc(cur.url) + '" data-share-title="' + esc(w.title || '찬양 영상') + '" data-share-date="' + esc(worshipDateLabel(w.date)) + '" aria-label="' + esc((w.title || '찬양 영상') + ' 공유') + '"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>공유</button>' +
         favBtn +
       '</div>';
     } else {
@@ -1156,7 +1156,7 @@
       '</article>';
   }
 
-  // 카드 안에서 연습 영상 ↔ 예배 실황 전환: 썸네일·재생·유튜브 링크·링크 복사를 한 번에 바꿉니다.
+  // 카드 안에서 연습 영상 ↔ 예배 실황 전환: 썸네일·재생·유튜브 링크·공유를 한 번에 바꿉니다.
   function setWorshipSource(card, srcKey) {
     if (!card) return;
     var vid = card.getAttribute(srcKey === 'live' ? 'data-lvid' : 'data-pvid') || '';
@@ -1194,8 +1194,8 @@
     }
     var watch = card.querySelector('[data-watch]');
     if (watch) watch.setAttribute('href', url);
-    var cp = card.querySelector('[data-copy]');
-    if (cp) cp.setAttribute('data-copy', url);
+    var sh = card.querySelector('[data-share]');
+    if (sh) sh.setAttribute('data-share', url);
   }
 
   function renderWorship() {
@@ -1295,6 +1295,34 @@
       return;
     }
     fallback();
+  }
+
+  // 공유: Web Share API를 지원하면 네이티브 공유 창을 열고,
+  // 미지원 환경(PC 브라우저·일부 인앱 브라우저)이나 공유 오류 시에는 클립보드 복사로 폴백합니다.
+  function shareWorship(url, title, dateLabel) {
+    if (!url) return;
+    var t = title || '찬양 영상';
+    var d = dateLabel || '';
+    var shareTitle = d ? d + ' · ' + t : t;
+    var shareText = '광림교회 나사렛성가대 ' + (d ? d + ' ' : '') + t;
+    function copyFallback() {
+      copyToClipboard(url, '링크를 복사했어요', '복사하지 못했어요. 길게 눌러 복사해 주세요.');
+    }
+    if (typeof navigator.share !== 'function') { copyFallback(); return; }
+    var p;
+    try {
+      p = navigator.share({ title: shareTitle, text: shareText, url: url });
+    } catch (e1) {
+      copyFallback();
+      return;
+    }
+    if (p && typeof p.then === 'function') {
+      p.then(null, function (err) {
+        // 사용자가 공유 창을 그냥 닫은 경우(AbortError)는 조용히 무시합니다.
+        if (err && err.name === 'AbortError') return;
+        copyFallback();
+      });
+    }
   }
 
   function applyFavBtn(btn, on) {
@@ -1443,7 +1471,7 @@
     var acts = '<div class="wacts wm-acts">' +
       (hasVideo
         ? '<a class="wact" data-wmwatch href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
-          '<button class="wact" type="button" data-copy="' + esc(cur.url) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>링크 복사</button>'
+          '<button class="wact" type="button" data-share="' + esc(cur.url) + '" data-share-title="' + esc(w.title || '찬양 영상') + '" data-share-date="' + esc(worshipDateLabel(w.date)) + '" aria-label="' + esc((w.title || '찬양 영상') + ' 공유') + '"><svg class="ic" aria-hidden="true"><use href="#i-share"/></svg>공유</button>'
         : '') +
       '<button class="wact' + (favOn ? ' fav-on' : '') + '" type="button" data-fav="' + esc(key) + '" aria-pressed="' + (favOn ? 'true' : 'false') + '" aria-label="' + (favOn ? '즐겨찾기 해제' : '즐겨찾기 추가') + '"><svg class="ic" aria-hidden="true"><use href="#' + (favOn ? 'i-star' : 'i-staro') + '"/></svg><span>' + (favOn ? '즐겨찾기됨' : '즐겨찾기') + '</span></button>' +
     '</div>';
@@ -1543,6 +1571,10 @@
 
   function hideWorshipModal() {
     if (!elWM || elWM.hidden) return;
+    if (wmDragResetTimer) { clearTimeout(wmDragResetTimer); wmDragResetTimer = null; }
+    wmDrag = null;
+    if (wmSheet) { wmSheet.style.transition = ''; wmSheet.style.transform = ''; }
+    if (wmBackEl) wmBackEl.style.opacity = '';
     elWM.classList.remove('open');
     elWM.setAttribute('aria-hidden', 'true');
     document.documentElement.classList.remove('wm-lock');
@@ -1597,8 +1629,8 @@
     }
     var watch = elWMBody.querySelector('[data-wmwatch]');
     if (watch) watch.setAttribute('href', cur.url);
-    var cp = elWMBody.querySelector('[data-copy]');
-    if (cp) cp.setAttribute('data-copy', cur.url);
+    var sh = elWMBody.querySelector('[data-share]');
+    if (sh) sh.setAttribute('data-share', cur.url);
   }
 
   function playWmVideo(btn) {
@@ -2500,6 +2532,114 @@
     mmSheet.addEventListener('touchcancel', function (e) { mmDragFinish(e, true); }, { passive: true });
   }
 
+  /* ── 찬양 상세 모달 아래로 끌어 내리기 (pull-to-dismiss) ── */
+  var wmSheet = elWM ? elWM.querySelector('.wm-sheet') : null;
+  var wmBackEl = elWM ? elWM.querySelector('.wm-back') : null;
+  var wmDrag = null;
+  var wmDragResetTimer = null;
+  var wmDragIgnoreClick = 0;
+  var WM_DRAG_START = 6;      // 이만큼 움직여야 드래그로 인정 (px)
+  var WM_DISMISS_PX = 80;     // 이 이상 내리면 닫기
+  var WM_FLICK_PX = 45;       // 짧은 시간에 이 이상 내리면 빠른 플릭으로 닫기
+  var WM_FLICK_MS = 260;      // 플릭으로 보는 최대 시간 (ms)
+  var WM_FLICK_V = 0.55;      // 플릭 속도 기준 (px/ms)
+
+  // 유튜브 재생 영역(iframe)·댓글 입력칸 위에서 시작한 터치는 스와이프 닫기 대상에서 뺍니다.
+  function wmDragBlockedTarget(target) {
+    if (!target || !target.closest) return false;
+    return !!target.closest('.wm-frame, iframe, textarea, input, .wm-c-input');
+  }
+
+  function wmDragStart(e) {
+    if (!wmSheet || !elWM || elWM.hidden || !elWM.classList.contains('open')) return;
+    if (!e.touches || e.touches.length !== 1) { wmDrag = null; return; }
+    var t = e.touches[0];
+    var target = e.target;
+    if (wmDragBlockedTarget(target)) { wmDrag = null; return; }
+    var scrollTop = elWMScroll ? elWMScroll.scrollTop : 0;
+    // 상단 핸들·헤더에서 시작한 터치는 스크롤 위치와 상관없이 끌어 내리기 허용
+    var fromHeader = !!(target && target.closest && target.closest('.wm-grab, .wm-head'));
+    if (scrollTop > 0 && !fromHeader) return;
+    wmDrag = {
+      id: t.identifier === undefined ? null : t.identifier,
+      startX: t.clientX, startY: t.clientY,
+      lastY: t.clientY, startT: Date.now(),
+      fromHeader: fromHeader,
+      active: false
+    };
+  }
+
+  function wmDragMove(e) {
+    if (!wmDrag) return;
+    var t = e.touches && e.touches[0];
+    if (!t) return;
+    if (wmDrag.id !== null && t.identifier !== undefined && t.identifier !== wmDrag.id) return;
+    var dx = t.clientX - wmDrag.startX;
+    var dy = t.clientY - wmDrag.startY;
+    if (!wmDrag.active) {
+      // 가로 제스처는 무시 (안쪽 가로 스크롤·스와이프에 맡김)
+      if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > WM_DRAG_START) { wmDrag = null; return; }
+      // 위로 미는 동작은 일반 내부 스크롤에 맡김
+      if (dy < -WM_DRAG_START) { wmDrag = null; return; }
+      if (dy < WM_DRAG_START) return;
+      if (!wmDrag.fromHeader && elWMScroll && elWMScroll.scrollTop > 0) { wmDrag = null; return; }
+      wmDrag.active = true;
+      wmDragIgnoreClick = Date.now() + 500;
+      if (wmSheet) wmSheet.style.transition = 'none';
+    }
+    if (e.cancelable) e.preventDefault();
+    var d = Math.max(0, dy);
+    wmDrag.lastY = t.clientY;
+    if (wmSheet) wmSheet.style.transform = 'translateY(' + d + 'px)';
+    if (wmBackEl) wmBackEl.style.opacity = String(Math.max(0, 1 - d / 480));
+  }
+
+  function wmDragFinish(e, cancelled) {
+    if (!wmDrag) return;
+    var d = wmDrag;
+    wmDrag = null;
+    if (!d.active) return;
+    var t = (e && e.changedTouches && e.changedTouches[0]) || null;
+    var endY = t ? t.clientY : d.lastY;
+    var dy = Math.max(0, endY - d.startY);
+    var dt = Math.max(1, Date.now() - d.startT);
+    var v = dy / dt;
+    var shouldClose = !cancelled && (
+      dy >= WM_DISMISS_PX ||
+      (dy >= WM_FLICK_PX && (dt <= WM_FLICK_MS || v >= WM_FLICK_V))
+    );
+    if (wmSheet) {
+      wmSheet.style.transition = '';
+      if (shouldClose) {
+        wmSheet.style.transform = '';
+        if (wmBackEl) wmBackEl.style.opacity = '';
+      } else {
+        wmSheet.style.transform = 'translateY(0)';
+        if (wmBackEl) wmBackEl.style.opacity = '1';
+      }
+    }
+    if (shouldClose) {
+      closeWorshipModal();
+      return;
+    }
+    if (wmDragResetTimer) clearTimeout(wmDragResetTimer);
+    wmDragResetTimer = setTimeout(function () {
+      wmDragResetTimer = null;
+      if (!wmDrag && wmSheet && elWM && elWM.classList.contains('open')) {
+        wmSheet.style.transition = '';
+        wmSheet.style.transform = '';
+        if (wmBackEl) wmBackEl.style.opacity = '';
+      }
+    }, 320);
+  }
+
+  if (wmSheet) {
+    wmSheet.addEventListener('touchstart', wmDragStart, { passive: true });
+    wmSheet.addEventListener('touchmove', wmDragMove, { passive: false });
+    wmSheet.addEventListener('touchend', function (e) { wmDragFinish(e, false); }, { passive: true });
+    wmSheet.addEventListener('touchcancel', function (e) { wmDragFinish(e, true); }, { passive: true });
+  }
+
   /* ── 내 정보 수정 ('수정' 탭) ─────────────────── */
   function resetEditState() {
     editState.saving = false;
@@ -3173,9 +3313,9 @@
       toggleWorshipEmbed(emb);
       return;
     }
-    var cp = e.target.closest ? e.target.closest('[data-copy]') : null;
-    if (cp) {
-      copyToClipboard(cp.getAttribute('data-copy'), '유튜브 링크를 복사했어요', '복사하지 못했어요. 길게 눌러 복사해 주세요.');
+    var sh = e.target.closest ? e.target.closest('[data-share]') : null;
+    if (sh) {
+      shareWorship(sh.getAttribute('data-share'), sh.getAttribute('data-share-title'), sh.getAttribute('data-share-date'));
       return;
     }
     var fav = e.target.closest ? e.target.closest('[data-fav]') : null;
@@ -3314,9 +3454,9 @@
       var srcBtn = e.target.closest ? e.target.closest('[data-wmsrc]') : null;
       if (srcBtn) { setWmSource(srcBtn.getAttribute('data-wmsrc')); return; }
       var play = e.target.closest ? e.target.closest('[data-wmplay]') : null;
-      if (play) { playWmVideo(play); return; }
-      var cp = e.target.closest ? e.target.closest('[data-copy]') : null;
-      if (cp) { copyToClipboard(cp.getAttribute('data-copy'), '유튜브 링크를 복사했어요', '복사하지 못했어요. 길게 눌러 복사해 주세요.'); return; }
+      if (play) { if (Date.now() >= wmDragIgnoreClick) playWmVideo(play); return; }
+      var sh = e.target.closest ? e.target.closest('[data-share]') : null;
+      if (sh) { shareWorship(sh.getAttribute('data-share'), sh.getAttribute('data-share-title'), sh.getAttribute('data-share-date')); return; }
       var fav = e.target.closest ? e.target.closest('[data-fav]') : null;
       if (fav) { toggleWorshipFav(fav); return; }
       var like = e.target.closest ? e.target.closest('[data-wmlike]') : null;
