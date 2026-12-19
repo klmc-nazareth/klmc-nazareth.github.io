@@ -646,8 +646,8 @@
   .adm-chip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
   .adm-chip:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
   .adm-count{margin:0 2px 8px;font-size:11.5px;font-weight:700;color:#8A97A8;}
-  .adm-list{display:grid;gap:7px;}
-  .adm-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 12px;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(20,45,80,.03);}
+  .adm-list{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;min-width:0;overflow-x:hidden;}
+  .adm-item{display:flex;align-items:center;gap:10px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;overflow-x:hidden;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 12px;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(20,45,80,.03);}
   .adm-item:active{background:#F8FBFF;}
   .adm-item:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
   .adm-item-ava{flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:linear-gradient(150deg,#E8EEF7,#D8E2F0);display:grid;place-items:center;font-size:15px;font-weight:800;color:#7C93B0;overflow:hidden;}
@@ -661,6 +661,29 @@
   .adm-badge.inact{background:#FFF5E6;color:#9A6A1E;}
   .adm-badge.out{background:#FDF1F1;color:#A53B3B;}
   .adm-empty{padding:26px 12px;text-align:center;font-size:12.5px;color:#7B8AA0;line-height:1.6;border:1px dashed #CBD8E8;border-radius:14px;background:#F7FAFD;}
+  /* 찬양·공지 관리: 모바일 카드형 + 날짜 구분선 */
+  .adm-body,.adm-wrap{min-width:0;overflow-x:hidden;}
+  .adm-wsep{display:flex;align-items:center;gap:6px;margin:8px 2px 0;min-width:0;}
+  .adm-wsep.first{margin-top:0;}
+  .adm-wsep-d{flex:0 0 auto;font-size:12.5px;font-weight:800;color:#12233C;letter-spacing:-.1px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .adm-wsep-w{flex:0 0 auto;font-size:11px;font-weight:800;color:#7B8AA0;}
+  .adm-wsep-line{flex:1 1 auto;min-width:12px;height:1px;background:#D5DFEC;}
+  .adm-item.adm-wcard{display:block;padding:12px 13px;border-radius:15px;border-color:#DCE4EF;box-shadow:0 1px 2px rgba(20,45,80,.04);}
+  .adm-item.adm-wcard:active{background:#F8FBFF;border-color:#BFD0E4;}
+  .adm-wcard-row{display:flex;align-items:center;gap:6px;min-width:0;width:100%;}
+  .adm-wkind{display:inline-flex;align-items:center;flex:0 0 auto;height:21px;padding:0 8px;border-radius:999px;font-size:10.5px;font-weight:800;letter-spacing:-.1px;white-space:nowrap;border:1px solid #D5E1EF;background:#EEF3FA;color:#2B4C78;}
+  .adm-wkind.k-teal{background:var(--teal-bg);border-color:var(--teal-line);color:var(--teal);}
+  .adm-wkind.k-indigo{background:#EEF0FB;border-color:#D9DEF4;color:#3D4C97;}
+  .adm-wkind.k-gray{background:#F2F4F8;border-color:#E2E7EF;color:#5B6C84;}
+  .adm-wdate{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#5B6C84;letter-spacing:-.1px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .adm-wtags{display:inline-flex;align-items:center;gap:4px;flex:0 1 auto;min-width:0;overflow:hidden;}
+  .adm-wtag{display:inline-flex;align-items:center;flex:0 0 auto;height:19px;padding:0 6px;border-radius:999px;font-size:9.5px;font-weight:800;letter-spacing:-.05px;white-space:nowrap;}
+  .adm-wtag.prac{background:#EEF3FA;border:1px solid #D5E1EF;color:#2B4C78;}
+  .adm-wtag.live{background:#E8F7F4;border:1px solid #BFE0DA;color:#0F6B62;}
+  .adm-warrow{margin-left:auto;flex:0 0 auto;display:inline-flex;align-items:center;gap:1px;font-size:11px;font-weight:800;color:#9AA7B8;white-space:nowrap;}
+  .adm-warrow-c{font-size:17px;line-height:1;font-weight:700;color:#A9B7C9;}
+  .adm-wtitle{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin-top:7px;font-size:15px;font-weight:800;color:#12233C;letter-spacing:-.25px;line-height:1.38;word-break:keep-all;overflow-wrap:anywhere;}
+  .adm-wnotice{display:block;margin-top:4px;font-size:12px;font-weight:600;color:#6B7C92;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;word-break:keep-all;}
   .adm-note{margin:0 0 10px;padding:9px 12px;border-radius:11px;background:var(--teal-bg);border:1px solid var(--teal-line);color:#0F6B62;font-size:12.5px;font-weight:700;line-height:1.5;word-break:keep-all;}
   .adm-form-head{display:flex;align-items:center;gap:8px;margin:0 0 10px;}
   .adm-back{height:34px;padding:0 10px;border:1px solid #DCE5F0;border-radius:999px;background:#fff;color:#4B607D;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;}
@@ -2613,6 +2636,23 @@
     // 닫기 버튼이 부른 history.back()은 이미 UI를 닫았으므로 그냥 넘깁니다.
     if (mmSkipPop > 0) { mmSkipPop--; return; }
     if (wmSkipPop > 0) { wmSkipPop--; return; }
+    if (admSkipPop > 0) { admSkipPop--; return; }
+    // 관리자: 편집 폼이 열려 있으면 폼만 닫고 관리자 목록은 그대로 둡니다. (삭제 확인창이면 확인창만 닫기)
+    if (adminState.open && adminState.mode === 'form') {
+      if (adminState.confirmDelete) {
+        adminState.confirmDelete = false; renderAdmin(true);
+        // 확인창만 닫았으니 폼 히스토리 칸을 다시 채워 둡니다. (다음 뒤로가기에서 폼이 닫히도록)
+        try { history.pushState({ nasaretAdminForm: true }, ''); } catch (e3) { /* 무시 */ }
+        return;
+      }
+      adminState.mode = 'list'; adminState.form = null; adminState.photoData = ''; adminState.error = ''; adminState.confirmDelete = false;
+      renderAdmin();
+      return;
+    }
+    // 관리자 비밀번호 모달이 열려 있으면 모달만 닫습니다.
+    if (elAdmPass && !elAdmPass.hidden) { closeAdminPassModal(true); return; }
+    // 관리자 화면(목록)이 열려 있으면 관리자 화면만 닫고 일반 앱은 그대로 둡니다.
+    if (adminState.open) { hideAdminModal(true); return; }
     // 뒤로가기 1번: 사진 라이트박스가 열려 있으면 라이트박스만 닫고 단원 상세 모달은 그대로 둡니다.
     if (pvOpen()) { hidePhotoView(); return; }
     // 찬양 상세 모달이 열려 있으면 모달만 닫습니다.
@@ -3281,7 +3321,9 @@
   function showLogin(msg) {
     resetEditState();
     closeHMenu();
+    if (elAdmPass && !elAdmPass.hidden) closeAdminPassModal(true);
     hideAdminModal(false);
+    if (admStateIsForm() || admStateIsAdmin()) admPopHistory();
     DATA = null;
     tabs = [];
     state.tab = '';
@@ -3857,6 +3899,44 @@
     if (elHMenuBtn) elHMenuBtn.setAttribute('aria-expanded', 'false');
   }
 
+  /* ── 관리자 히스토리(뒤로가기) ───────────────────
+     비밀번호 모달·관리자 화면은 { nasaretAdmin: true } 한 칸,
+     관리자 편집 폼은 { nasaretAdminForm: true } 한 칸을 차지합니다.
+     뒤로가기 1번 → 폼만 닫힘(목록 유지), 다시 1번 → 관리자 닫힘(일반 앱 유지). */
+  var admSkipPop = 0;   // 화면 버튼·저장 등으로 직접 닫으며 부른 history.back()/go()의 popstate 무시
+
+  function admStateIsAdmin() {
+    try { return !!(window.history && history.state && history.state.nasaretAdmin); } catch (e) { return false; }
+  }
+  function admStateIsForm() {
+    try { return !!(window.history && history.state && history.state.nasaretAdminForm); } catch (e) { return false; }
+  }
+  function admPushAdminState() {
+    if (admStateIsAdmin() || admStateIsForm()) return;
+    try { history.pushState({ nasaretAdmin: true }, ''); } catch (e) { /* 무시 */ }
+  }
+  function admPushFormState() {
+    if (admStateIsForm()) return;
+    try { history.pushState({ nasaretAdminForm: true }, ''); } catch (e) { /* 무시 */ }
+  }
+  // history.state 를 보고 관리자 관련 히스토리 칸을 되돌립니다. (폼이면 기본 2칸, 목록·비번이면 1칸)
+  function admPopHistory(depth) {
+    var d = depth || (admStateIsForm() ? 2 : (admStateIsAdmin() ? 1 : 0));
+    if (!d) return;
+    admSkipPop++;
+    try { history.go(-d); } catch (e) { admSkipPop = Math.max(0, admSkipPop - 1); }
+  }
+  // 편집 폼 → 목록으로 돌아갈 때 폼 히스토리 한 칸만 정리합니다. (관리자 화면은 유지)
+  function admLeaveForm() {
+    if (admStateIsForm()) admPopHistory(1);
+  }
+  // 관리자 화면 전체를 닫고 관리자 관련 히스토리를 모두 정리합니다.
+  function closeAdminView(doRefresh) {
+    var wasOpen = adminState.open;
+    hideAdminModal(doRefresh);
+    if (wasOpen) admPopHistory();
+  }
+
   /* ── 관리자 비밀번호 모달 ───────────────────── */
   function openAdminPassModal() {
     if (!elAdmPass) return;
@@ -3866,14 +3946,18 @@
     if (elAdmPassBtn) { elAdmPassBtn.disabled = false; elAdmPassBtn.textContent = '확인'; }
     elAdmPass.hidden = false;
     elAdmPass.setAttribute('aria-hidden', 'false');
+    admPushAdminState();
     setTimeout(function () { try { elAdmPassInput.focus(); } catch (e) { /* 무시 */ } }, 50);
   }
-  function closeAdminPassModal() {
+  // keepHistory=true 이면 히스토리는 그대로 둡니다. (비밀번호 통과 → 관리자 화면으로 이어질 때, 또는 popstate로 이미 뒤로 간 경우)
+  function closeAdminPassModal(keepHistory) {
     if (!elAdmPass) return;
+    var wasOpen = !elAdmPass.hidden;
     elAdmPass.hidden = true;
     elAdmPass.setAttribute('aria-hidden', 'true');
     if (elAdmPassInput) elAdmPassInput.value = '';
     setAdminPassErr('');
+    if (wasOpen && !keepHistory && !adminState.open && admStateIsAdmin()) admPopHistory(1);
   }
   function setAdminPassErr(msg) {
     if (!elAdmPassErr) return;
@@ -3910,7 +3994,7 @@
         adminState.confirmDelete = false;
         adminState.dirty = false;
         adminState.open = true;
-        closeAdminPassModal();
+        closeAdminPassModal(true);
         openAdminView();
         return;
       }
@@ -3936,6 +4020,7 @@
     document.body.classList.add('adm-lock');
     elAdm.hidden = false;
     elAdm.setAttribute('aria-hidden', 'false');
+    admPushAdminState();
     renderAdmin();
     try { elAdm.scrollTop = 0; } catch (e) { /* 무시 */ }
   }
@@ -3948,7 +4033,7 @@
       return true;
     }
     if (e.code === 'ADMIN_FORBIDDEN' || e.code === 'ADMIN_AUTH_FAILED') {
-      hideAdminModal(true);
+      closeAdminView(true);
       toast(e.detail || '관리자 권한이 없어요.');
       return true;
     }
@@ -3979,9 +4064,10 @@
       if (adminState.confirmDelete) { adminState.confirmDelete = false; renderAdmin(true); return; }
       adminState.mode = 'list'; adminState.form = null; adminState.photoData = ''; adminState.error = ''; adminState.confirmDelete = false;
       renderAdmin();
+      admLeaveForm();
       return;
     }
-    hideAdminModal(true);
+    closeAdminView(true);
   }
   function adminStatusOf(m) { return (m && m.status) ? m.status : '활동'; }
   function adminStatusBadge(st) {
@@ -4129,21 +4215,47 @@
       return [w.date, w.kind, w.title, w.notice, w.url, w.liveUrl].join(' ').toLowerCase().indexOf(q) >= 0;
     });
   }
+  function adminWorshipDateInfo(d) {
+    var s = String(d || '');
+    var m = s.match(/^(\d{4})[-.\/](\d{1,2})[-.\/](\d{1,2})/);
+    if (!m) return { key: s, label: s || '날짜 없음', wd: '' };
+    var dt = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    var wd = isNaN(dt.getTime()) ? '' : WEEKDAYS[dt.getDay()];
+    return { key: s, label: m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2), wd: wd };
+  }
   function adminWorshipListHTML() {
     var list = filterAdminWorships();
     var html = '<p class="adm-count">' + (list.length ? ('총 ' + list.length + '건') : '') + '</p>';
     if (!list.length) {
       return html + '<div class="adm-empty">' + (adminState.worships.length ? '검색 결과가 없어요.' : '등록된 찬양이 없어요.') + '</div>';
     }
-    html += '<div class="adm-list">';
+    html += '<div class="adm-list adm-wlist">';
+    var lastDate = null;
     list.forEach(function (w) {
-      var sub = [w.kind, (w.url ? '연습 링크' : ''), (w.liveUrl ? '실황 링크' : ''), w.notice].filter(Boolean).join(' · ');
-      html += '<button class="adm-item" type="button" data-adm-worship="' + w.rowIndex + '">' +
-        '<span class="adm-item-main">' +
-          '<span class="adm-item-nm">' + esc(w.title || '(곡명 없음)') + '</span>' +
-          '<span class="adm-item-sub">' + esc([w.date, sub].filter(Boolean).join(' · ') || '—') + '</span>' +
+      var di = adminWorshipDateInfo(w.date);
+      // 날짜가 바뀔 때마다 날짜 구분 헤더를 넣습니다. (첫 그룹은 위 여백 없이)
+      if (di.key !== lastDate) {
+        html += '<div class="adm-wsep' + (lastDate === null ? ' first' : '') + '" role="separator" data-adm-sep="' + esc(di.key) + '" aria-label="' + esc(di.label + (di.wd ? ' ' + di.wd + '요일' : '')) + '">' +
+          '<span class="adm-wsep-d">' + esc(di.label) + '</span>' +
+          (di.wd ? '<span class="adm-wsep-w">' + esc(di.wd) + '</span>' : '') +
+          '<span class="adm-wsep-line" aria-hidden="true"></span>' +
+        '</div>';
+        lastDate = di.key;
+      }
+      var kind = String(w.kind || '');
+      var tags = '';
+      if (w.url) tags += '<span class="adm-wtag prac">연습</span>';
+      if (w.liveUrl) tags += '<span class="adm-wtag live">실황</span>';
+      var notice = String(w.notice || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      html += '<button class="adm-item adm-wcard" type="button" data-adm-worship="' + w.rowIndex + '" data-adm-wdate="' + esc(di.key) + '">' +
+        '<span class="adm-wcard-row">' +
+          '<span class="adm-wkind' + kindClass(kind) + '">' + esc(kind || '구분 없음') + '</span>' +
+          '<span class="adm-wdate">' + esc(di.label) + '</span>' +
+          (tags ? '<span class="adm-wtags">' + tags + '</span>' : '') +
+          '<span class="adm-warrow" aria-hidden="true"><span class="adm-warrow-t">수정</span><span class="adm-warrow-c">›</span></span>' +
         '</span>' +
-        '<span class="adm-item-no">' + esc(w.date ? w.date.slice(5) : '') + '</span>' +
+        '<span class="adm-wtitle">' + esc(w.title || '(곡명 없음)') + '</span>' +
+        (notice ? '<span class="adm-wnotice">' + esc(notice) + '</span>' : '') +
       '</button>';
     });
     html += '</div>';
@@ -4302,6 +4414,7 @@
         adminState.confirmDelete = false;
         adminState.note = '저장했어요' + (res.photo ? ' (사진 포함)' : '');
         renderAdmin();
+        admLeaveForm();
         return;
       }
       adminState.saving = false;
@@ -4340,6 +4453,7 @@
           ? ('저장했어요 · 유튜브에서 곡명을 자동으로 채웠어요: ' + ((res.worship && res.worship.title) || ''))
           : '저장했어요';
         renderAdmin();
+        admLeaveForm();
         return;
       }
       adminState.saving = false;
@@ -4374,6 +4488,7 @@
           adminState.error = '';
           adminState.note = '완전히 삭제했어요';
           renderAdmin();
+          admLeaveForm();
           return;
         }
         adminState.saving = false;
@@ -4403,6 +4518,7 @@
         adminState.error = '';
         adminState.note = '삭제했어요';
         renderAdmin();
+        admLeaveForm();
         return;
       }
       adminState.saving = false;
@@ -4421,11 +4537,12 @@
   function onAdminClick(e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    if (t.closest('#adm-close')) { hideAdminModal(true); return; }
+    if (t.closest('#adm-close')) { closeAdminView(true); return; }
     var tab = t.closest('[data-adm-tab]');
     if (tab) {
       var key = tab.getAttribute('data-adm-tab');
       if (adminState.tab !== key) {
+        var wasForm = adminState.mode === 'form';
         adminState.tab = key;
         adminState.mode = 'list';
         adminState.form = null;
@@ -4435,6 +4552,7 @@
         adminState.confirmDelete = false;
         adminState.photoData = '';
         renderAdmin();
+        if (wasForm) admLeaveForm();
       }
       return;
     }
@@ -4457,6 +4575,7 @@
       adminState.form = adminState.tab === 'worships'
         ? { date: adminTodayStr(), kind: '주일오전', title: '', url: '', liveUrl: '', notice: '' }
         : { no: '', group: '', name: '', duty: '', part: '', pos: '', birth: '', joined: '', phone: '', home: '', addr: '', family: '', email: '', photo: '', status: '활동' };
+      admPushFormState();
       renderAdmin();
       try {
         var first = document.getElementById(adminState.tab === 'worships' ? 'adm-w-date' : 'adm-f-name');
@@ -4473,6 +4592,7 @@
       adminState.error = ''; adminState.note = ''; adminState.photoData = ''; adminState.confirmDelete = false; adminState.saving = false;
       adminState.tab = 'members'; adminState.mode = 'form';
       adminState.form = copyAdminMember(found);
+      admPushFormState();
       renderAdmin();
       return;
     }
@@ -4485,6 +4605,7 @@
       adminState.error = ''; adminState.note = ''; adminState.saving = false; adminState.confirmDelete = false;
       adminState.tab = 'worships'; adminState.mode = 'form';
       adminState.form = copyAdminWorship(wf);
+      admPushFormState();
       renderAdmin();
       return;
     }
@@ -4492,6 +4613,7 @@
     if (back) {
       adminState.mode = 'list'; adminState.form = null; adminState.photoData = ''; adminState.error = ''; adminState.confirmDelete = false;
       renderAdmin();
+      admLeaveForm();
       return;
     }
     if (t.closest('#adm-save')) { submitAdminSave(); return; }
@@ -4556,6 +4678,9 @@
     }
   }
   bindAdminEvents();
+
+  // 새로고침으로 히스토리에 남은 관리자 상태는 관리자 화면을 다시 열지 않으므로 지웁니다.
+  if (admStateIsAdmin() || admStateIsForm()) { try { history.replaceState(null, ''); } catch (e) { /* 무시 */ } }
 
   load();
 })();
