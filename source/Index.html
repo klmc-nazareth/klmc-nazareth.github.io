@@ -322,7 +322,12 @@
   }
   .lg-note{margin:0; font-size:11px; color:#9AA7B8; line-height:1.6; word-break:keep-all;}
 
-  /* ── 내 정보 수정 ('수정' 탭) ──────────────────── */
+  /* ── 내 정보 수정 (햄버거 ≡ 메뉴) ──────────────── */
+  .edit-bar{display:flex;align-items:center;margin:0 2px 10px;}
+  .edit-back{height:34px;padding:0 12px 0 7px;border:1px solid #DCE5F0;border-radius:999px;background:#fff;color:#4B607D;font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.1px;cursor:pointer;display:inline-flex;align-items:center;gap:2px;line-height:1.2;}
+  .edit-back .ic{width:15px;height:15px;}
+  .edit-back:active{background:#EEF3FA;}
+  .edit-back:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
   .edit-top{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0 2px 10px;}
   .edit-updated{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#63748C;background:#fff;border:1px solid #DCE5F0;border-radius:999px;padding:6px 10px;line-height:1.2;}
   .edit-updated .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex:0 0 auto;}
@@ -797,8 +802,9 @@
         <div class="hmenu-wrap">
           <button id="hmenu-btn" class="hbtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="hmenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
           <div id="hmenu" class="hmenu" role="menu" hidden>
-            <button id="hmenu-refresh" class="hmenu-item" type="button" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>새로고침</button>
-            <button id="hmenu-admin" class="hmenu-item" type="button" role="menuitem" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>관리자 페이지</button>
+            <button id="hmenu-edit" class="hmenu-item" type="button" role="menuitem" data-hmenu="edit"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>내 정보 수정</button>
+            <button id="hmenu-refresh" class="hmenu-item" type="button" role="menuitem" data-hmenu="refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>새로고침</button>
+            <button id="hmenu-admin" class="hmenu-item" type="button" role="menuitem" data-hmenu="admin" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>관리자 페이지</button>
           </div>
         </div>
       </div>
@@ -905,6 +911,7 @@
   var elHMenuBtn = document.getElementById('hmenu-btn');
   var elHMenu = document.getElementById('hmenu');
   var elHMenuAdmin = document.getElementById('hmenu-admin');
+  var elHMenuEdit = document.getElementById('hmenu-edit');
   var elAdm = document.getElementById('adm');
   var elAdmBody = document.getElementById('adm-body');
   var elAdmPass = document.getElementById('adm-pass');
@@ -1010,7 +1017,7 @@
     for (var i = 1; i < parts.length; i++) list.push(parts[i]);
     list.push({ key: 'history', label: '연혁', count: 0 });
     list.push({ key: 'rules', label: '규범', count: 0 });
-    list.push({ key: 'edit', label: '수정', count: 0 });
+    // '내 정보 수정'은 상단 탭 바가 아니라 우측 상단 햄버거(≡) 메뉴에서 엽니다.
     return list;
   }
 
@@ -2637,6 +2644,7 @@
     if (mmSkipPop > 0) { mmSkipPop--; return; }
     if (wmSkipPop > 0) { wmSkipPop--; return; }
     if (admSkipPop > 0) { admSkipPop--; return; }
+    if (editSkipPop > 0) { editSkipPop--; return; }
     // 관리자: 편집 폼이 열려 있으면 폼만 닫고 관리자 목록은 그대로 둡니다. (삭제 확인창이면 확인창만 닫기)
     if (adminState.open && adminState.mode === 'form') {
       if (adminState.confirmDelete) {
@@ -2660,6 +2668,8 @@
     // 뒤로가기: 페이지는 그대로 두고 모달만 닫습니다. 추가 history.back()은 부르지 않습니다.
     mmHistoryPushed = false;
     if (elMM && !elMM.hidden) hideMemberModal();
+    // 내 정보 수정 화면이 열려 있으면 닫고 원래 보던 탭으로 돌아갑니다.
+    if (state.tab === 'edit') { closeEditView(true); return; }
   });
 
   /* ── 단원 상세 모달 아래로 끌어 내리기 (pull-to-dismiss) ── */
@@ -2871,7 +2881,68 @@
     wmSheet.addEventListener('touchcancel', function (e) { wmDragFinish(e, true); }, { passive: true });
   }
 
-  /* ── 내 정보 수정 ('수정' 탭) ─────────────────── */
+  /* ── 내 정보 수정 화면 (우측 상단 햄버거 메뉴) ──
+     상단 탭 바에서 빼고 햄버거 메뉴에서 엽니다. 열 때 history 한 칸을 쌓아
+     폰 뒤로가기·화면의 돌아가기 버튼 모두 원래 보던 탭으로 돌아옵니다. */
+  var editPrev = null;            // 열기 전에 보던 탭·검색어·소그룹 필터·스크롤 위치
+  var editHistoryPushed = false;  // 내 정보 수정 화면이 history 엔트리 한 칸을 차지하고 있는지
+  var editSkipPop = 0;            // 돌아가기 버튼 등으로 직접 닫으며 부른 history.back()의 popstate 무시
+
+  function editStateIsEdit() {
+    try { return !!(window.history && history.state && history.state.nasaretEdit); } catch (e) { return false; }
+  }
+
+  function openEditView() {
+    if (!DATA) return;
+    if (state.tab === 'edit') return;
+    editPrev = { tab: state.tab, q: state.q, secFilter: state.secFilter, scrollY: curY() };
+    resetEditState();
+    state.tab = 'edit';
+    state.q = '';
+    state.secFilter = '';
+    if (elQ) elQ.value = '';
+    if (elQC) elQC.hidden = true;
+    render();
+    trackTabView('edit', '내 정보 수정');
+    showHdr();
+    window.scrollTo(0, 0);
+    if (editStateIsEdit()) {
+      editHistoryPushed = true;
+    } else {
+      try { history.pushState({ nasaretEdit: true }, ''); editHistoryPushed = true; }
+      catch (e) { editHistoryPushed = false; }
+    }
+  }
+
+  // 내 정보 수정 화면을 닫고 원래 보던 탭으로 돌아갑니다.
+  // keepHistory=true: popstate로 이미 뒤로 간 상태(또는 히스토리를 따로 정리하는 경우)
+  function closeEditView(keepHistory) {
+    if (state.tab !== 'edit') { editPrev = null; return; }
+    resetEditState();
+    var prev = editPrev || {};
+    var key = prev.tab || '';
+    var found = false;
+    tabs.forEach(function (t) { if (t.key === key) found = true; });
+    state.tab = found ? key : (tabs.length ? tabs[0].key : '');
+    state.q = prev.q || '';
+    state.secFilter = prev.secFilter || '';
+    state.wLimit = WORSHIP_PAGE;
+    if (elQ) elQ.value = state.q;
+    if (elQC) elQC.hidden = !state.q;
+    editPrev = null;
+    render();
+    showHdr();
+    var y = prev.scrollY || 0;
+    try { window.scrollTo(0, y); } catch (e) { /* 무시 */ }
+    if (keepHistory) {
+      editHistoryPushed = false;
+    } else if (editHistoryPushed || editStateIsEdit()) {
+      editHistoryPushed = false;
+      editSkipPop++;
+      try { history.back(); } catch (e) { editSkipPop = Math.max(0, editSkipPop - 1); }
+    }
+  }
+
   function resetEditState() {
     editState.saving = false;
     editState.photoData = '';
@@ -2893,7 +2964,8 @@
   }
 
   function renderEdit() {
-    var head = '<div class="phead"><h2>내 정보 수정</h2><p>로그인한 본인 기록만 고칠 수 있어요</p></div>';
+    var head = '<div class="edit-bar"><button class="edit-back" type="button" data-edit-back><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>돌아가기</button></div>' +
+      '<div class="phead"><h2>내 정보 수정</h2><p>로그인한 본인 기록만 고칠 수 있어요</p></div>';
     var me = (DATA && DATA.me) || null;
 
     if (!me) {
@@ -3137,6 +3209,7 @@
   }
 
   function currentTabLabel() {
+    if (state.tab === 'edit') return '내 정보 수정';
     var label = '2026 대원·단원 수첩';
     tabs.forEach(function (t) { if (t.key === state.tab) label = t.label; });
     return label;
@@ -3182,6 +3255,15 @@
   }
 
   function switchTab(key) {
+    // 내 정보 수정 화면에서 다른 탭을 누르면 수정 화면의 히스토리 칸을 정리합니다.
+    if (state.tab === 'edit' && key !== 'edit') {
+      editPrev = null;
+      if (editHistoryPushed || editStateIsEdit()) {
+        editHistoryPushed = false;
+        editSkipPop++;
+        try { history.back(); } catch (e) { editSkipPop = Math.max(0, editSkipPop - 1); }
+      }
+    }
     state.tab = key;
     state.q = '';
     state.secFilter = '';
@@ -3319,6 +3401,12 @@
 
   // 로그인 화면으로 돌아갑니다. (토큰 삭제는 호출하는 쪽에서 먼저 처리)
   function showLogin(msg) {
+    editPrev = null;
+    if (editHistoryPushed || editStateIsEdit()) {
+      editHistoryPushed = false;
+      editSkipPop++;
+      try { history.back(); } catch (e) { editSkipPop = Math.max(0, editSkipPop - 1); }
+    }
     resetEditState();
     closeHMenu();
     if (elAdmPass && !elAdmPass.hidden) closeAdminPassModal(true);
@@ -3491,7 +3579,12 @@
         tabs = buildTabs(DATA);
         var keep = state.tab, found = false;
         tabs.forEach(function (t) { if (t.key === keep) found = true; });
-        state.tab = found ? keep : (tabs.length ? tabs[0].key : '');
+        if (keep === 'edit') {
+          // 내 정보 수정 화면에서 새로고침하면 수정 화면을 유지합니다.
+          state.tab = 'edit';
+        } else {
+          state.tab = found ? keep : (tabs.length ? tabs[0].key : '');
+        }
         hideLoading();
         render();
         showHdr();
@@ -3538,6 +3631,8 @@
   });
 
   elBody.addEventListener('click', function (e) {
+    var editBack = e.target.closest ? e.target.closest('[data-edit-back]') : null;
+    if (editBack) { closeEditView(); return; }
     var editRelogin = e.target.closest ? e.target.closest('[data-edit-relogin]') : null;
     if (editRelogin) { logout(); return; }
     var editSave = e.target.closest ? e.target.closest('#edit-save') : null;
@@ -4651,6 +4746,7 @@
     if (elHMenu) elHMenu.addEventListener('click', function (e) {
       var it = e.target.closest ? e.target.closest('.hmenu-item') : null;
       if (!it) return;
+      if (it.id === 'hmenu-edit') { closeHMenu(); openEditView(); return; }
       if (it.id === 'hmenu-refresh') { closeHMenu(); refresh(); return; }
       if (it.id === 'hmenu-admin') { closeHMenu(); openAdminPassModal(); return; }
     });
@@ -4679,8 +4775,8 @@
   }
   bindAdminEvents();
 
-  // 새로고침으로 히스토리에 남은 관리자 상태는 관리자 화면을 다시 열지 않으므로 지웁니다.
-  if (admStateIsAdmin() || admStateIsForm()) { try { history.replaceState(null, ''); } catch (e) { /* 무시 */ } }
+  // 새로고침으로 히스토리에 남은 관리자·내 정보 수정 상태는 화면을 다시 열지 않으므로 지웁니다.
+  if (admStateIsAdmin() || admStateIsForm() || editStateIsEdit()) { try { history.replaceState(null, ''); } catch (e) { /* 무시 */ } }
 
   load();
 })();
