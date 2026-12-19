@@ -8,10 +8,10 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 홈 화면 설치(PWA) 안내 |
+| `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 우측 상단 햄버거(`≡`) 메뉴 + 관리자 페이지(단원·찬양 관리) + 홈 화면 설치(PWA) 안내 |
 | `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`) |
+| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 로그인 화면 + 모바일 수첩 화면(PWA 설치 안내 제외) |
 
 ## 단원 목록 소그룹 구분 (상단 미니 칩 · 구분 헤더)
@@ -152,9 +152,28 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
   - `key` 가 없는 예전 토큰 → `AUTH_REQUIRED` (`다시 로그인해 주세요.`). 사진은 `data:image/jpeg|png|webp;base64,…` 만 받고 디코드 후 1.5MB 를 넘으면 `INVALID_INPUT`. 잘못된 입력·빈 수정 요청도 `INVALID_INPUT`.
 - `readMembers_` 의 각 단원에도 `updatedAt: text_(row[15])` (P열)이 포함됩니다.
 
+## 관리자 페이지 · 햄버거(`≡`) 메뉴 (`관리자` 시트 탭)
+
+- **우측 상단 햄버거(`≡`) 메뉴**: 상단 헤더의 총 인원 배지 옆에 있습니다. 누르면 드롭다운 메뉴가 열리고(바깥 클릭 또는 Esc로 닫힘) `새로고침` 이 있습니다. `getChoirData` 응답의 `isAdmin === true` 인 관리자에게만 `관리자 페이지` 항목이 더 보입니다(일반 단원·key 없는 예전 토큰은 보이지 않음).
+- **관리자 비밀번호 모달**: `관리자 페이지`를 누르면 비밀번호 입력 모달이 뜹니다. 서버 `adminVerify` 를 통과해야 관리자 화면이 열립니다. 입력한 비밀번호는 **메모리에만 잠깐 보관**하고 `localStorage` 에는 저장하지 않습니다(새로고침·나가기·로그아웃 시 초기화). 틀리면 `관리자 비밀번호가 맞지 않아요.` 안내.
+- **관리자 화면** (모바일 390px 기준): 상단 헤더(`관리자 페이지` · `나가기`) + 서브탭 `단원 관리` | `찬양·공지 관리`.
+  - **단원 관리**: 검색창(이름·그룹·상태 등) + 상태 필터 칩(`전체`/`활동`/`비활동`/`제적`) + `+ 단원 추가`. 단원을 누르면 편집 폼이 열려 그룹·이름·직분·파트·직책·생년월일·입단일·휴대폰·자택전화·주소·가족·이메일·사진 바꾸기·**상태 select(`활동`/`비활동`/`제적`)** 를 고칩니다. `저장` + 빨간 `완전 삭제`(시트 행을 `deleteRow`로 완전히 삭제, 2단계 확인).
+  - **찬양·공지 관리**: 검색창 + `+ 찬양 추가`. 찬양을 누르면 편집 폼이 열려 날짜 · 구분(`주일오전`/`주일오후`/`특별찬양`) · 연습 링크 · 곡명(비우고 유튜브 링크를 넣으면 저장할 때 oEmbed로 곡명을 자동 추출) · 실황 링크 · 공지를 고칩니다. `저장` + 빨간 `삭제`(2단계 확인 후 `deleteRow`). 새 찬양은 날짜 내림차순이 유지되는 위치에 자동 삽입됩니다.
+  - 저장·삭제 응답에 최신 `members`·`worships`(각 행 `rowIndex` 포함)가 함께 와서 목록이 바로 갱신되고, 변경이 있으면 관리자 화면을 나갈 때 일반 목록(`getChoirData`)도 자동으로 새로고침됩니다.
+- **`관리자` 시트 탭** (A~D 4열, 기존 탭들 맨 뒤):
+
+| 열 | 내용 |
+| --- | --- |
+| A | 이름 |
+| B | 휴대폰(선택) — 비어 있으면 이름만으로 매칭, 적혀 있으면 이름+휴대폰 숫자로 동명이인 구분 |
+| C | 비밀번호 — 이 행의 비밀번호와 요청의 `adminPassword` 가 같아야 관리자 동작 허용 (빈 값이면 관리자 아님) |
+| D | 비고 |
+
+- **보안**: `관리자` 탭의 비밀번호·목록은 일반 `getChoirData` 응답에 절대 담지 않습니다(`isAdmin: true/false` 만). 모든 `admin*` action 은 a) 세션 토큰(이름+key, key 없는 예전 토큰 불가) b) `관리자` 탭 대조(`isAdmin_`) c) `adminPassword` 대조를 모두 통과해야 동작합니다. 권한 없으면 `ADMIN_FORBIDDEN`, 비밀번호 불일치·누락은 `ADMIN_AUTH_FAILED`. 쓰기(`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`)는 `LockService` 5초 대기 잠금을 씁니다. 수정·삭제는 행 위치(`rowIndex >= 2`)와 원래 이름/제목(`origName`·`origTitle` 등)이 일치할 때만 적용해 다른 작업과 어긋난 행을 건드리지 않습니다.
+
 ## 시트 탭 구성
 
-`SHEET_ID` 스프레드시트(`광림교회 나사렛성가대 전체 주소록 - 메인`)에는 여섯 탭을 둡니다. 관리자 외에는 시트를 직접 열지 않고 웹앱으로 봅니다.
+`SHEET_ID` 스프레드시트(`광림교회 나사렛성가대 전체 주소록 - 메인`)에는 일곱 탭을 둡니다. 관리자 외에는 시트를 직접 열지 않고 웹앱으로 봅니다.
 
 | 탭 | 용도 |
 | --- | --- |
@@ -164,6 +183,7 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
 | `찬양_반응` | 찬양 좋아요·댓글 (A~F 6열, 첫 쓰기 때 자동 생성) |
 | `나사렛_연혁` | 연혁 |
 | `나사렛_규범` | 규범 |
+| `관리자` | 관리자 명단·비밀번호 (A~D 4열, 웹앱 관리자 페이지 전용) |
 
 ## 검색과 동일인 중복 제거
 

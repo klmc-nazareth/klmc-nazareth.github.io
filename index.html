@@ -621,6 +621,101 @@
   @media (prefers-reduced-motion:reduce){
     .mm-sheet,.mm-back{transition:none;}
   }
+  /* ── 햄버거(≡) 메뉴 ───────────────────────────── */
+  .hmenu-wrap{position:relative;}
+  .hmenu{position:absolute;right:0;top:calc(100% + 6px);min-width:172px;background:#fff;border:1px solid #E2E8F1;border-radius:14px;box-shadow:0 14px 30px -14px rgba(15,35,64,.45),0 2px 6px rgba(20,45,80,.06);padding:5px;z-index:45;display:grid;gap:2px;}
+  .hmenu-item{display:flex;align-items:center;gap:8px;width:100%;height:42px;padding:0 11px;border:0;border-radius:10px;background:transparent;color:#243449;font-family:inherit;font-size:13.5px;font-weight:700;letter-spacing:-.15px;text-align:left;cursor:pointer;white-space:nowrap;}
+  .hmenu-item .ic{width:16px;height:16px;color:#4B607D;flex:0 0 auto;}
+  .hmenu-item:active{background:#EEF3FA;}
+  .hmenu-item:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:-2px;}
+  .hmenu-item.on .ic{animation:rot .85s linear infinite;}
+
+  /* ── 관리자 비밀번호 모달 ─────────────────────── */
+  .adm-pass{position:fixed;inset:0;z-index:76;display:flex;align-items:center;justify-content:center;padding:18px;}
+  .adm-pass-back{position:absolute;inset:0;background:rgba(12,23,42,.44);}
+  .adm-pass-card{position:relative;width:100%;max-width:340px;background:#fff;border-radius:20px;padding:22px 18px 18px;box-shadow:0 24px 60px -24px rgba(10,25,50,.6);}
+  .adm-pass-x{position:absolute;right:10px;top:10px;width:34px;height:34px;border-radius:50%;border:1px solid #E2E8F1;background:#F5F8FC;color:#5B6C84;display:grid;place-items:center;padding:0;cursor:pointer;}
+  .adm-pass-x .ic{width:15px;height:15px;}
+  .adm-pass-x:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .adm-pass-ic{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#26466F,#1F3A5F 60%,#0F5F59 130%);color:#fff;display:grid;place-items:center;box-shadow:0 8px 16px -8px rgba(20,50,85,.55);}
+  .adm-pass-ic .ic{width:20px;height:20px;}
+  .adm-pass-card h2{margin:12px 0 4px;font-size:17px;font-weight:800;color:#12233C;letter-spacing:-.3px;}
+  .adm-pass-card p{margin:0 0 12px;font-size:12.5px;color:#7B8AA0;line-height:1.55;word-break:keep-all;}
+  .adm-pass-card input{width:100%;height:48px;border:1px solid #DCE4EF;border-radius:13px;background:#F5F8FC;padding:0 14px;font-family:inherit;font-size:17px;font-weight:800;letter-spacing:.25em;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
+  .adm-pass-card input::placeholder{letter-spacing:normal;font-weight:500;font-size:14.5px;}
+  .adm-pass-card input:focus{background:#fff;border-color:#9FB6D2;box-shadow:0 0 0 3px rgba(31,58,95,.08);}
+  .adm-pass-card .edit-msg{margin-top:10px;}
+  .adm-pass-card .edit-save{width:100%;margin-top:12px;}
+
+  /* ── 관리자 화면 (전체 오버레이) ───────────────── */
+  .adm{position:fixed;inset:0;z-index:65;background:var(--bg);overflow-y:auto;-webkit-overflow-scrolling:touch;}
+  .adm-lock{overflow:hidden;}
+  .adm-wrap{max-width:600px;margin:0 auto;min-height:100%;padding-bottom:calc(30px + env(safe-area-inset-bottom));}
+  .adm-hdr{position:sticky;top:0;z-index:3;background:rgba(255,255,255,.95);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);border-bottom:1px solid rgba(15,23,42,.07);padding:calc(env(safe-area-inset-top) + 10px) 14px 0;display:flex;align-items:center;gap:10px;flex-wrap:wrap;}
+  .adm-hdr-t{flex:1 1 auto;min-width:0;}
+  .adm-eyebrow{font-size:8.5px;letter-spacing:.13em;font-weight:800;color:#8C9AB0;line-height:1.25;}
+  .adm-hdr h2{margin:1px 0 0;font-size:17px;font-weight:800;color:#12233C;letter-spacing:-.4px;line-height:1.25;}
+  .adm-close{flex:0 0 auto;height:34px;padding:0 13px;border:1px solid #DCE5F0;border-radius:999px;background:#fff;color:#4B607D;font-family:inherit;font-size:12px;font-weight:800;letter-spacing:-.1px;cursor:pointer;}
+  .adm-close:active{background:#EEF3FA;}
+  .adm-close:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .adm-tabs{display:flex;gap:4px;width:100%;margin-top:4px;}
+  .adm-tab{flex:1 1 0;height:42px;border:0;border-bottom:2.5px solid transparent;background:transparent;color:#7C8AA0;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:-.2px;cursor:pointer;}
+  .adm-tab.on{color:#12233C;border-bottom-color:var(--navy);}
+  .adm-tab:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:-2px;}
+  .adm-body{padding:12px 14px 0;}
+  .adm-bar{display:flex;gap:8px;align-items:center;margin-bottom:8px;}
+  .adm-search{position:relative;flex:1 1 auto;min-width:0;}
+  .adm-search .ic{position:absolute;left:11px;top:11px;width:16px;height:16px;color:#8494AA;pointer-events:none;}
+  .adm-search input{width:100%;height:42px;border:1px solid #E3E9F2;border-radius:12px;background:#F2F5F9;padding:0 12px 0 34px;font-family:inherit;font-size:14px;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
+  .adm-search input::-webkit-search-cancel-button{display:none;}
+  .adm-search input:focus{background:#fff;border-color:#B9C9DE;box-shadow:0 0 0 3px rgba(31,58,95,.07);}
+  .adm-add{flex:0 0 auto;height:42px;padding:0 12px;border:0;border-radius:12px;background:linear-gradient(145deg,#1F3A5F,#2C4E7B);color:#fff;font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.15px;display:inline-flex;align-items:center;gap:4px;cursor:pointer;box-shadow:0 8px 16px -10px rgba(20,50,85,.6);white-space:nowrap;}
+  .adm-add:active{transform:scale(.98);}
+  .adm-add .ic{width:14px;height:14px;}
+  .adm-add:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .adm-chips{display:flex;gap:5px;overflow-x:auto;padding:1px 1px 8px;scrollbar-width:none;}
+  .adm-chips::-webkit-scrollbar{display:none;}
+  .adm-chip{flex:0 0 auto;border:1px solid #DCE5F0;background:#fff;color:#5B6C84;border-radius:999px;padding:6px 11px;font-family:inherit;font-size:12px;font-weight:800;line-height:1.2;cursor:pointer;}
+  .adm-chip.on{background:var(--navy);border-color:var(--navy);color:#fff;}
+  .adm-chip:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .adm-count{margin:0 2px 8px;font-size:11.5px;font-weight:700;color:#8A97A8;}
+  .adm-list{display:grid;gap:7px;}
+  .adm-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;border:1px solid var(--line);border-radius:14px;background:#fff;padding:10px 12px;font-family:inherit;cursor:pointer;box-shadow:0 1px 2px rgba(20,45,80,.03);}
+  .adm-item:active{background:#F8FBFF;}
+  .adm-item:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .adm-item-ava{flex:0 0 38px;width:38px;height:38px;border-radius:12px;background:linear-gradient(150deg,#E8EEF7,#D8E2F0);display:grid;place-items:center;font-size:15px;font-weight:800;color:#7C93B0;overflow:hidden;}
+  .adm-item-ava img{width:100%;height:100%;object-fit:cover;display:block;}
+  .adm-item-main{flex:1 1 auto;min-width:0;display:block;}
+  .adm-item-nm{display:flex;align-items:center;gap:6px;font-size:14.5px;font-weight:800;color:#12233C;letter-spacing:-.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .adm-item-sub{display:block;margin-top:2px;font-size:11.5px;color:#7B8AA0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .adm-item-no{flex:0 0 auto;font-size:10.5px;font-weight:700;color:#9AA7B8;font-variant-numeric:tabular-nums;}
+  .adm-badge{display:inline-flex;align-items:center;height:19px;padding:0 6px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:-.05px;flex:0 0 auto;}
+  .adm-badge.act{background:var(--teal-bg);color:#0F6B62;}
+  .adm-badge.inact{background:#FFF5E6;color:#9A6A1E;}
+  .adm-badge.out{background:#FDF1F1;color:#A53B3B;}
+  .adm-empty{padding:26px 12px;text-align:center;font-size:12.5px;color:#7B8AA0;line-height:1.6;border:1px dashed #CBD8E8;border-radius:14px;background:#F7FAFD;}
+  .adm-note{margin:0 0 10px;padding:9px 12px;border-radius:11px;background:var(--teal-bg);border:1px solid var(--teal-line);color:#0F6B62;font-size:12.5px;font-weight:700;line-height:1.5;word-break:keep-all;}
+  .adm-form-head{display:flex;align-items:center;gap:8px;margin:0 0 10px;}
+  .adm-back{height:34px;padding:0 10px;border:1px solid #DCE5F0;border-radius:999px;background:#fff;color:#4B607D;font-family:inherit;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;gap:2px;flex:0 0 auto;}
+  .adm-back .ic{width:14px;height:14px;}
+  .adm-back:active{background:#EEF3FA;}
+  .adm-form-head h3{margin:0;font-size:15.5px;font-weight:800;color:#12233C;letter-spacing:-.3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .adm-form-head .adm-item-no{margin-left:auto;}
+  .adm-photo-row{display:flex;align-items:center;gap:12px;}
+  .adm-photo{position:relative;flex:0 0 68px;width:68px;height:84px;border-radius:12px;overflow:hidden;background:linear-gradient(150deg,#E8EEF7,#D8E2F0);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:800;color:#8CA3BF;}
+  .adm-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+  .adm-select{width:100%;height:46px;border:1px solid #DCE4EF;border-radius:12px;background:#F5F8FC;padding:0 12px;font-family:inherit;font-size:15px;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;}
+  .adm-select:focus{background:#fff;border-color:#9FB6D2;box-shadow:0 0 0 3px rgba(31,58,95,.08);}
+  .adm-danger{flex:0 0 auto;height:50px;padding:0 16px;border:1px solid #EBC9CF;border-radius:14px;background:#FFF4F5;color:#B23A50;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:-.15px;cursor:pointer;}
+  .adm-danger:active{background:#FFE7EA;}
+  .adm-danger[disabled]{opacity:.6;cursor:default;}
+  .adm-confirm{margin-top:12px;padding:12px;border-radius:13px;background:#FFF4F5;border:1px solid #EBC9CF;}
+  .adm-confirm p{margin:0 0 10px;font-size:12.5px;font-weight:700;color:#8E2E40;line-height:1.55;word-break:keep-all;}
+  .adm-confirm-btns{display:flex;gap:8px;}
+  .adm-confirm-btns button{flex:1 1 0;height:42px;border-radius:12px;font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.15px;cursor:pointer;}
+  .adm-cancel{border:1px solid #DCE4EF;background:#fff;color:#5B6C84;}
+  .adm-del-yes{border:0;background:#B23A50;color:#fff;}
+  .adm-confirm-btns button:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
 </style>
 <style id="pwa-style">
   /* ── PWA 설치 안내 바텀시트 ─────────────────────── */
@@ -685,6 +780,11 @@
   <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8.4" r="3.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M2.8 19c1.1-2.9 3.4-4.3 6.2-4.3s5.1 1.4 6.2 4.3" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/><circle cx="17" cy="9.6" r="2.4" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M16.3 14.9c2 .2 3.6 1.4 4.4 3.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3.2v11.2M12 3.2 8.3 6.9M12 3.2l3.7 3.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.2 10.5H5.2A1.7 1.7 0 0 0 3.5 12.2v7.1a1.7 1.7 0 0 0 1.7 1.7h13.6a1.7 1.7 0 0 0 1.7-1.7v-7.1a1.7 1.7 0 0 0-1.7-1.7h-1" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
   <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M12 15l-4-4M12 15l4-4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M4.5 19.5h15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2.6" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8.2 10.5V7.8a3.8 3.8 0 0 1 7.6 0v2.7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M7 7l.8 11.2A1.8 1.8 0 0 0 9.6 20h4.8a1.8 1.8 0 0 0 1.8-1.8L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
 </svg>
 
 <section id="login" hidden aria-labelledby="lg-title">
@@ -738,7 +838,13 @@
       </div>
       <div class="hd-act">
         <span class="hpill"><b id="h-count">불러오는 중</b></span>
-        <button id="refresh" class="hbtn" type="button" aria-label="새로고침" title="새로고침"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
+        <div class="hmenu-wrap">
+          <button id="hmenu-btn" class="hbtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="hmenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
+          <div id="hmenu" class="hmenu" role="menu" hidden>
+            <button id="hmenu-refresh" class="hmenu-item" type="button" role="menuitem"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>새로고침</button>
+            <button id="hmenu-admin" class="hmenu-item" type="button" role="menuitem" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>관리자 페이지</button>
+          </div>
+        </div>
       </div>
     </div>
     <div class="srch">
@@ -805,6 +911,38 @@
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
 
+<div id="adm-pass" class="adm-pass" hidden aria-hidden="true">
+  <div class="adm-pass-back" data-adm-pass-close></div>
+  <div class="adm-pass-card" role="dialog" aria-modal="true" aria-labelledby="adm-pass-title">
+    <button class="adm-pass-x" type="button" data-adm-pass-close aria-label="닫기" title="닫기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div class="adm-pass-ic" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg></div>
+    <h2 id="adm-pass-title">관리자 확인</h2>
+    <p>관리자 페이지는 비밀번호를 입력해야 열려요.</p>
+    <form id="adm-pass-form" novalidate autocomplete="off">
+      <input id="adm-pass-input" type="password" placeholder="관리자 비밀번호" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go" aria-label="관리자 비밀번호">
+      <div id="adm-pass-err" class="edit-msg err" role="alert" hidden></div>
+      <button id="adm-pass-submit" class="edit-save" type="submit">확인</button>
+    </form>
+  </div>
+</div>
+
+<div id="adm" class="adm" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="adm-title">
+  <div class="adm-wrap">
+    <div class="adm-hdr">
+      <div class="adm-hdr-t">
+        <div class="adm-eyebrow">ADMIN · 관리자</div>
+        <h2 id="adm-title">관리자 페이지</h2>
+      </div>
+      <button id="adm-close" class="adm-close" type="button" aria-label="관리자 페이지 나가기">나가기</button>
+      <div class="adm-tabs" role="tablist" aria-label="관리자 메뉴">
+        <button class="adm-tab on" type="button" role="tab" data-adm-tab="members" aria-selected="true">단원 관리</button>
+        <button class="adm-tab" type="button" role="tab" data-adm-tab="worships" aria-selected="false">찬양·공지 관리</button>
+      </div>
+    </div>
+    <div id="adm-body" class="adm-body"></div>
+  </div>
+</div>
+
 <script>
 (function () {
   'use strict';
@@ -825,7 +963,19 @@
   var elTabLabel = document.getElementById('h-tab');
   var elTop = document.getElementById('top');
   var elHdr = document.getElementById('hdr');
-  var elRefresh = document.getElementById('refresh');
+  var elRefresh = document.getElementById('hmenu-refresh');
+  var elHMenuBtn = document.getElementById('hmenu-btn');
+  var elHMenu = document.getElementById('hmenu');
+  var elHMenuAdmin = document.getElementById('hmenu-admin');
+  var elAdm = document.getElementById('adm');
+  var elAdmBody = document.getElementById('adm-body');
+  var elAdmPass = document.getElementById('adm-pass');
+  var elAdmPassForm = document.getElementById('adm-pass-form');
+  var elAdmPassInput = document.getElementById('adm-pass-input');
+  var elAdmPassErr = document.getElementById('adm-pass-err');
+  var elAdmPassBtn = document.getElementById('adm-pass-submit');
+  var adminState = { open: false, tab: 'members', password: '', members: [], worships: [], q: '', status: 'all', mode: 'list', form: null, photoData: '', saving: false, error: '', note: '', confirmDelete: false, dirty: false };
+  var ADMIN_GROUPS = ['임원', '상임위원', '전공자위원', '운영위원', '소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라 임원', '오케스트라'];
   var elToast = document.getElementById('toast');
   var elMM = document.getElementById('mm');
   var elMMBody = document.getElementById('mm-body');
@@ -3058,6 +3208,7 @@
   function render() {
     renderTabs();
     elCount.textContent = '총 ' + DATA.total + '명';
+    if (elHMenuAdmin) elHMenuAdmin.hidden = !(DATA && DATA.isAdmin === true);
 
     var key = state.tab;
     elTabLabel.textContent = state.q ? (key === 'worship' ? '찬양 검색 중' : '검색 중') : currentTabLabel();
@@ -3214,6 +3365,8 @@
   // 로그인 화면으로 돌아갑니다. (토큰 삭제는 호출하는 쪽에서 먼저 처리)
   function showLogin(msg) {
     resetEditState();
+    closeHMenu();
+    hideAdminModal(false);
     DATA = null;
     tabs = [];
     state.tab = '';
@@ -3665,7 +3818,6 @@
     if (e.target && e.target.id === 'retry') load();
   });
 
-  if (elRefresh) elRefresh.addEventListener('click', refresh);
 
   if (elLogout) elLogout.addEventListener('click', logout);
 
@@ -3776,6 +3928,715 @@
   elTop.addEventListener('click', function () {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
+
+  /* ── 햄버거(≡) 메뉴 ─────────────────────────── */
+  function toggleHMenu() {
+    if (!elHMenu) return;
+    var open = elHMenu.hidden;
+    elHMenu.hidden = !open;
+    if (elHMenuBtn) elHMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function closeHMenu() {
+    if (!elHMenu) return;
+    elHMenu.hidden = true;
+    if (elHMenuBtn) elHMenuBtn.setAttribute('aria-expanded', 'false');
+  }
+
+  /* ── 관리자 비밀번호 모달 ───────────────────── */
+  function openAdminPassModal() {
+    if (!elAdmPass) return;
+    if (!DATA || DATA.isAdmin !== true) return;
+    setAdminPassErr('');
+    if (elAdmPassInput) elAdmPassInput.value = '';
+    if (elAdmPassBtn) { elAdmPassBtn.disabled = false; elAdmPassBtn.textContent = '확인'; }
+    elAdmPass.hidden = false;
+    elAdmPass.setAttribute('aria-hidden', 'false');
+    setTimeout(function () { try { elAdmPassInput.focus(); } catch (e) { /* 무시 */ } }, 50);
+  }
+  function closeAdminPassModal() {
+    if (!elAdmPass) return;
+    elAdmPass.hidden = true;
+    elAdmPass.setAttribute('aria-hidden', 'true');
+    if (elAdmPassInput) elAdmPassInput.value = '';
+    setAdminPassErr('');
+  }
+  function setAdminPassErr(msg) {
+    if (!elAdmPassErr) return;
+    if (!msg) { elAdmPassErr.hidden = true; elAdmPassErr.textContent = ''; return; }
+    elAdmPassErr.textContent = msg;
+    elAdmPassErr.hidden = false;
+  }
+  function submitAdminPass(e) {
+    if (e && e.preventDefault) e.preventDefault();
+    var pw = elAdmPassInput ? String(elAdmPassInput.value || '').replace(/^\s+|\s+$/g, '') : '';
+    if (!pw) {
+      setAdminPassErr('관리자 비밀번호를 입력해 주세요.');
+      try { elAdmPassInput.focus(); } catch (e1) { /* 무시 */ }
+      return;
+    }
+    if (elAdmPassBtn && elAdmPassBtn.disabled) return;
+    if (elAdmPassBtn) { elAdmPassBtn.disabled = true; elAdmPassBtn.textContent = '확인 중…'; }
+    setAdminPassErr('');
+    apiPost({ action: 'adminVerify', token: getSavedToken(), adminPassword: pw }, function (res) {
+      if (elAdmPassBtn) { elAdmPassBtn.disabled = false; elAdmPassBtn.textContent = '확인'; }
+      if (res && res.ok) {
+        adminState.password = pw;   // 메모리에만 잠시 보관 (localStorage 저장 금지)
+        adminState.members = res.members || [];
+        adminState.worships = res.worships || [];
+        adminState.tab = 'members';
+        adminState.q = '';
+        adminState.status = 'all';
+        adminState.mode = 'list';
+        adminState.form = null;
+        adminState.photoData = '';
+        adminState.saving = false;
+        adminState.error = '';
+        adminState.note = '';
+        adminState.confirmDelete = false;
+        adminState.dirty = false;
+        adminState.open = true;
+        closeAdminPassModal();
+        openAdminView();
+        return;
+      }
+      var err = (res && res.error) || { code: 'ERROR', detail: '관리자 확인에 실패했어요.' };
+      if (err.code === 'AUTH_REQUIRED') {
+        closeAdminPassModal();
+        saveToken('');
+        showLogin(err.detail || '로그인이 필요합니다.');
+        return;
+      }
+      setAdminPassErr(err.code === 'ADMIN_AUTH_FAILED' ? '관리자 비밀번호가 맞지 않아요.' : (err.detail || '관리자 확인에 실패했어요.'));
+      try { elAdmPassInput.focus(); if (elAdmPassInput.select) elAdmPassInput.select(); } catch (e2) { /* 무시 */ }
+    }, function () {
+      if (elAdmPassBtn) { elAdmPassBtn.disabled = false; elAdmPassBtn.textContent = '확인'; }
+      setAdminPassErr('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    });
+  }
+
+  /* ── 관리자 화면 ─────────────────────────────── */
+  function openAdminView() {
+    if (!elAdm) return;
+    document.documentElement.classList.add('adm-lock');
+    document.body.classList.add('adm-lock');
+    elAdm.hidden = false;
+    elAdm.setAttribute('aria-hidden', 'false');
+    renderAdmin();
+    try { elAdm.scrollTop = 0; } catch (e) { /* 무시 */ }
+  }
+  function showAdminErrorAndMaybeExit(err) {
+    var e = err || { code: 'ERROR', detail: '처리하지 못했어요.' };
+    if (e.code === 'AUTH_REQUIRED') {
+      hideAdminModal(false);
+      saveToken('');
+      showLogin(e.detail || '로그인이 필요합니다.');
+      return true;
+    }
+    if (e.code === 'ADMIN_FORBIDDEN' || e.code === 'ADMIN_AUTH_FAILED') {
+      hideAdminModal(true);
+      toast(e.detail || '관리자 권한이 없어요.');
+      return true;
+    }
+    return false;
+  }
+  function hideAdminModal(doRefresh) {
+    var wasOpen = adminState.open;
+    var needRefresh = doRefresh !== false && wasOpen && adminState.dirty;
+    if (elAdm) { elAdm.hidden = true; elAdm.setAttribute('aria-hidden', 'true'); }
+    document.documentElement.classList.remove('adm-lock');
+    document.body.classList.remove('adm-lock');
+    adminState.open = false;
+    adminState.password = '';
+    adminState.members = [];
+    adminState.worships = [];
+    adminState.form = null;
+    adminState.photoData = '';
+    adminState.q = '';
+    adminState.error = '';
+    adminState.note = '';
+    adminState.confirmDelete = false;
+    adminState.dirty = false;
+    if (elAdmBody) elAdmBody.innerHTML = '';
+    if (needRefresh) refresh();   // 관리자 변경 내용을 일반 목록에 바로 반영
+  }
+  function adminEscape() {
+    if (adminState.mode !== 'list') {
+      if (adminState.confirmDelete) { adminState.confirmDelete = false; renderAdmin(true); return; }
+      adminState.mode = 'list'; adminState.form = null; adminState.photoData = ''; adminState.error = ''; adminState.confirmDelete = false;
+      renderAdmin();
+      return;
+    }
+    hideAdminModal(true);
+  }
+  function adminStatusOf(m) { return (m && m.status) ? m.status : '활동'; }
+  function adminStatusBadge(st) {
+    var cls = st === '제적' ? 'out' : (st === '비활동' ? 'inact' : 'act');
+    return '<span class="adm-badge ' + cls + '">' + esc(st) + '</span>';
+  }
+  function adminTodayStr() {
+    var d = new Date();
+    var p = function (n) { return n < 10 ? '0' + n : String(n); };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+  }
+  function renderAdmin(keepScroll) {
+    if (!elAdm) return;
+    var tabs = elAdm.querySelectorAll('[data-adm-tab]');
+    for (var i = 0; i < tabs.length; i++) {
+      var on = tabs[i].getAttribute('data-adm-tab') === adminState.tab;
+      tabs[i].classList.toggle('on', on);
+      tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    if (adminState.tab === 'members') {
+      elAdmBody.innerHTML = adminState.mode === 'form' ? renderAdminMemberForm() : renderAdminMembers();
+    } else {
+      elAdmBody.innerHTML = adminState.mode === 'form' ? renderAdminWorshipForm() : renderAdminWorships();
+    }
+    if (!keepScroll) { try { elAdm.scrollTop = 0; } catch (e) { /* 무시 */ } }
+  }
+
+  /* 단원 관리 목록 */
+  function adminMemberHay(m) {
+    return [m.name, m.group, adminStatusOf(m), m.part, m.duty, m.pos, m.phone, m.email].join(' ').toLowerCase();
+  }
+  function filterAdminMembers() {
+    var q = String(adminState.q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    var st = adminState.status;
+    return adminState.members.filter(function (m) {
+      if (st && st !== 'all' && adminStatusOf(m) !== st) return false;
+      if (q && adminMemberHay(m).indexOf(q) < 0) return false;
+      return true;
+    });
+  }
+  function adminMemberListHTML() {
+    var list = filterAdminMembers();
+    var html = '<p class="adm-count">' + (list.length ? ('총 ' + list.length + '명') : '') + '</p>';
+    if (!list.length) {
+      return html + '<div class="adm-empty">' + (adminState.members.length ? '검색 결과가 없어요.' : '단원이 없어요.') + '</div>';
+    }
+    html += '<div class="adm-list">';
+    list.forEach(function (m) {
+      var photo = thumbUrl(m.photo);
+      var sub = [m.group, m.part, m.phone].filter(Boolean).join(' · ');
+      html += '<button class="adm-item" type="button" data-adm-member="' + m.rowIndex + '">' +
+        '<span class="adm-item-ava" aria-hidden="true">' + (photo ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : esc(initial(m.name))) + '</span>' +
+        '<span class="adm-item-main"><span class="adm-item-nm">' + esc(m.name || '(이름 없음)') + adminStatusBadge(adminStatusOf(m)) + '</span>' +
+        '<span class="adm-item-sub">' + esc(sub || '—') + '</span></span>' +
+        '<span class="adm-item-no">' + esc(m.no ? ('#' + m.no) : '') + '</span>' +
+      '</button>';
+    });
+    html += '</div>';
+    return html;
+  }
+  function renderAdminMembers() {
+    var chips = [['all', '전체'], ['활동', '활동'], ['비활동', '비활동'], ['제적', '제적']].map(function (c) {
+      return '<button class="adm-chip' + (adminState.status === c[0] ? ' on' : '') + '" type="button" data-adm-status="' + c[0] + '" aria-pressed="' + (adminState.status === c[0] ? 'true' : 'false') + '">' + c[1] + '</button>';
+    }).join('');
+    return '<div class="adm-bar">' +
+        '<div class="adm-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>' +
+          '<input id="adm-q" type="search" placeholder="이름 · 그룹 · 상태 검색" value="' + esc(adminState.q) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="단원 검색"></div>' +
+        '<button class="adm-add" type="button" data-adm-add="member"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>단원 추가</button>' +
+      '</div>' +
+      '<div class="adm-chips" role="group" aria-label="상태 필터">' + chips + '</div>' +
+      (adminState.note ? '<p class="adm-note" id="adm-note" role="status">' + esc(adminState.note) + '</p>' : '') +
+      '<div id="adm-list">' + adminMemberListHTML() + '</div>';
+  }
+  function renderAdminMemberForm() {
+    var f = adminState.form || {};
+    var editing = f.rowIndex !== undefined && f.rowIndex !== null && f.rowIndex !== '';
+    var title = editing ? '단원 수정' : '단원 추가';
+    var st = f.status || '활동';
+    var statusOpts = ['활동', '비활동', '제적'].map(function (s) {
+      return '<option value="' + s + '"' + (st === s ? ' selected' : '') + '>' + s + '</option>';
+    }).join('');
+    var groupList = '';
+    ADMIN_GROUPS.forEach(function (g) { groupList += '<option value="' + esc(g) + '"></option>'; });
+    var photoSrc = adminState.photoData || (f.photo ? thumbUrl(f.photo) : '');
+    var photoHtml = '<div class="adm-photo-row">' +
+        '<div class="adm-photo" id="adm-photo-box">' +
+          (photoSrc ? '<img id="adm-photo-img" src="' + esc(photoSrc) + '" alt="단원 사진">' : esc(initial(f.name || '?'))) +
+        '</div>' +
+        '<div>' +
+          '<input class="edit-file" type="file" id="adm-photo-input" accept="image/*" aria-label="사진 고르기">' +
+          '<label class="edit-photo-btn" for="adm-photo-input">사진 바꾸기</label>' +
+          '<p class="edit-hint" id="adm-photo-note" style="margin-left:0">' + (adminState.photoData ? '새 사진은 저장을 누르면 반영돼요' : '사진은 최대 480px로 줄여서 저장해요') + '</p>' +
+        '</div>' +
+      '</div>';
+    var html = '<div class="adm-form-head">' +
+        '<button class="adm-back" type="button" data-adm-back="members"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>목록</button>' +
+        '<h3>' + esc(title) + '</h3>' +
+        (editing ? '<span class="adm-item-no">#' + esc(f.no || '') + ' · ' + f.rowIndex + '행</span>' : '') +
+      '</div>' +
+      '<div class="edit-card">' + photoHtml +
+        '<div class="edit-hint" style="margin-top:8px">' + (editing && f.updatedAt ? ('마지막 수정: ' + esc(f.updatedAt)) : '새 단원은 저장하면 맨 아래 행에 추가돼요.') + '</div>' +
+      '</div>' +
+      '<div class="edit-card"><div class="edit-form">' +
+        '<div class="edit-field"><label for="adm-f-name">이름 *</label><input id="adm-f-name" type="text" autocomplete="off" value="' + esc(f.name || '') + '" placeholder="예: 홍길동"></div>' +
+        '<div class="edit-field"><label for="adm-f-group">그룹</label><input id="adm-f-group" type="text" autocomplete="off" list="adm-group-list" value="' + esc(f.group || '') + '" placeholder="예: 소프라노1"><datalist id="adm-group-list">' + groupList + '</datalist></div>' +
+        '<div class="edit-field"><label for="adm-f-duty">직분</label><input id="adm-f-duty" type="text" autocomplete="off" value="' + esc(f.duty || '') + '" placeholder="예: 장로 · 권사 · 집사 · 성도"></div>' +
+        '<div class="edit-field"><label for="adm-f-part">파트</label><input id="adm-f-part" type="text" autocomplete="off" value="' + esc(f.part || '') + '" placeholder="예: SOP · ALTO · TEN · BASS"></div>' +
+        '<div class="edit-field"><label for="adm-f-pos">직책</label><input id="adm-f-pos" type="text" autocomplete="off" value="' + esc(f.pos || '') + '" placeholder="예: 대장 · 총무"></div>' +
+        '<div class="edit-field"><label for="adm-f-birth">생년월일</label><input id="adm-f-birth" type="text" autocomplete="off" value="' + esc(f.birth || '') + '" placeholder="예: 1990-01-01"></div>' +
+        '<div class="edit-field"><label for="adm-f-joined">입단일</label><input id="adm-f-joined" type="text" autocomplete="off" value="' + esc(f.joined || '') + '" placeholder="예: 2020-03-01"></div>' +
+        '<div class="edit-field"><label for="adm-f-phone">휴대폰</label><input id="adm-f-phone" type="tel" autocomplete="off" value="' + esc(f.phone || '') + '" placeholder="010-1234-5678"></div>' +
+        '<div class="edit-field"><label for="adm-f-home">자택전화</label><input id="adm-f-home" type="tel" autocomplete="off" value="' + esc(f.home || '') + '" placeholder="02-000-0000"></div>' +
+        '<div class="edit-field"><label for="adm-f-addr">주소</label><textarea id="adm-f-addr" rows="2" placeholder="서울 서초구 ...">' + esc(f.addr || '') + '</textarea></div>' +
+        '<div class="edit-field"><label for="adm-f-family">가족</label><textarea id="adm-f-family" rows="2" placeholder="예: 김영희(아내), 홍길동(아들)">' + esc(f.family || '') + '</textarea></div>' +
+        '<div class="edit-field"><label for="adm-f-email">이메일</label><input id="adm-f-email" type="email" autocomplete="off" value="' + esc(f.email || '') + '" placeholder="name@example.com"></div>' +
+        '<div class="edit-field"><label for="adm-f-status">상태</label><select id="adm-f-status" class="adm-select">' + statusOpts + '</select>' +
+          '<p class="edit-hint">제적·비활동으로 바꾸면 웹앱 목록에서 빠져요. (제적은 로그인도 막힘)</p></div>' +
+      '</div>' +
+      (adminState.error ? '<p class="edit-msg err" id="adm-form-msg" role="alert">' + esc(adminState.error) + '</p>' : '') +
+      '<div class="edit-actions">' +
+        '<button class="edit-save" type="button" id="adm-save"' + (adminState.saving ? ' disabled' : '') + '>' + (adminState.saving ? '저장 중…' : '저장') + '</button>' +
+        (editing ? '<button class="adm-danger" type="button" id="adm-delete"' + (adminState.saving ? ' disabled' : '') + '>완전 삭제</button>' : '') +
+      '</div>';
+    if (editing && adminState.confirmDelete) {
+      html += '<div class="adm-confirm" id="adm-confirm">' +
+        '<p>정말 <b>' + esc(f.origName || f.name || '') + '</b> 단원을 시트에서 완전히 삭제할까요?<br>이 행을 지우면 되돌릴 수 없어요.</p>' +
+        '<div class="adm-confirm-btns">' +
+          '<button class="adm-cancel" type="button" id="adm-del-cancel">취소</button>' +
+          '<button class="adm-del-yes" type="button" id="adm-del-yes">정말 삭제</button>' +
+        '</div></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  /* 찬양·공지 관리 목록 */
+  function filterAdminWorships() {
+    var q = String(adminState.q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
+    return adminState.worships.filter(function (w) {
+      if (!q) return true;
+      return [w.date, w.kind, w.title, w.notice, w.url, w.liveUrl].join(' ').toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function adminWorshipListHTML() {
+    var list = filterAdminWorships();
+    var html = '<p class="adm-count">' + (list.length ? ('총 ' + list.length + '건') : '') + '</p>';
+    if (!list.length) {
+      return html + '<div class="adm-empty">' + (adminState.worships.length ? '검색 결과가 없어요.' : '등록된 찬양이 없어요.') + '</div>';
+    }
+    html += '<div class="adm-list">';
+    list.forEach(function (w) {
+      var sub = [w.kind, (w.url ? '연습 링크' : ''), (w.liveUrl ? '실황 링크' : ''), w.notice].filter(Boolean).join(' · ');
+      html += '<button class="adm-item" type="button" data-adm-worship="' + w.rowIndex + '">' +
+        '<span class="adm-item-main">' +
+          '<span class="adm-item-nm">' + esc(w.title || '(곡명 없음)') + '</span>' +
+          '<span class="adm-item-sub">' + esc([w.date, sub].filter(Boolean).join(' · ') || '—') + '</span>' +
+        '</span>' +
+        '<span class="adm-item-no">' + esc(w.date ? w.date.slice(5) : '') + '</span>' +
+      '</button>';
+    });
+    html += '</div>';
+    return html;
+  }
+  function renderAdminWorships() {
+    return '<div class="adm-bar">' +
+        '<div class="adm-search"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>' +
+          '<input id="adm-q" type="search" placeholder="제목 · 날짜 · 공지 검색" value="' + esc(adminState.q) + '" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="찬양 검색"></div>' +
+        '<button class="adm-add" type="button" data-adm-add="worship"><svg class="ic" aria-hidden="true"><use href="#i-plus"/></svg>찬양 추가</button>' +
+      '</div>' +
+      (adminState.note ? '<p class="adm-note" id="adm-note" role="status">' + esc(adminState.note) + '</p>' : '') +
+      '<div id="adm-list">' + adminWorshipListHTML() + '</div>';
+  }
+  function renderAdminWorshipForm() {
+    var f = adminState.form || {};
+    var editing = f.rowIndex !== undefined && f.rowIndex !== null && f.rowIndex !== '';
+    var kind = f.kind || '주일오전';
+    var kinds = ['주일오전', '주일오후', '특별찬양'];
+    var kindOpts = kinds.map(function (x) {
+      return '<option value="' + x + '"' + (kind === x ? ' selected' : '') + '>' + x + '</option>';
+    }).join('');
+    if (kind && kinds.indexOf(kind) < 0) {
+      kindOpts = '<option value="' + esc(kind) + '" selected>' + esc(kind) + '</option>' + kindOpts;
+    }
+    var html = '<div class="adm-form-head">' +
+        '<button class="adm-back" type="button" data-adm-back="worships"><svg class="ic" aria-hidden="true"><use href="#i-back"/></svg>목록</button>' +
+        '<h3>' + (editing ? '찬양 수정' : '찬양 추가') + '</h3>' +
+        (editing ? '<span class="adm-item-no">' + f.rowIndex + '행</span>' : '') +
+      '</div>' +
+      '<div class="edit-card"><div class="edit-form">' +
+        '<div class="edit-field"><label for="adm-w-date">날짜 *</label><input id="adm-w-date" type="date" value="' + esc(f.date || '') + '"></div>' +
+        '<div class="edit-field"><label for="adm-w-kind">구분</label><select id="adm-w-kind" class="adm-select">' + kindOpts + '</select></div>' +
+        '<div class="edit-field"><label for="adm-w-url">연습 링크 (유튜브)</label><input id="adm-w-url" type="url" inputmode="url" autocomplete="off" value="' + esc(f.url || '') + '" placeholder="https://youtu.be/..."></div>' +
+        '<div class="edit-field"><label for="adm-w-title">곡명</label><input id="adm-w-title" type="text" autocomplete="off" value="' + esc(f.title || '') + '" placeholder="비우면 유튜브에서 자동으로 가져와요"><p class="edit-hint">비워 두고 유튜브 링크를 넣으면 저장할 때 곡명을 자동으로 가져와요.</p></div>' +
+        '<div class="edit-field"><label for="adm-w-live">실황 링크 (유튜브)</label><input id="adm-w-live" type="url" inputmode="url" autocomplete="off" value="' + esc(f.liveUrl || '') + '" placeholder="https://youtu.be/..."></div>' +
+        '<div class="edit-field"><label for="adm-w-notice">공지</label><textarea id="adm-w-notice" rows="3" placeholder="예: 수요예배 후 연습">' + esc(f.notice || '') + '</textarea></div>' +
+      '</div>' +
+      (adminState.error ? '<p class="edit-msg err" id="adm-form-msg" role="alert">' + esc(adminState.error) + '</p>' : '') +
+      '<div class="edit-actions">' +
+        '<button class="edit-save" type="button" id="adm-save"' + (adminState.saving ? ' disabled' : '') + '>' + (adminState.saving ? '저장 중…' : '저장') + '</button>' +
+        (editing ? '<button class="adm-danger" type="button" id="adm-delete"' + (adminState.saving ? ' disabled' : '') + '>삭제</button>' : '') +
+      '</div>';
+    if (editing && adminState.confirmDelete) {
+      html += '<div class="adm-confirm" id="adm-confirm">' +
+        '<p>정말 이 찬양(<b>' + esc(f.origTitle || f.title || f.date || '') + '</b>)을 시트에서 삭제할까요?<br>이 행을 지우면 되돌릴 수 없어요.</p>' +
+        '<div class="adm-confirm-btns">' +
+          '<button class="adm-cancel" type="button" id="adm-del-cancel">취소</button>' +
+          '<button class="adm-del-yes" type="button" id="adm-del-yes">정말 삭제</button>' +
+        '</div></div>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  /* 관리자 편집 상태・요청 */
+  function copyAdminMember(m) {
+    return { rowIndex: m.rowIndex, origName: m.name, no: m.no, group: m.group, name: m.name, duty: m.duty, part: m.part, pos: m.pos, birth: m.birth, joined: m.joined, phone: m.phone, home: m.home, addr: m.addr, family: m.family, email: m.email, photo: m.photo, status: adminStatusOf(m), updatedAt: m.updatedAt };
+  }
+  function copyAdminWorship(w) {
+    return { rowIndex: w.rowIndex, origTitle: w.title || '', origDate: w.date || '', date: w.date, kind: w.kind || '주일오전', title: w.title, url: w.url, liveUrl: w.liveUrl, notice: w.notice };
+  }
+  function collectAdminMemberForm(base) {
+    function v(id) { var n = document.getElementById(id); return n ? String(n.value || '').replace(/^\s+|\s+$/g, '') : ''; }
+    var out = base || {};
+    out.group = v('adm-f-group'); out.name = v('adm-f-name'); out.duty = v('adm-f-duty'); out.part = v('adm-f-part'); out.pos = v('adm-f-pos');
+    out.birth = v('adm-f-birth'); out.joined = v('adm-f-joined'); out.phone = v('adm-f-phone'); out.home = v('adm-f-home');
+    out.addr = v('adm-f-addr'); out.family = v('adm-f-family'); out.email = v('adm-f-email'); out.status = v('adm-f-status');
+    return out;
+  }
+  function collectAdminWorshipForm(base) {
+    function v(id) { var n = document.getElementById(id); return n ? String(n.value || '').replace(/^\s+|\s+$/g, '') : ''; }
+    var out = base || {};
+    out.date = v('adm-w-date'); out.kind = v('adm-w-kind'); out.url = v('adm-w-url'); out.title = v('adm-w-title'); out.liveUrl = v('adm-w-live'); out.notice = v('adm-w-notice');
+    return out;
+  }
+  function setAdminSaving(on) {
+    adminState.saving = !!on;
+    var b = document.getElementById('adm-save');
+    if (b) { b.disabled = !!on; b.textContent = on ? '저장 중…' : '저장'; }
+    var d = document.getElementById('adm-delete');
+    if (d) d.disabled = !!on;
+  }
+  function handleAdminPhoto(file) {
+    if (!file) return;
+    if (!/^image\//.test(String(file.type || ''))) {
+      adminState.error = '사진 파일만 고를 수 있어요.';
+      renderAdmin(true);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 480;
+          var w = img.naturalWidth || img.width || max;
+          var h = img.naturalHeight || img.height || max;
+          var scale = Math.min(1, max / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          adminState.photoData = cv.toDataURL('image/jpeg', 0.82);
+          adminState.error = '';
+          if (adminState.tab === 'members') adminState.form = collectAdminMemberForm(adminState.form);
+          renderAdmin(true);
+        } catch (e1) {
+          adminState.error = '사진을 처리하지 못했어요. 다른 사진을 골라 주세요.';
+          renderAdmin(true);
+        }
+      };
+      img.onerror = function () {
+        adminState.error = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.';
+        renderAdmin(true);
+      };
+      img.src = reader.result;
+    };
+    reader.onerror = function () {
+      adminState.error = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.';
+      renderAdmin(true);
+    };
+    reader.readAsDataURL(file);
+  }
+  function submitAdminSave() {
+    if (adminState.saving) return;
+    if (adminState.tab === 'members') saveAdminMemberForm();
+    else saveAdminWorshipForm();
+  }
+  function saveAdminMemberForm() {
+    var f = collectAdminMemberForm(adminState.form);
+    adminState.form = f;
+    if (!f.name) {
+      adminState.error = '이름을 입력해 주세요.';
+      renderAdmin(true);
+      return;
+    }
+    adminState.error = '';
+    setAdminSaving(true);
+    var payload = { action: 'adminSaveMember', token: getSavedToken(), adminPassword: adminState.password, rowIndex: f.rowIndex || null, member: f };
+    if (adminState.photoData) payload.photoDataUrl = adminState.photoData;
+    apiPost(payload, function (res) {
+      if (res && res.ok) {
+        adminState.saving = false;
+        adminState.members = res.members || adminState.members;
+        adminState.worships = res.worships || adminState.worships;
+        adminState.dirty = true;
+        adminState.mode = 'list';
+        adminState.form = null;
+        adminState.photoData = '';
+        adminState.error = '';
+        adminState.confirmDelete = false;
+        adminState.note = '저장했어요' + (res.photo ? ' (사진 포함)' : '');
+        renderAdmin();
+        return;
+      }
+      adminState.saving = false;
+      var err = (res && res.error) || { code: 'ERROR', detail: '저장하지 못했어요.' };
+      if (showAdminErrorAndMaybeExit(err)) return;
+      adminState.error = err.detail || '저장하지 못했어요.';
+      renderAdmin(true);
+    }, function () {
+      adminState.saving = false;
+      adminState.error = '서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      renderAdmin(true);
+    });
+  }
+  function saveAdminWorshipForm() {
+    var f = collectAdminWorshipForm(adminState.form);
+    adminState.form = f;
+    if (!f.date) {
+      adminState.error = '날짜를 입력해 주세요.';
+      renderAdmin(true);
+      return;
+    }
+    adminState.error = '';
+    setAdminSaving(true);
+    var payload = { action: 'adminSaveWorship', token: getSavedToken(), adminPassword: adminState.password, rowIndex: f.rowIndex || null, worship: f };
+    apiPost(payload, function (res) {
+      if (res && res.ok) {
+        adminState.saving = false;
+        adminState.members = res.members || adminState.members;
+        adminState.worships = res.worships || adminState.worships;
+        adminState.dirty = true;
+        adminState.mode = 'list';
+        adminState.form = null;
+        adminState.error = '';
+        adminState.confirmDelete = false;
+        adminState.note = res.titleFilled
+          ? ('저장했어요 · 유튜브에서 곡명을 자동으로 채웠어요: ' + ((res.worship && res.worship.title) || ''))
+          : '저장했어요';
+        renderAdmin();
+        return;
+      }
+      adminState.saving = false;
+      var err = (res && res.error) || { code: 'ERROR', detail: '저장하지 못했어요.' };
+      if (showAdminErrorAndMaybeExit(err)) return;
+      adminState.error = err.detail || '저장하지 못했어요.';
+      renderAdmin(true);
+    }, function () {
+      adminState.saving = false;
+      adminState.error = '서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      renderAdmin(true);
+    });
+  }
+  function submitAdminDelete() {
+    if (adminState.saving) return;
+    var f = adminState.form || {};
+    if (!f.rowIndex) return;
+    adminState.error = '';
+    setAdminSaving(true);
+    if (adminState.tab === 'members') {
+      var delPayload = { action: 'adminDeleteMember', token: getSavedToken(), adminPassword: adminState.password, rowIndex: f.rowIndex, name: (f.origName !== undefined ? f.origName : f.name) };
+      apiPost(delPayload, function (res) {
+        if (res && res.ok) {
+          adminState.saving = false;
+          adminState.members = res.members || adminState.members;
+          adminState.worships = res.worships || adminState.worships;
+          adminState.dirty = true;
+          adminState.mode = 'list';
+          adminState.form = null;
+          adminState.photoData = '';
+          adminState.confirmDelete = false;
+          adminState.error = '';
+          adminState.note = '완전히 삭제했어요';
+          renderAdmin();
+          return;
+        }
+        adminState.saving = false;
+        adminState.confirmDelete = false;
+        var err = (res && res.error) || { code: 'ERROR', detail: '삭제하지 못했어요.' };
+        if (showAdminErrorAndMaybeExit(err)) return;
+        adminState.error = err.detail || '삭제하지 못했어요.';
+        renderAdmin(true);
+      }, function () {
+        adminState.saving = false;
+        adminState.confirmDelete = false;
+        adminState.error = '서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+        renderAdmin(true);
+      });
+      return;
+    }
+    var delWorship = { action: 'adminDeleteWorship', token: getSavedToken(), adminPassword: adminState.password, rowIndex: f.rowIndex, date: (f.origDate !== undefined ? f.origDate : (f.date || '')), title: (f.origTitle !== undefined ? f.origTitle : (f.title || '')) };
+    apiPost(delWorship, function (res) {
+      if (res && res.ok) {
+        adminState.saving = false;
+        adminState.members = res.members || adminState.members;
+        adminState.worships = res.worships || adminState.worships;
+        adminState.dirty = true;
+        adminState.mode = 'list';
+        adminState.form = null;
+        adminState.confirmDelete = false;
+        adminState.error = '';
+        adminState.note = '삭제했어요';
+        renderAdmin();
+        return;
+      }
+      adminState.saving = false;
+      adminState.confirmDelete = false;
+      var err = (res && res.error) || { code: 'ERROR', detail: '삭제하지 못했어요.' };
+      if (showAdminErrorAndMaybeExit(err)) return;
+      adminState.error = err.detail || '삭제하지 못했어요.';
+      renderAdmin(true);
+    }, function () {
+      adminState.saving = false;
+      adminState.confirmDelete = false;
+      adminState.error = '서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      renderAdmin(true);
+    });
+  }
+  function onAdminClick(e) {
+    var t = e.target;
+    if (!t || !t.closest) return;
+    if (t.closest('#adm-close')) { hideAdminModal(true); return; }
+    var tab = t.closest('[data-adm-tab]');
+    if (tab) {
+      var key = tab.getAttribute('data-adm-tab');
+      if (adminState.tab !== key) {
+        adminState.tab = key;
+        adminState.mode = 'list';
+        adminState.form = null;
+        adminState.q = '';
+        adminState.error = '';
+        adminState.note = '';
+        adminState.confirmDelete = false;
+        adminState.photoData = '';
+        renderAdmin();
+      }
+      return;
+    }
+    var st = t.closest('[data-adm-status]');
+    if (st) {
+      adminState.status = st.getAttribute('data-adm-status') || 'all';
+      adminState.note = '';
+      renderAdmin(true);
+      return;
+    }
+    var add = t.closest('[data-adm-add]');
+    if (add) {
+      adminState.error = '';
+      adminState.note = '';
+      adminState.photoData = '';
+      adminState.confirmDelete = false;
+      adminState.saving = false;
+      adminState.tab = add.getAttribute('data-adm-add') === 'worship' ? 'worships' : 'members';
+      adminState.mode = 'form';
+      adminState.form = adminState.tab === 'worships'
+        ? { date: adminTodayStr(), kind: '주일오전', title: '', url: '', liveUrl: '', notice: '' }
+        : { no: '', group: '', name: '', duty: '', part: '', pos: '', birth: '', joined: '', phone: '', home: '', addr: '', family: '', email: '', photo: '', status: '활동' };
+      renderAdmin();
+      try {
+        var first = document.getElementById(adminState.tab === 'worships' ? 'adm-w-date' : 'adm-f-name');
+        if (first) first.focus();
+      } catch (e1) { /* 무시 */ }
+      return;
+    }
+    var mem = t.closest('[data-adm-member]');
+    if (mem) {
+      var ri = Number(mem.getAttribute('data-adm-member'));
+      var found = null;
+      adminState.members.forEach(function (m) { if (m.rowIndex === ri) found = m; });
+      if (!found) { toast('단원 정보를 찾지 못했어요'); return; }
+      adminState.error = ''; adminState.note = ''; adminState.photoData = ''; adminState.confirmDelete = false; adminState.saving = false;
+      adminState.tab = 'members'; adminState.mode = 'form';
+      adminState.form = copyAdminMember(found);
+      renderAdmin();
+      return;
+    }
+    var wor = t.closest('[data-adm-worship]');
+    if (wor) {
+      var wi = Number(wor.getAttribute('data-adm-worship'));
+      var wf = null;
+      adminState.worships.forEach(function (w) { if (w.rowIndex === wi) wf = w; });
+      if (!wf) { toast('찬양 정보를 찾지 못했어요'); return; }
+      adminState.error = ''; adminState.note = ''; adminState.saving = false; adminState.confirmDelete = false;
+      adminState.tab = 'worships'; adminState.mode = 'form';
+      adminState.form = copyAdminWorship(wf);
+      renderAdmin();
+      return;
+    }
+    var back = t.closest('[data-adm-back]');
+    if (back) {
+      adminState.mode = 'list'; adminState.form = null; adminState.photoData = ''; adminState.error = ''; adminState.confirmDelete = false;
+      renderAdmin();
+      return;
+    }
+    if (t.closest('#adm-save')) { submitAdminSave(); return; }
+    if (t.closest('#adm-delete')) {
+      if (adminState.tab === 'members') adminState.form = collectAdminMemberForm(adminState.form);
+      else adminState.form = collectAdminWorshipForm(adminState.form);
+      adminState.confirmDelete = true;
+      renderAdmin(true);
+      return;
+    }
+    if (t.closest('#adm-del-cancel')) { adminState.confirmDelete = false; renderAdmin(true); return; }
+    if (t.closest('#adm-del-yes')) { submitAdminDelete(); return; }
+  }
+  function onAdminInput(e) {
+    var t = e.target;
+    if (!t || t.id !== 'adm-q') return;
+    adminState.q = String(t.value || '');
+    var list = document.getElementById('adm-list');
+    if (list) list.innerHTML = adminState.tab === 'members' ? adminMemberListHTML() : adminWorshipListHTML();
+  }
+  function onAdminChange(e) {
+    if (e.target && e.target.id === 'adm-photo-input') {
+      var file = e.target.files && e.target.files[0];
+      if (file) handleAdminPhoto(file);
+      try { e.target.value = ''; } catch (e1) { /* 무시 */ }
+    }
+  }
+
+  /* ── 햄버거 메뉴・관리자 이벤트 연결 ─────────── */
+  function bindAdminEvents() {
+    if (elHMenuBtn) elHMenuBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      toggleHMenu();
+    });
+    if (elHMenu) elHMenu.addEventListener('click', function (e) {
+      var it = e.target.closest ? e.target.closest('.hmenu-item') : null;
+      if (!it) return;
+      if (it.id === 'hmenu-refresh') { closeHMenu(); refresh(); return; }
+      if (it.id === 'hmenu-admin') { closeHMenu(); openAdminPassModal(); return; }
+    });
+    document.addEventListener('click', function (e) {
+      if (!elHMenu || elHMenu.hidden) return;
+      if (elHMenuBtn && elHMenuBtn.contains(e.target)) return;
+      if (elHMenu.contains(e.target)) return;
+      closeHMenu();
+    });
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'Escape') return;
+      if (elHMenu && !elHMenu.hidden) { closeHMenu(); return; }
+      if (elAdmPass && !elAdmPass.hidden) { closeAdminPassModal(); return; }
+      if (adminState.open) adminEscape();
+    });
+    if (elAdmPassForm) elAdmPassForm.addEventListener('submit', submitAdminPass);
+    if (elAdmPass) elAdmPass.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-adm-pass-close]')) closeAdminPassModal();
+    });
+    if (elAdm) {
+      elAdm.addEventListener('click', onAdminClick);
+      elAdm.addEventListener('input', onAdminInput);
+      elAdm.addEventListener('change', onAdminChange);
+      elAdm.addEventListener('submit', function (e) { if (e.preventDefault) e.preventDefault(); });
+    }
+  }
+  bindAdminEvents();
 
   load();
 })();
