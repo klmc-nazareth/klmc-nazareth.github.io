@@ -441,11 +441,18 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
     warnings.push('단원 통계를 계산하지 못했습니다 (' + errText_(e) + ')');
   }
 
+  // 상단 '총 N명' 은 명부 행 수(members.length)가 아니라 고유 인원 기준으로 보여 줍니다.
+  // (임원·파트·운영위원 등 여러 행에 이름이 올라간 같은 사람은 한 명으로 셉니다.)
+  // 통계 계산이 실패하면 예전처럼 행 수로 폴백합니다.
+  const uniqueTotal = (stats && stats.members && typeof stats.members.total === 'number')
+    ? stats.members.total
+    : members.length;
+
   return {
     ok: true,
     token: token,
     viewer: memberName,
-    total: members.length,
+    total: uniqueTotal,
     tabs: buildTabs_(members),
     addressMode: ADDRESS_MODE,
     history: history,
