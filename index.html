@@ -4145,11 +4145,15 @@
     var editing = f.rowIndex !== undefined && f.rowIndex !== null && f.rowIndex !== '';
     var title = editing ? '단원 수정' : '단원 추가';
     var st = f.status || '활동';
-    var statusOpts = ['활동', '비활동', '제적'].map(function (s) {
+    var stList = ['활동', '비활동', '제적'];
+    if (st && stList.indexOf(st) < 0) stList.push(st);
+    var statusOpts = stList.map(function (s) {
       return '<option value="' + s + '"' + (st === s ? ' selected' : '') + '>' + s + '</option>';
     }).join('');
-    var groupList = '';
-    ADMIN_GROUPS.forEach(function (g) { groupList += '<option value="' + esc(g) + '"></option>'; });
+    var groupOpts = '<option value="">그룹 선택</option>' + ADMIN_GROUPS.map(function (g) {
+      return '<option value="' + esc(g) + '"' + (f.group === g ? ' selected' : '') + '>' + esc(g) + '</option>';
+    }).join('');
+    if (f.group && ADMIN_GROUPS.indexOf(f.group) < 0) groupOpts += '<option value="' + esc(f.group) + '" selected>' + esc(f.group) + '</option>';
     var photoSrc = adminState.photoData || (f.photo ? thumbUrl(f.photo) : '');
     var photoHtml = '<div class="adm-photo-row">' +
         '<div class="adm-photo" id="adm-photo-box">' +
@@ -4171,7 +4175,7 @@
       '</div>' +
       '<div class="edit-card"><div class="edit-form">' +
         '<div class="edit-field"><label for="adm-f-name">이름 *</label><input id="adm-f-name" type="text" autocomplete="off" value="' + esc(f.name || '') + '" placeholder="예: 홍길동"></div>' +
-        '<div class="edit-field"><label for="adm-f-group">그룹</label><input id="adm-f-group" type="text" autocomplete="off" list="adm-group-list" value="' + esc(f.group || '') + '" placeholder="예: 소프라노1"><datalist id="adm-group-list">' + groupList + '</datalist></div>' +
+        '<div class="edit-field"><label for="adm-f-group">그룹</label><select id="adm-f-group" class="adm-select">' + groupOpts + '</select></div>' +
         '<div class="edit-field"><label for="adm-f-duty">직분</label><input id="adm-f-duty" type="text" autocomplete="off" value="' + esc(f.duty || '') + '" placeholder="예: 장로 · 권사 · 집사 · 성도"></div>' +
         '<div class="edit-field"><label for="adm-f-part">파트</label><input id="adm-f-part" type="text" autocomplete="off" value="' + esc(f.part || '') + '" placeholder="예: SOP · ALTO · TEN · BASS"></div>' +
         '<div class="edit-field"><label for="adm-f-pos">직책</label><input id="adm-f-pos" type="text" autocomplete="off" value="' + esc(f.pos || '') + '" placeholder="예: 대장 · 총무"></div>' +

@@ -70,7 +70,7 @@ const ADMIN_SHEET = '관리자';                  // 관리자 (A이름 B휴대�
 const ADMIN_COLUMNS = 4;                       // 관리자 A~D
 const ADMIN_HEADER = ['이름', '휴대폰(선택)', '비밀번호', '비고'];
 const ADMIN_LOCK_MS = 5000;                    // 관리자 쓰기 잠금 대기(ms)
-const ADMIN_STATUSES = ['활동', '비활동', '제적'];
+const ADMIN_STATUSES = ['활동', '비활동', '제적', '휴직'];   // 전체_주소록 O열 드롭다운(활동·비활동·제적·휴직)
 const ADMIN_MEMBER_LIMITS = {
   group:  { max: 40,  label: '그룹' },
   name:   { max: 40,  label: '이름' },
@@ -1656,6 +1656,9 @@ function cleanAdminMember_(member) {
     out[k] = s;
   }
   if (!out.name) return invalidInput_('이름을 입력해 주세요.');
+  if (out.group && GROUPS.indexOf(out.group) < 0) {
+    return invalidInput_('그룹은 목록에 있는 값 중에서 골라 주세요.');
+  }
   if (!out.status) out.status = '활동';
   if (ADMIN_STATUSES.indexOf(out.status) < 0) {
     return invalidInput_('상태는 활동·비활동·제적 중 하나여야 해요.');
