@@ -9,6 +9,8 @@
  *   · 찬양_공지    : 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
  *                   C(찬양제목)를 비워 두고 D(연습) 또는 F(실황)에 유튜브 링크만 넣어도
  *                   서버가 YouTube oEmbed로 제목을 가져와 채워 줍니다.
+ *   · 찬양_반응    : 찬양 좋아요·댓글 (A키 B종류 C이름 D내용 E시각 FID)
+ *                   탭이 없으면 첫 쓰기 때 자동으로 만들고, 읽을 때 없으면 빈 반응으로 처리합니다.
  * 시트 값을 고치면 웹앱을 새로고침했을 때 바로 반영됩니다.
  *
  * [인증 방식]
@@ -22,6 +24,9 @@
  *  · 데이터(API)  : 이 Apps Script 웹앱의 doPost(e) JSON API
  *      - action:'login' → loginChoir(name, last4)
  *      - action:'data'  → getChoirData(token)
+ *      - action:'toggleWorshipLike'    → 찬양 좋아요 토글
+ *      - action:'addWorshipComment'    → 찬양 댓글 등록
+ *      - action:'deleteWorshipComment' → 본인 찬양 댓글 삭제
  *      - doGet ?action=ping → { ok:true }
  *    구글 회색 경고 배너 없이 고정 도메인에서 열리고, localStorage 토큰이 유지됩니다.
  *
@@ -55,6 +60,15 @@ const WORSHIP_COLUMNS = 6;            // 찬양_공지 A~F
 const WORSHIP_TITLE_FALLBACK = '찬양 영상';   // 제목을 가져오지 못했을 때 표시
 const YT_TITLE_CACHE_PREFIX = 'choir_yt_title_';
 const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
+
+const WORSHIP_REACTION_SHEET = '찬양_반응';   // 찬양 좋아요·댓글 (A키 B종류 C이름 D내용 E시각 FID)
+const WORSHIP_REACTION_COLUMNS = 6;            // 찬양_반응 A~F
+const WORSHIP_REACTION_HEADER = ['키', '종류', '이름', '내용', '시각', 'ID'];
+const REACTION_KIND_LIKE = '좋아요';
+const REACTION_KIND_COMMENT = '댓글';
+const REACTION_KEY_MAX = 400;                  // 찬양 키 길이 상한
+const REACTION_TEXT_MAX = 500;                 // 댓글 본문 길이 상한
+const REACTION_LOCK_MS = 5000;                 // 쓰기 잠금 대기(ms)
 
 const WEBAPP_TITLE = '광림교회 나사렛성가대 수첩';
 const TIMEZONE = 'Asia/Seoul';
@@ -162,6 +176,12 @@ function doPost(e) {
       res = loginChoir(body.name, body.last4);
     } else if (action === 'data') {
       res = getChoirData(body.token);
+    } else if (action === 'toggleWorshipLike') {
+      res = toggleWorshipLike(body.token, body.key);
+    } else if (action === 'addWorshipComment') {
+      res = addWorshipComment(body.token, body.key, body.text);
+    } else if (action === 'deleteWorshipComment') {
+      res = deleteWorshipComment(body.token, body.id);
     } else {
       res = { ok: false, error: { code: 'ERROR', detail: '요청을 처리할 수 없습니다.' } };
     }
@@ -294,6 +314,7 @@ function buildChoirPayload_(ss, memberName, token) {
   let history = { intro: '', items: [] };
   let rules = { meta: '', blocks: [] };
   let worships = [];
+  let worshipReactions = {};
   try {
     history = readHistory_(ss);
   } catch (e) {
@@ -309,6 +330,11 @@ function buildChoirPayload_(ss, memberName, token) {
   } catch (e) {
     warnings.push('찬양_공지 시트를 읽지 못했습니다 (' + errText_(e) + ')');
   }
+  try {
+    worshipReactions = readWorshipReactions_(ss, memberName);
+  } catch (e) {
+    warnings.push('찬양_반응 시트를 읽지 못했습니다 (' + errText_(e) + ')');
+  }
 
   return {
     ok: true,
@@ -320,6 +346,7 @@ function buildChoirPayload_(ss, memberName, token) {
     history: history,
     rules: rules,
     worships: worships,
+    worshipReactions: worshipReactions,
     warnings: warnings,
     generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
   };
@@ -778,6 +805,267 @@ function writeWorshipTitle_(sh, row, title) {
   try {
     sh.getRange(row, 3).setValue(title);
   } catch (e) { /* 무시 */ }
+}
+
+/* ==================================================================
+ *  찬양 좋아요·댓글 (찬양_반응 시트)
+ *  A: 키 | B: 종류(좋아요|댓글) | C: 이름 | D: 내용(댓글 본문) | E: 시각 | F: ID(댓글만 c_…)
+ *  · 키는 프론트의 worshipKey(w) 를 그대로 씁니다. (v:영상ID 또는 t:날짜|제목)
+ *  · 탭이 없으면 첫 쓰기 때 헤더와 함께 자동으로 만들고, 읽을 때 없으면 빈 반응으로 처리합니다.
+ * ================================================================== */
+
+/** 시각 표시용 문자열 (예: 2026-12-19 13:45) */
+function reactionNow_() {
+  return Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd HH:mm');
+}
+
+/** 시각 칸 값 → 표시용 문자열 (시트가 Date 로 바꿔 둔 경우도 시간까지 살립니다) */
+function reactionAtText_(v) {
+  if (v instanceof Date && !isNaN(v.getTime())) {
+    return Utilities.formatDate(v, TIMEZONE, 'yyyy-MM-dd HH:mm');
+  }
+  return text_(v);
+}
+
+function invalidInput_(detail) {
+  return { ok: false, error: { code: 'INVALID_INPUT', detail: detail } };
+}
+
+function authRequired_() {
+  return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '로그인이 필요합니다.' } };
+}
+
+/** 찬양_반응 탭을 가져옵니다. create=true 면 없을 때 헤더까지 넣어 새로 만듭니다. */
+function getReactionSheet_(ss, create) {
+  let sh = ss.getSheetByName(WORSHIP_REACTION_SHEET);
+  if (sh) {
+    if (create && sh.getLastRow() < 1) writeReactionHeader_(sh);
+    return sh;
+  }
+  if (!create) return null;
+  sh = ss.insertSheet(WORSHIP_REACTION_SHEET);
+  writeReactionHeader_(sh);
+  return sh;
+}
+
+/** 새 탭의 1행 헤더와 간단한 서식(굵게·배경·틀 고정·텍스트 서식)을 넣습니다. */
+function writeReactionHeader_(sh) {
+  try {
+    sh.getRange(1, 1, 1, WORSHIP_REACTION_COLUMNS).setValues([WORSHIP_REACTION_HEADER]);
+    sh.getRange(1, 1, 1, WORSHIP_REACTION_COLUMNS).setFontWeight('bold');
+    sh.getRange(1, 1, 1, WORSHIP_REACTION_COLUMNS).setBackground('#EEF3FA');
+    sh.setFrozenRows(1);
+    // 키·시각·ID 가 날짜 등으로 자동 변환되지 않도록 텍스트 서식으로 둡니다.
+    const maxRows = sh.getMaxRows ? sh.getMaxRows() : 1000;
+    if (maxRows > 0) sh.getRange(1, 1, maxRows, WORSHIP_REACTION_COLUMNS).setNumberFormat('@');
+  } catch (e) { /* 서식을 못 넣어도 동작에는 지장 없음 */ }
+}
+
+/** 다음 빈 줄에 반응 한 줄을 적습니다. */
+function appendReactionRow_(sh, values) {
+  const row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, WORSHIP_REACTION_COLUMNS).setNumberFormat('@').setValues([values]);
+  return row;
+}
+
+/**
+ * 찬양_반응 탭의 2행부터 읽어 [{row, key, kind, name, text, at, id}] 로 돌려줍니다.
+ * row 는 시트의 실제 행 번호(삭제할 때 사용)입니다.
+ */
+function readReactionRows_(sh) {
+  const out = [];
+  if (!sh) return out;
+  const lastRow = sh.getLastRow();
+  if (lastRow < 2) return out;
+  const values = sh.getRange(2, 1, lastRow - 1, WORSHIP_REACTION_COLUMNS).getValues();
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const key = text_(row[0]);
+    const kind = text_(row[1]);
+    if (!key || !kind) continue;
+    out.push({
+      row: i + 2,
+      key: key,
+      kind: kind,
+      name: text_(row[2]),
+      text: text_(row[3]),
+      at: reactionAtText_(row[4]),
+      id: text_(row[5])
+    });
+  }
+  return out;
+}
+
+/**
+ * 화면에 내려줄 반응 모음: { [key]: { likeCount, likedByMe, comments:[{id,name,text,at}] } }
+ *  · 댓글은 시트 순(오래된 순) 그대로입니다.
+ *  · 좋아요는 (키 + 이름) 중복을 세지 않습니다.
+ */
+function readWorshipReactions_(ss, viewerName) {
+  const out = {};
+  const sh = getReactionSheet_(ss, false);
+  if (!sh) return out;
+  const rows = readReactionRows_(sh);
+  const likers = {};
+  rows.forEach(function (r) {
+    let rec = out[r.key];
+    if (!rec) rec = out[r.key] = { likeCount: 0, likedByMe: false, comments: [] };
+    if (r.kind === REACTION_KIND_LIKE) {
+      if (!likers[r.key]) likers[r.key] = {};
+      if (r.name && !likers[r.key][r.name]) {
+        likers[r.key][r.name] = true;
+        rec.likeCount++;
+      }
+      if (viewerName && r.name === viewerName) rec.likedByMe = true;
+    } else if (r.kind === REACTION_KIND_COMMENT) {
+      rec.comments.push({ id: r.id, name: r.name, text: r.text, at: r.at });
+    }
+  });
+  return out;
+}
+
+/** 쓰기 잠금을 잡고 fn 을 실행합니다. (대기 REACTION_LOCK_MS) */
+function withReactionLock_(fn) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(REACTION_LOCK_MS);
+  try {
+    return fn();
+  } finally {
+    try { lock.releaseLock(); } catch (e) { /* 무시 */ }
+  }
+}
+
+/** 쓰기 요청 공통 확인: 토큰·활동 단원. 통과하면 이름, 아니면 null */
+function reactionMember_(ss, token) {
+  const memberName = verifyToken_(token);
+  if (!memberName) return null;
+  if (!hasActiveMember_(ss, memberName)) return null;
+  return memberName;
+}
+
+/** 찬양 키 정리·검증. 문제가 있으면 오류 객체, 괜찮으면 문자열을 돌려줍니다. */
+function cleanReactionKey_(key) {
+  const cleanKey = String(key === null || key === undefined ? '' : key).trim();
+  if (!cleanKey) return invalidInput_('찬양 정보를 찾을 수 없습니다.');
+  if (cleanKey.length > REACTION_KEY_MAX) return invalidInput_('찬양 정보가 너무 깁니다.');
+  return cleanKey;
+}
+
+/**
+ * 좋아요 토글: 같은 (키, 이름) 좋아요 행이 있으면 지우고, 없으면 추가합니다.
+ * @return {Object} { ok:true, key, liked, likeCount } 또는 오류
+ */
+function toggleWorshipLike(token, key) {
+  try {
+    const ss = getSpreadsheet_();
+    const memberName = reactionMember_(ss, token);
+    if (!memberName) return authRequired_();
+
+    const cleanKey = cleanReactionKey_(key);
+    if (typeof cleanKey !== 'string') return cleanKey;
+
+    return withReactionLock_(function () {
+      const sh = getReactionSheet_(ss, true);
+      const rows = readReactionRows_(sh);
+      const mine = [];
+      const names = {};
+      rows.forEach(function (r) {
+        if (r.key === cleanKey && r.kind === REACTION_KIND_LIKE) {
+          names[r.name] = true;
+          if (r.name === memberName) mine.push(r.row);
+        }
+      });
+
+      let liked;
+      if (mine.length) {
+        // 같은 (키, 이름) 좋아요가 여러 줄 있으면 모두 지웁니다.
+        mine.sort(function (a, b) { return b - a; });
+        mine.forEach(function (rowNo) { sh.deleteRow(rowNo); });
+        liked = false;
+        delete names[memberName];
+      } else {
+        appendReactionRow_(sh, [cleanKey, REACTION_KIND_LIKE, memberName, '', reactionNow_(), '']);
+        liked = true;
+        names[memberName] = true;
+      }
+      return { ok: true, key: cleanKey, liked: liked, likeCount: Object.keys(names).length };
+    });
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
+}
+
+/**
+ * 댓글 등록: 본문은 trim 후 1~500자.
+ * @return {Object} { ok:true, key, comment:{id,name,text,at}, commentCount } 또는 오류
+ */
+function addWorshipComment(token, key, textArg) {
+  try {
+    const ss = getSpreadsheet_();
+    const memberName = reactionMember_(ss, token);
+    if (!memberName) return authRequired_();
+
+    const cleanKey = cleanReactionKey_(key);
+    if (typeof cleanKey !== 'string') return cleanKey;
+
+    const body = String(textArg === null || textArg === undefined ? '' : textArg)
+      .replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+    if (!body) return invalidInput_('댓글 내용을 입력해 주세요.');
+    if (body.length > REACTION_TEXT_MAX) {
+      return invalidInput_('댓글은 ' + REACTION_TEXT_MAX + '자까지 입력할 수 있습니다.');
+    }
+
+    return withReactionLock_(function () {
+      const sh = getReactionSheet_(ss, true);
+      const id = 'c_' + Utilities.getUuid();
+      const at = reactionNow_();
+      appendReactionRow_(sh, [cleanKey, REACTION_KIND_COMMENT, memberName, body, at, id]);
+      const rows = readReactionRows_(sh);
+      let count = 0;
+      rows.forEach(function (r) {
+        if (r.key === cleanKey && r.kind === REACTION_KIND_COMMENT) count++;
+      });
+      return { ok: true, key: cleanKey, comment: { id: id, name: memberName, text: body, at: at }, commentCount: count };
+    });
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
+}
+
+/**
+ * 댓글 삭제: 본인 댓글만 지울 수 있습니다.
+ * @return {Object} { ok:true, id, commentCount } 또는 오류
+ */
+function deleteWorshipComment(token, id) {
+  try {
+    const ss = getSpreadsheet_();
+    const memberName = reactionMember_(ss, token);
+    if (!memberName) return authRequired_();
+
+    const cleanId = String(id === null || id === undefined ? '' : id).trim();
+    if (!cleanId) return invalidInput_('삭제할 댓글을 찾을 수 없습니다.');
+
+    return withReactionLock_(function () {
+      const sh = ss.getSheetByName(WORSHIP_REACTION_SHEET);
+      const rows = readReactionRows_(sh);
+      let target = null;
+      rows.forEach(function (r) {
+        if (!target && r.kind === REACTION_KIND_COMMENT && r.id === cleanId) target = r;
+      });
+      if (!target) return { ok: false, error: { code: 'NOT_FOUND', detail: '댓글을 찾을 수 없습니다.' } };
+      if (target.name !== memberName) {
+        return { ok: false, error: { code: 'FORBIDDEN', detail: '본인이 작성한 댓글만 삭제할 수 있습니다.' } };
+      }
+      sh.deleteRow(target.row);
+      let count = 0;
+      rows.forEach(function (r) {
+        if (r.key === target.key && r.kind === REACTION_KIND_COMMENT && r.id !== cleanId) count++;
+      });
+      return { ok: true, id: cleanId, commentCount: count };
+    });
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
 }
 
 /* ==================================================================

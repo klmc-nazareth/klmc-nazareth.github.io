@@ -467,6 +467,72 @@
     .mm-name{font-size:19px;}
     .mm-q{font-size:11.5px;}
   }
+  .whint{margin:-6px 2px 12px;font-size:11.5px;color:#7B8AA0;line-height:1.5;word-break:keep-all;}
+  .wreact{margin-top:6px;font-size:11.5px;font-weight:800;color:#B24A5C;letter-spacing:-.05px;}
+
+  /* ── 찬양 상세 모달 (바텀시트) ──────────────────── */
+  html.wm-lock,body.wm-lock{overflow:hidden;}
+  .wm{position:fixed;inset:0;z-index:72;display:flex;align-items:flex-end;justify-content:center;}
+  .wm-back{position:absolute;inset:0;background:rgba(12,23,42,.48);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .2s ease;}
+  .wm-sheet{position:relative;width:100%;max-width:520px;max-height:90vh;max-height:90dvh;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 50px -20px rgba(10,25,50,.55);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s cubic-bezier(.22,1,.36,1);padding-bottom:env(safe-area-inset-bottom);}
+  .wm.open .wm-back{opacity:1;}
+  .wm.open .wm-sheet{transform:translateY(0);}
+  .wm-grab{width:38px;height:4px;border-radius:4px;background:#DCE4EF;margin:8px auto 0;flex:0 0 auto;}
+  .wm-x{position:absolute;right:12px;top:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #E2E8F1;background:rgba(255,255,255,.92);color:#4B607D;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(20,45,80,.1);cursor:pointer;}
+  .wm-x:active{background:#EEF2F8;}
+  .wm-x .ic{width:15px;height:15px;}
+  .wm-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px 18px;overscroll-behavior:contain;}
+  .wm-badges{display:flex;align-items:center;flex-wrap:wrap;gap:5px;padding-right:40px;}
+  .wm-date{margin-top:8px;font-size:12.5px;font-weight:800;color:#5B6C84;letter-spacing:-.05em;}
+  .wm-title{margin:4px 0 0;font-size:19px;font-weight:800;color:#12233C;letter-spacing:-.4px;line-height:1.35;word-break:keep-all;overflow-wrap:anywhere;}
+  .wm-srcbar{margin-top:12px;}
+  .wm-video{position:relative;aspect-ratio:16/9;margin-top:10px;border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#DCE7F4,#C7D7EC);}
+  .wm-novid{margin-top:10px;}
+  .wm-thumb{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;padding:0;background:transparent;cursor:pointer;}
+  .wm-thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
+  .wm-play{position:absolute;left:50%;top:50%;width:60px;height:60px;transform:translate(-50%,-50%);border-radius:50%;background:rgba(15,30,55,.74);display:grid;place-items:center;box-shadow:0 6px 18px -4px rgba(10,25,50,.5);transition:transform .12s ease,background .15s ease;pointer-events:none;}
+  .wm-play .ic{width:25px;height:25px;color:#fff;margin-left:2px;}
+  .wm-thumb:active .wm-play{transform:translate(-50%,-50%) scale(.92);background:rgba(15,118,110,.9);}
+  .wm-thumb:focus-visible{outline:2px solid rgba(31,58,95,.4);outline-offset:-2px;}
+  .wm-frame{position:absolute;inset:0;background:#0F172A;}
+  .wm-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;}
+  .wm-acts{margin-top:10px;}
+  .wm-reaction{margin-top:12px;display:flex;}
+  .wm-like{flex:1 1 auto;display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:46px;border-radius:13px;border:1px solid #F0CDD4;background:#FFF5F6;color:#B23A50;font-family:inherit;font-size:14px;font-weight:800;letter-spacing:-.15px;cursor:pointer;padding:8px 12px;transition:background .15s,border-color .15s,color .15s,transform .1s,box-shadow .15s;}
+  .wm-like .wm-heart{font-size:16px;line-height:1;color:#E0607A;}
+  .wm-like b{font-weight:800;font-variant-numeric:tabular-nums;}
+  .wm-like:active{transform:scale(.99);background:#FFE9EC;}
+  .wm-like.on{background:linear-gradient(145deg,#D24B66,#E2637C);border-color:#D24B66;color:#fff;box-shadow:0 8px 16px -10px rgba(190,60,85,.6);}
+  .wm-like.on .wm-heart{color:#fff;}
+  .wm-like:disabled{opacity:.6;cursor:default;}
+  .wm-like:focus-visible{outline:2px solid rgba(190,60,85,.35);outline-offset:2px;}
+  .wm-sec{margin-top:18px;}
+  .wm-sec-h{display:flex;align-items:center;gap:5px;margin:0 2px 8px;font-size:12.5px;font-weight:800;letter-spacing:.01em;color:#3A4C66;}
+  .wm-sec-h .ic{width:14px;height:14px;color:#4A6B96;}
+  .wm-sec-h b{font-weight:800;color:#2B4C78;}
+  .wm-clist{display:grid;gap:7px;}
+  .wm-c{border:1px solid #E4EBF4;border-radius:13px;background:#FAFCFE;padding:9px 12px 10px;}
+  .wm-c-head{display:flex;align-items:center;gap:6px;min-width:0;}
+  .wm-c-name{font-size:12.5px;font-weight:800;color:#12233C;letter-spacing:-.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .wm-c-at{font-size:11px;font-weight:600;color:#8A97A8;white-space:nowrap;}
+  .wm-cdel{margin-left:auto;flex:0 0 auto;border:1px solid #E6D3D8;background:#FFF6F7;color:#B24A5C;font-family:inherit;font-size:11px;font-weight:800;border-radius:999px;padding:3px 8px;line-height:1.2;cursor:pointer;}
+  .wm-cdel:active{background:#FFE9EC;}
+  .wm-c-text{margin:4px 0 0;font-size:13.5px;line-height:1.55;color:#243449;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;}
+  .wm-cnone{margin:0;padding:14px 12px;border:1px dashed #CBD8E8;border-radius:13px;background:#F7FAFD;text-align:center;font-size:12.5px;color:#7B8AA0;line-height:1.5;word-break:keep-all;}
+  .wm-form{margin-top:10px;}
+  .wm-input{display:block;width:100%;min-height:64px;border:1px solid #DCE4EF;border-radius:13px;background:#F5F8FC;padding:10px 12px;font-family:inherit;font-size:15px;line-height:1.5;color:var(--ink);resize:vertical;outline:none;transition:background .16s,border-color .16s,box-shadow .16s;}
+  .wm-input::placeholder{color:#A2AEC0;font-size:13.5px;}
+  .wm-input:focus{background:#fff;border-color:#9FB6D2;box-shadow:0 0 0 3px rgba(31,58,95,.08);}
+  .wm-form-foot{display:flex;align-items:center;gap:8px;margin-top:6px;}
+  .wm-count{margin-right:auto;font-size:11px;font-weight:700;color:#8A97A8;font-variant-numeric:tabular-nums;}
+  .wm-count.full{color:#B23A50;}
+  .wm-send{flex:0 0 auto;min-height:40px;padding:0 18px;border:0;border-radius:12px;background:linear-gradient(145deg,#1F3A5F,#2C4E7B);color:#fff;font-family:inherit;font-size:13.5px;font-weight:800;letter-spacing:-.15px;cursor:pointer;box-shadow:0 8px 16px -10px rgba(20,50,85,.6);}
+  .wm-send:active{transform:scale(.98);}
+  .wm-send:disabled{opacity:.6;cursor:default;}
+  .wm-x:focus-visible,.wm-cdel:focus-visible,.wm-send:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  @media (prefers-reduced-motion:reduce){
+    .wm-sheet,.wm-back{transition:none;}
+  }
   @media (prefers-reduced-motion:reduce){
     .mm-sheet,.mm-back{transition:none;}
   }
@@ -576,6 +642,14 @@
     <div class="mm-scroll" id="mm-scroll"><div id="mm-body"></div></div>
   </div>
 </div>
+<div id="wm" class="wm" hidden aria-hidden="true">
+  <div class="wm-back" data-wm-close></div>
+  <div class="wm-sheet" role="dialog" aria-modal="true" aria-labelledby="wm-title">
+    <div class="wm-grab" aria-hidden="true"></div>
+    <button class="wm-x" type="button" data-wm-close aria-label="찬양 상세 닫기" title="닫기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+    <div class="wm-scroll" id="wm-scroll"><div id="wm-body"></div></div>
+  </div>
+</div>
 <div id="pv" class="pv" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
   <div class="pv-back" data-pv-close></div>
   <button class="pv-x" type="button" data-pv-close aria-label="사진 닫기" title="닫기"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
@@ -611,6 +685,9 @@
   var elMM = document.getElementById('mm');
   var elMMBody = document.getElementById('mm-body');
   var elMMScroll = document.getElementById('mm-scroll');
+  var elWM = document.getElementById('wm');
+  var elWMBody = document.getElementById('wm-body');
+  var elWMScroll = document.getElementById('wm-scroll');
   var elPV = document.getElementById('pv');
   var elPVImg = document.getElementById('pv-img');
   var elPVName = document.getElementById('pv-name');
@@ -889,6 +966,27 @@
     return vid ? ('v:' + vid) : ('t:' + (w.date || '') + '|' + (w.title || ''));
   }
 
+  // 좋아요·댓글 반응: 서버 응답 DATA.worshipReactions 를 키(worshipKey)별로 읽고 씁니다.
+  function reactionOf(key) {
+    if (!DATA) return { likeCount: 0, likedByMe: false, comments: [] };
+    if (!DATA.worshipReactions) DATA.worshipReactions = {};
+    var map = DATA.worshipReactions;
+    var r = map[key];
+    if (!r) { r = map[key] = { likeCount: 0, likedByMe: false, comments: [] }; }
+    if (!r.comments) r.comments = [];
+    r.likeCount = Number(r.likeCount) || 0;
+    r.likedByMe = !!r.likedByMe;
+    return r;
+  }
+
+  function reactionText(r) {
+    if (!r) return '';
+    var parts = [];
+    if (r.likeCount > 0) parts.push('♥ ' + r.likeCount);
+    if (r.comments && r.comments.length > 0) parts.push('💬 ' + r.comments.length);
+    return parts.join(' · ');
+  }
+
   function readFavs() {
     try {
       var a = JSON.parse(localStorage.getItem(WORSHIP_FAV_KEY) || '[]');
@@ -943,7 +1041,9 @@
     var active = hasVideo ? worshipDefaultSrc(src, idx) : '';
     var cur = hasVideo ? src[active] : null;
     var isNow = !!newest && w.date === newest;
-    var favOn = (favs || []).indexOf(worshipKey(w)) >= 0;
+    var wkey = worshipKey(w);
+    var favOn = (favs || []).indexOf(wkey) >= 0;
+    var reactTxt = reactionText(reactionOf(wkey));
 
     // 한 가지 영상만 있으면 뱃지, 둘 다 있으면 [🎧 연습 영상] / [🎥 예배 실황] 전환 버튼
     var vbadge = '';
@@ -961,7 +1061,7 @@
 
     var thumb = '';
     if (hasVideo) {
-      thumb = '<a class="wthumb" href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(w.title || '찬양 영상') + ' 유튜브에서 열기">' +
+      thumb = '<a class="wthumb" href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(w.title || '찬양 영상') + ' 상세 보기">' +
           '<span class="wph" aria-hidden="true"><svg class="ic"><use href="#i-yt"/></svg></span>' +
           '<img src="https://i.ytimg.com/vi/' + esc(cur.id) + '/hqdefault.jpg" data-yt="' + esc(cur.id) + '" alt="" loading="lazy" decoding="async">' +
           '<span class="wplay" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
@@ -991,7 +1091,7 @@
         '</ul></div>'
       : '';
 
-    return '<article class="wcard' + (isNow ? ' now' : '') + '" data-wcard data-src="' + esc(active) + '"' +
+    return '<article class="wcard' + (isNow ? ' now' : '') + '" data-wcard data-wkey="' + esc(wkey) + '" data-src="' + esc(active) + '"' +
         ' data-pvid="' + esc(pHas ? src.practice.id : '') + '" data-purl="' + esc(pHas ? src.practice.url : '') + '"' +
         ' data-lvid="' + esc(lHas ? src.live.id : '') + '" data-lurl="' + esc(lHas ? src.live.url : '') + '">' +
         '<div class="wtop">' +
@@ -1005,6 +1105,7 @@
         vtabs +
         thumb +
         (w.title ? '<div class="wtitle">' + esc(w.title) + '</div>' : '') +
+        '<div class="wreact" data-wreact' + (reactTxt ? '' : ' hidden') + '>' + esc(reactTxt) + '</div>' +
         acts +
         '<div class="wframe" hidden></div>' +
         noticeHTML +
@@ -1059,6 +1160,7 @@
     if (!all.length) {
       return html + '<p class="empty">찬양·공지 자료가 없습니다.<br>구글 시트 ‘찬양_공지’ 탭에 내용을 넣으면 여기에 표시됩니다.</p>';
     }
+    html += '<p class="whint">카드를 누르면 영상을 크게 보고 좋아요·댓글을 남길 수 있어요.</p>';
 
     var favs = readFavs();
 
@@ -1151,6 +1253,22 @@
     fallback();
   }
 
+  function applyFavBtn(btn, on) {
+    if (!btn) return;
+    btn.classList.toggle('fav-on', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.setAttribute('aria-label', on ? '즐겨찾기 해제' : '즐겨찾기 추가');
+    btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#' + (on ? 'i-star' : 'i-staro') + '"/></svg><span>' + (on ? '즐겨찾기됨' : '즐겨찾기') + '</span>';
+  }
+
+  // 같은 키의 즐겨찾기 버튼(카드 + 모달)을 모두 같은 상태로 맞춥니다.
+  function syncFavButtons(key, on) {
+    var nodes = document.querySelectorAll('[data-fav]');
+    Array.prototype.forEach.call(nodes, function (b) {
+      if (b.getAttribute('data-fav') === key) applyFavBtn(b, on);
+    });
+  }
+
   function toggleWorshipFav(btn) {
     var key = btn.getAttribute('data-fav');
     if (!key) return;
@@ -1163,12 +1281,396 @@
     toast(on ? '즐겨찾기에 추가했어요' : '즐겨찾기에서 뺐어요');
     if (state.wFilter === 'fav' && !on) {
       elBody.innerHTML = renderWorship();
+      syncFavButtons(key, on);
       return;
     }
-    btn.classList.toggle('fav-on', on);
-    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-    btn.setAttribute('aria-label', on ? '즐겨찾기 해제' : '즐겨찾기 추가');
-    btn.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#' + (on ? 'i-star' : 'i-staro') + '"/></svg><span>' + (on ? '즐겨찾기됨' : '즐겨찾기') + '</span>';
+    syncFavButtons(key, on);
+  }
+
+  /* ── 찬양 상세 모달 ─────────────────────────── */
+  var WORSHIPS_BY_KEY = {};
+  var wmKey = '';
+  var wmLastFocus = null;
+  var wmHistoryPushed = false;
+  var wmSkipPop = 0;
+  var wmLikeBusy = false;
+  var wmCommentBusy = false;
+  var wmDelBusy = false;
+
+  function indexWorships(data) {
+    WORSHIPS_BY_KEY = {};
+    if (!data || !data.worships) return;
+    data.worships.forEach(function (w, i) {
+      var k = worshipKey(w);
+      if (!WORSHIPS_BY_KEY[k]) WORSHIPS_BY_KEY[k] = { w: w, idx: i };
+    });
+  }
+
+  function wmOpen() { return !!(elWM && !elWM.hidden); }
+
+  function wmStateIsWorship() {
+    try { return !!(window.history && history.state && history.state.nasaretWorship); } catch (e) { return false; }
+  }
+
+  function wmUpdateCard(key) {
+    if (!key) return;
+    var txt = reactionText(reactionOf(key));
+    var nodes = document.querySelectorAll('#body .wcard[data-wkey]');
+    Array.prototype.forEach.call(nodes, function (c) {
+      if (c.getAttribute('data-wkey') !== key) return;
+      var box = c.querySelector('[data-wreact]');
+      if (!box) return;
+      box.textContent = txt;
+      box.hidden = !txt;
+    });
+  }
+
+  function wmNewestDate() {
+    var newest = '';
+    ((DATA && DATA.worships) || []).forEach(function (w) { if ((w.date || '') > newest) newest = w.date || ''; });
+    return newest;
+  }
+
+  function wmDefaultSrc(w, want) {
+    var src = worshipSources(w);
+    if (want === 'practice' && src.practice) return 'practice';
+    if (want === 'live' && src.live) return 'live';
+    var entry = WORSHIPS_BY_KEY[worshipKey(w)];
+    var d = worshipDefaultSrc(src, entry ? entry.idx : 1);
+    return src[d] ? d : '';
+  }
+
+  function commentItemHTML(c) {
+    var mine = !!(DATA && c && c.name && c.name === DATA.viewer);
+    return '<div class="wm-c" data-cid="' + esc(c.id) + '">' +
+        '<div class="wm-c-head">' +
+          '<b class="wm-c-name">' + esc(c.name) + '</b>' +
+          '<span class="wm-c-at">' + esc(c.at) + '</span>' +
+          (mine ? '<button type="button" class="wm-cdel" data-wmdel="' + esc(c.id) + '">삭제</button>' : '') +
+        '</div>' +
+        '<p class="wm-c-text">' + esc(c.text) + '</p>' +
+      '</div>';
+  }
+
+  function commentsHTML(react) {
+    var cs = (react && react.comments) || [];
+    if (!cs.length) return '<p class="wm-cnone">아직 댓글이 없어요. 첫 댓글을 남겨 보세요.</p>';
+    return cs.map(commentItemHTML).join('');
+  }
+
+  function worshipModalHTML(w, key, activeSrc) {
+    var src = worshipSources(w);
+    var pHas = !!src.practice, lHas = !!src.live;
+    var both = pHas && lHas;
+    var hasVideo = pHas || lHas;
+    var active = hasVideo ? activeSrc : '';
+    var cur = hasVideo ? src[active] : null;
+    var isNow = !!w.date && w.date === wmNewestDate();
+    var react = reactionOf(key);
+    var favOn = readFavs().indexOf(key) >= 0;
+
+    var badges = '';
+    if (w.kind) badges += '<span class="wkind' + kindClass(w.kind) + '">' + esc(w.kind) + '</span>';
+    if (!both && pHas) badges += '<span class="wvbadge prac"><span class="wv-emoji" aria-hidden="true">🎧</span>연습 영상</span>';
+    if (!both && lHas) badges += '<span class="wvbadge live"><span class="wv-emoji" aria-hidden="true">🎥</span>예배 실황</span>';
+    if (isNow) badges += '<span class="wnow">이번 주</span>';
+
+    var vtabs = '';
+    if (both) {
+      vtabs = '<div class="wvtabs wm-srcbar" role="group" aria-label="영상 종류 선택">' +
+          '<button type="button" class="wvtab' + (active === 'practice' ? ' on' : '') + '" data-wmsrc="practice" aria-pressed="' + (active === 'practice' ? 'true' : 'false') + '"><span class="wv-emoji" aria-hidden="true">🎧</span>연습 영상</button>' +
+          '<button type="button" class="wvtab' + (active === 'live' ? ' on' : '') + '" data-wmsrc="live" aria-pressed="' + (active === 'live' ? 'true' : 'false') + '"><span class="wv-emoji" aria-hidden="true">🎥</span>예배 실황</button>' +
+        '</div>';
+    }
+
+    var video;
+    if (hasVideo) {
+      video = '<div class="wm-video">' +
+          '<button type="button" class="wm-thumb" data-wmplay="' + esc(cur.id) + '" aria-label="' + esc((w.title || '찬양 영상') + ' 재생') + '">' +
+            '<img src="https://i.ytimg.com/vi/' + esc(cur.id) + '/hqdefault.jpg" data-yt="' + esc(cur.id) + '" alt="">' +
+            '<span class="wm-play" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
+          '</button>' +
+          '<div class="wm-frame" hidden></div>' +
+        '</div>';
+    } else {
+      video = '<div class="wnovid wm-novid"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>등록된 영상 링크가 없습니다</span></div>';
+    }
+
+    var acts = '<div class="wacts wm-acts">' +
+      (hasVideo
+        ? '<a class="wact" data-wmwatch href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
+          '<button class="wact" type="button" data-copy="' + esc(cur.url) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>링크 복사</button>'
+        : '') +
+      '<button class="wact' + (favOn ? ' fav-on' : '') + '" type="button" data-fav="' + esc(key) + '" aria-pressed="' + (favOn ? 'true' : 'false') + '" aria-label="' + (favOn ? '즐겨찾기 해제' : '즐겨찾기 추가') + '"><svg class="ic" aria-hidden="true"><use href="#' + (favOn ? 'i-star' : 'i-staro') + '"/></svg><span>' + (favOn ? '즐겨찾기됨' : '즐겨찾기') + '</span></button>' +
+    '</div>';
+
+    var notice = noticeLines(w.notice);
+    var noticeHTML = notice.length
+      ? '<div class="wnotice"><div class="wnotice-h"><svg class="ic" aria-hidden="true"><use href="#i-bell"/></svg>공지</div><ul>' +
+          notice.map(function (n) { return '<li>' + esc(n) + '</li>'; }).join('') +
+        '</ul></div>'
+      : '';
+
+    var likeHTML = '<div class="wm-reaction">' +
+        '<button type="button" class="wm-like' + (react.likedByMe ? ' on' : '') + '" data-wmlike aria-pressed="' + (react.likedByMe ? 'true' : 'false') + '">' +
+          '<span class="wm-heart" aria-hidden="true">♥</span> 좋아요 <b data-wmlikecount>' + react.likeCount + '</b>' +
+        '</button>' +
+      '</div>';
+
+    var commentsChunk = commentsHTML(react);
+
+    return '<div class="wm-head">' +
+        '<div class="wm-badges">' + badges + '</div>' +
+        (w.date ? '<div class="wm-date">' + esc(worshipDateLabel(w.date)) + '</div>' : '') +
+        '<h2 class="wm-title" id="wm-title">' + esc(w.title || '찬양 영상') + '</h2>' +
+      '</div>' +
+      vtabs +
+      video +
+      acts +
+      noticeHTML +
+      likeHTML +
+      '<section class="wm-sec" aria-labelledby="wm-comments-h">' +
+        '<div class="wm-sec-h" id="wm-comments-h"><svg class="ic" aria-hidden="true"><use href="#i-sms"/></svg>댓글 <b data-wmccount>' + (react.comments ? react.comments.length : 0) + '</b></div>' +
+        '<div class="wm-clist" data-wmclist>' + commentsChunk + '</div>' +
+        '<div class="wm-form">' +
+          '<textarea id="wm-input" class="wm-input" rows="2" maxlength="500" placeholder="댓글을 남겨 보세요 (최대 500자)" aria-label="댓글 입력"></textarea>' +
+          '<div class="wm-form-foot">' +
+            '<span class="wm-count" id="wm-count">0/500</span>' +
+            '<button type="button" class="wm-send" id="wm-send">등록</button>' +
+          '</div>' +
+        '</div>' +
+      '</section>';
+  }
+
+  function wmRenderComments() {
+    if (!wmKey || !elWMBody) return;
+    var react = reactionOf(wmKey);
+    var list = elWMBody.querySelector('[data-wmclist]');
+    var cnt = elWMBody.querySelector('[data-wmccount]');
+    if (list) list.innerHTML = commentsHTML(react);
+    if (cnt) cnt.textContent = String((react.comments || []).length);
+  }
+
+  function wmSyncLike() {
+    if (!wmKey || !elWMBody) return;
+    var react = reactionOf(wmKey);
+    var btn = elWMBody.querySelector('[data-wmlike]');
+    if (!btn) return;
+    btn.classList.toggle('on', react.likedByMe);
+    btn.setAttribute('aria-pressed', react.likedByMe ? 'true' : 'false');
+    var b = btn.querySelector('[data-wmlikecount]');
+    if (b) b.textContent = String(react.likeCount);
+  }
+
+  function wmUpdateCount() {
+    if (!elWMBody) return;
+    var ta = elWMBody.querySelector('#wm-input');
+    var c = elWMBody.querySelector('#wm-count');
+    if (!ta || !c) return;
+    var n = ta.value.length;
+    c.textContent = n + '/500';
+    c.classList.toggle('full', n >= 500);
+  }
+
+  function openWorshipModal(key, wantSrc) {
+    var entry = WORSHIPS_BY_KEY[key];
+    if (!entry || !elWM || !elWMBody) return;
+    var wasClosed = elWM.hidden;
+    if (wasClosed) wmLastFocus = document.activeElement;
+    wmKey = key;
+    wmLikeBusy = false; wmCommentBusy = false; wmDelBusy = false;
+    elWMBody.innerHTML = worshipModalHTML(entry.w, key, wmDefaultSrc(entry.w, wantSrc));
+    elWM.hidden = false;
+    elWM.setAttribute('aria-hidden', 'false');
+    document.documentElement.classList.add('wm-lock');
+    document.body.classList.add('wm-lock');
+    requestAnimationFrame(function () {
+      if (!elWM) return;
+      elWM.classList.add('open');
+      if (elWMScroll) elWMScroll.scrollTop = 0;
+      var x = elWM.querySelector('.wm-x');
+      if (x && x.focus) { try { x.focus({ preventScroll: true }); } catch (e1) { /* 무시 */ } }
+    });
+    if (wasClosed && !wmStateIsWorship()) {
+      try { history.pushState({ nasaretWorship: true }, ''); wmHistoryPushed = true; }
+      catch (e2) { wmHistoryPushed = false; }
+    }
+  }
+
+  function hideWorshipModal() {
+    if (!elWM || elWM.hidden) return;
+    elWM.classList.remove('open');
+    elWM.setAttribute('aria-hidden', 'true');
+    document.documentElement.classList.remove('wm-lock');
+    document.body.classList.remove('wm-lock');
+    wmKey = '';
+    setTimeout(function () {
+      if (elWM && !elWM.classList.contains('open')) {
+        elWM.hidden = true;
+        if (elWMBody) elWMBody.innerHTML = '';
+      }
+    }, 280);
+    if (wmLastFocus && wmLastFocus.focus) {
+      try { wmLastFocus.focus({ preventScroll: true }); } catch (e1) { /* 무시 */ }
+    }
+    wmLastFocus = null;
+  }
+
+  function closeWorshipModal() {
+    if (!elWM || elWM.hidden) return;
+    if (wmStateIsWorship()) {
+      wmSkipPop++;
+      hideWorshipModal();
+      try { history.back(); } catch (e) { wmSkipPop = Math.max(0, wmSkipPop - 1); }
+    } else {
+      hideWorshipModal();
+    }
+  }
+
+  function setWmSource(srcKey) {
+    var entry = WORSHIPS_BY_KEY[wmKey];
+    if (!entry || !elWMBody) return;
+    var src = worshipSources(entry.w);
+    var cur = src[srcKey];
+    if (!cur) return;
+    var tabs = elWMBody.querySelectorAll('[data-wmsrc]');
+    Array.prototype.forEach.call(tabs, function (t) {
+      var on = t.getAttribute('data-wmsrc') === srcKey;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    var frame = elWMBody.querySelector('.wm-frame');
+    if (frame) { frame.hidden = true; frame.innerHTML = ''; }
+    var thumb = elWMBody.querySelector('.wm-thumb');
+    if (thumb) {
+      thumb.hidden = false;
+      thumb.setAttribute('data-wmplay', cur.id);
+      var img = thumb.querySelector('img');
+      if (img) {
+        img.setAttribute('src', 'https://i.ytimg.com/vi/' + cur.id + '/hqdefault.jpg');
+        img.setAttribute('data-yt', cur.id);
+      }
+    }
+    var watch = elWMBody.querySelector('[data-wmwatch]');
+    if (watch) watch.setAttribute('href', cur.url);
+    var cp = elWMBody.querySelector('[data-copy]');
+    if (cp) cp.setAttribute('data-copy', cur.url);
+  }
+
+  function playWmVideo(btn) {
+    var vid = btn.getAttribute('data-wmplay');
+    var frame = elWMBody ? elWMBody.querySelector('.wm-frame') : null;
+    if (!vid || !frame) return;
+    frame.innerHTML = '<iframe src="https://www.youtube.com/embed/' + encodeURIComponent(vid) + '?autoplay=1&playsinline=1&rel=0" title="찬양 영상 재생" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>';
+    frame.hidden = false;
+    btn.hidden = true;
+  }
+
+  function wmAuthRequired(err) {
+    closeWorshipModal();
+    saveToken('');
+    showLogin((err && err.detail) || '다시 로그인해 주세요.');
+  }
+
+  function toggleWmLike() {
+    if (!wmKey || wmLikeBusy) return;
+    var key = wmKey;
+    var react = reactionOf(key);
+    wmLikeBusy = true;
+    var btn = elWMBody ? elWMBody.querySelector('[data-wmlike]') : null;
+    if (btn) btn.disabled = true;
+    apiPost({ action: 'toggleWorshipLike', token: getSavedToken(), key: key }, function (res) {
+      wmLikeBusy = false;
+      var cur = elWMBody ? elWMBody.querySelector('[data-wmlike]') : null;
+      if (cur) cur.disabled = false;
+      if (!res || !res.ok) {
+        var err = (res && res.error) || {};
+        if (err.code === 'AUTH_REQUIRED') { wmAuthRequired(err); return; }
+        toast(err.detail || '좋아요를 반영하지 못했어요');
+        return;
+      }
+      react.likedByMe = !!res.liked;
+      react.likeCount = Number(res.likeCount) || 0;
+      wmUpdateCard(key);
+      if (wmKey === key) wmSyncLike();
+    }, function () {
+      wmLikeBusy = false;
+      var cur = elWMBody ? elWMBody.querySelector('[data-wmlike]') : null;
+      if (cur) cur.disabled = false;
+      toast('좋아요를 반영하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function submitWmComment() {
+    if (!wmKey || wmCommentBusy || !elWMBody) return;
+    var ta = elWMBody.querySelector('#wm-input');
+    if (!ta) return;
+    var text = String(ta.value || '').replace(/^\s+|\s+$/g, '');
+    if (!text) {
+      toast('댓글 내용을 입력해 주세요');
+      try { ta.focus(); } catch (e0) { /* 무시 */ }
+      return;
+    }
+    if (text.length > 500) text = text.slice(0, 500);
+    var key = wmKey;
+    wmCommentBusy = true;
+    var send = elWMBody.querySelector('#wm-send');
+    if (send) send.disabled = true;
+    apiPost({ action: 'addWorshipComment', token: getSavedToken(), key: key, text: text }, function (res) {
+      wmCommentBusy = false;
+      var sb = elWMBody ? elWMBody.querySelector('#wm-send') : null;
+      if (sb) sb.disabled = false;
+      if (!res || !res.ok) {
+        var err = (res && res.error) || {};
+        if (err.code === 'AUTH_REQUIRED') { wmAuthRequired(err); return; }
+        toast(err.detail || '댓글을 등록하지 못했어요');
+        return;
+      }
+      var react = reactionOf(key);
+      if (res.comment) react.comments.push(res.comment);
+      wmUpdateCard(key);
+      if (wmKey === key) {
+        wmRenderComments();
+        var ta2 = elWMBody.querySelector('#wm-input');
+        if (ta2) ta2.value = '';
+        wmUpdateCount();
+        var list = elWMBody.querySelector('[data-wmclist]');
+        var last = list && list.lastElementChild;
+        if (last && last.scrollIntoView) { try { last.scrollIntoView({ block: 'nearest' }); } catch (e1) { /* 무시 */ } }
+      }
+      toast('댓글을 등록했어요');
+    }, function () {
+      wmCommentBusy = false;
+      var sb = elWMBody ? elWMBody.querySelector('#wm-send') : null;
+      if (sb) sb.disabled = false;
+      toast('댓글을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
+  }
+
+  function deleteWmComment(id) {
+    if (!id || wmDelBusy) return;
+    var ok = true;
+    try { ok = window.confirm('이 댓글을 삭제할까요?'); } catch (e0) { ok = true; }
+    if (!ok) return;
+    var key = wmKey;
+    wmDelBusy = true;
+    apiPost({ action: 'deleteWorshipComment', token: getSavedToken(), id: id }, function (res) {
+      wmDelBusy = false;
+      if (!res || !res.ok) {
+        var err = (res && res.error) || {};
+        if (err.code === 'AUTH_REQUIRED') { wmAuthRequired(err); return; }
+        toast(err.detail || '댓글을 삭제하지 못했어요');
+        return;
+      }
+      var react = reactionOf(key);
+      react.comments = (react.comments || []).filter(function (c) { return c.id !== id; });
+      wmUpdateCard(key);
+      if (wmKey === key) wmRenderComments();
+      toast('댓글을 삭제했어요');
+    }, function () {
+      wmDelBusy = false;
+      toast('댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    });
   }
 
   /* ── 단원 상세 모달 ─────────────────────────── */
@@ -1844,8 +2346,11 @@
   window.addEventListener('popstate', function () {
     // 닫기 버튼이 부른 history.back()은 이미 UI를 닫았으므로 그냥 넘깁니다.
     if (mmSkipPop > 0) { mmSkipPop--; return; }
+    if (wmSkipPop > 0) { wmSkipPop--; return; }
     // 뒤로가기 1번: 사진 라이트박스가 열려 있으면 라이트박스만 닫고 단원 상세 모달은 그대로 둡니다.
     if (pvOpen()) { hidePhotoView(); return; }
+    // 찬양 상세 모달이 열려 있으면 모달만 닫습니다.
+    if (wmOpen()) { wmHistoryPushed = false; hideWorshipModal(); return; }
     // 뒤로가기: 페이지는 그대로 두고 모달만 닫습니다. 추가 history.back()은 부르지 않습니다.
     mmHistoryPushed = false;
     if (elMM && !elMM.hidden) hideMemberModal();
@@ -2155,7 +2660,9 @@
 
   function enterApp(res) {
     DATA = res;
+    if (!DATA.worshipReactions) DATA.worshipReactions = {};
     indexMembers(DATA);
+    indexWorships(DATA);
     tabs = buildTabs(DATA);
     state.tab = tabs.length ? tabs[0].key : '';
     state.q = '';
@@ -2285,7 +2792,9 @@
         }
         if (res.token) saveToken(res.token);
         DATA = res;
+        if (!DATA.worshipReactions) DATA.worshipReactions = {};
         indexMembers(DATA);
+        indexWorships(DATA);
         tabs = buildTabs(DATA);
         var keep = state.tab, found = false;
         tabs.forEach(function (t) { if (t.key === keep) found = true; });
@@ -2354,6 +2863,20 @@
     var fav = e.target.closest ? e.target.closest('[data-fav]') : null;
     if (fav) {
       toggleWorshipFav(fav);
+      return;
+    }
+    var wc = e.target.closest ? e.target.closest('.wcard[data-wkey]') : null;
+    if (wc) {
+      var hit = e.target.closest ? e.target.closest('a, button, input, textarea, select, label') : null;
+      if (hit) {
+        // 썸네일은 유튜브로 나가지 않고 찬양 상세 모달을 엽니다. (모달 안에 유튜브 링크가 있음)
+        if (hit.classList && hit.classList.contains('wthumb')) {
+          e.preventDefault();
+          openWorshipModal(wc.getAttribute('data-wkey'), wc.getAttribute('data-src'));
+        }
+        return;   // 다른 버튼·링크는 기존 동작 그대로
+      }
+      openWorshipModal(wc.getAttribute('data-wkey'), wc.getAttribute('data-src'));
       return;
     }
     var more = e.target.closest ? e.target.closest('[data-more]') : null;
@@ -2457,6 +2980,43 @@
   if (elPV) {
     elPV.addEventListener('click', function (e) {
       if (e.target.closest && e.target.closest('[data-pv-close]')) closePhotoView();
+    });
+  }
+  if (elWM) {
+    elWM.addEventListener('click', function (e) {
+      if (e.target.closest && e.target.closest('[data-wm-close]')) { closeWorshipModal(); return; }
+      var srcBtn = e.target.closest ? e.target.closest('[data-wmsrc]') : null;
+      if (srcBtn) { setWmSource(srcBtn.getAttribute('data-wmsrc')); return; }
+      var play = e.target.closest ? e.target.closest('[data-wmplay]') : null;
+      if (play) { playWmVideo(play); return; }
+      var cp = e.target.closest ? e.target.closest('[data-copy]') : null;
+      if (cp) { copyToClipboard(cp.getAttribute('data-copy'), '유튜브 링크를 복사했어요', '복사하지 못했어요. 길게 눌러 복사해 주세요.'); return; }
+      var fav = e.target.closest ? e.target.closest('[data-fav]') : null;
+      if (fav) { toggleWorshipFav(fav); return; }
+      var like = e.target.closest ? e.target.closest('[data-wmlike]') : null;
+      if (like) { toggleWmLike(); return; }
+      var del = e.target.closest ? e.target.closest('[data-wmdel]') : null;
+      if (del) { deleteWmComment(del.getAttribute('data-wmdel')); return; }
+      var send = e.target.closest ? e.target.closest('#wm-send') : null;
+      if (send) { submitWmComment(); return; }
+    });
+    elWM.addEventListener('input', function (e) {
+      if (e.target && e.target.id === 'wm-input') {
+        if (e.target.value.length > 500) e.target.value = e.target.value.slice(0, 500);
+        wmUpdateCount();
+      }
+    });
+    elWM.addEventListener('error', function (e) {
+      var img = e.target;
+      if (img && img.tagName === 'IMG' && img.getAttribute('data-yt')) {
+        var tried = img.getAttribute('data-yt-try') || '';
+        if (!tried) { img.setAttribute('data-yt-try', '1'); img.setAttribute('src', 'https://img.youtube.com/vi/' + img.getAttribute('data-yt') + '/hqdefault.jpg'); return; }
+        if (tried === '1') { img.setAttribute('data-yt-try', '2'); img.setAttribute('src', 'https://i.ytimg.com/vi/' + img.getAttribute('data-yt') + '/mqdefault.jpg'); return; }
+        img.style.display = 'none';
+      }
+    }, true);
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && wmOpen()) closeWorshipModal();
     });
   }
 
