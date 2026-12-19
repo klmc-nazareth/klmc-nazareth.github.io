@@ -141,10 +141,27 @@
   main{padding:14px 14px calc(66px + env(safe-area-inset-bottom));}
   .wrap{max-width:600px;margin:0 auto;}
 
-  .gsec{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:18px 4px 8px;}
-  .gsec.first{margin-top:2px;}
-  .gsec b{font-size:12.5px;font-weight:700;color:#63748C;}
-  .gsec span{font-size:11.5px;color:#9AA7B8;}
+  /* 소그룹 상단 미니 칩 (섹션 2개 이상 탭 전용) */
+  .sec-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 6px;}
+  .sec-chip{
+    display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:999px;
+    border:1px solid #DCE5F0;background:#fff;color:#4B607D;font-family:inherit;
+    font-size:12px;font-weight:700;letter-spacing:-.1px;white-space:nowrap;
+    transition:background .15s,border-color .15s,color .15s;
+  }
+  .sec-chip em{font-style:normal;font-size:10.5px;font-weight:700;color:#93A2B6;}
+  .sec-chip:active{background:#EEF4FC;}
+  .sec-chip.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 4px 10px -6px rgba(31,58,95,.7);}
+  .sec-chip.on em{color:rgba(255,255,255,.8);}
+  .sec-chip:focus-visible{outline:2px solid #7EA6D8;outline-offset:2px;}
+  .sec-chips + .gsec.first{margin-top:2px;}
+
+  /* 소그룹 구분 헤더 */
+  .gsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 2px 10px;padding-top:14px;border-top:1px solid #E3EAF3;}
+  .gsec.first{margin-top:2px;padding-top:0;border-top:0;}
+  .gsec b{display:inline-flex;align-items:center;gap:7px;font-size:14px;font-weight:800;color:#162B4D;letter-spacing:-.2px;}
+  .gsec b::before{content:"";flex:0 0 auto;width:3.5px;height:14px;border-radius:999px;background:#1F3A5F;}
+  .gsec span{flex:0 0 auto;font-size:11.5px;font-weight:700;color:#4B607D;background:#EEF3FA;padding:2px 8px;border-radius:999px;line-height:1.35;}
 
   .card{
     display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
@@ -708,7 +725,7 @@
   'use strict';
 
   var DATA = null;
-  var state = { tab: '', q: '', wFilter: 'all', wLimit: 12 };
+  var state = { tab: '', q: '', wFilter: 'all', wLimit: 12, secFilter: '' };
   var tabs = [];
   var qTimer = null;
 
@@ -847,9 +864,34 @@
     for (var i = 0; i < DATA.tabs.length; i++) { if (DATA.tabs[i].key === key) { tab = DATA.tabs[i]; break; } }
     if (!tab) return '<p class="empty">표시할 단원이 없습니다.</p>';
 
+    // 소그룹(섹션)이 2개 이상인 탭에만 상단 미니 칩을 표시합니다.
+    var multi = tab.sections.length >= 2;
+    var active = multi ? String(state.secFilter || '') : '';
+    if (active) {
+      var validSec = false;
+      for (var j = 0; j < tab.sections.length; j++) { if (tab.sections[j].label === active) { validSec = true; break; } }
+      if (!validSec) { active = ''; state.secFilter = ''; }
+    }
+
+    var total = 0;
+    tab.sections.forEach(function (sec) { total += sec.members.length; });
+
     var html = '';
-    tab.sections.forEach(function (sec, idx) {
-      html += '<div class="gsec' + (idx === 0 ? ' first' : '') + '"><b>' + esc(sec.label) + '</b><span>' + sec.members.length + '명</span></div>';
+    if (multi) {
+      html += '<div class="sec-chips" role="group" aria-label="소그룹 선택">';
+      html += '<button type="button" class="sec-chip' + (!active ? ' on' : '') + '" data-secchip="" aria-pressed="' + (!active ? 'true' : 'false') + '">전체<em>' + total + '</em></button>';
+      tab.sections.forEach(function (sec) {
+        var on = (active === sec.label);
+        html += '<button type="button" class="sec-chip' + (on ? ' on' : '') + '" data-secchip="' + esc(sec.label) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(sec.label) + '<em>' + sec.members.length + '</em></button>';
+      });
+      html += '</div>';
+    }
+
+    var first = true;
+    tab.sections.forEach(function (sec) {
+      if (active && sec.label !== active) return;
+      html += '<div class="gsec' + (first ? ' first' : '') + '"><b>' + esc(sec.label) + '</b><span>' + sec.members.length + '명</span></div>';
+      first = false;
       sec.members.forEach(function (m) { html += cardHTML(m, false); });
     });
     return html || '<p class="empty">표시할 단원이 없습니다.</p>';
@@ -2951,6 +2993,7 @@
   function switchTab(key) {
     state.tab = key;
     state.q = '';
+    state.secFilter = '';
     resetEditState();
     state.wLimit = WORSHIP_PAGE;
     if (key === 'worship') state.wFilter = 'all';
@@ -3090,6 +3133,7 @@
     tabs = [];
     state.tab = '';
     state.q = '';
+    state.secFilter = '';
     elBody.innerHTML = '';
     elFoot.innerHTML = '';
     elFoot.hidden = true;
@@ -3117,6 +3161,7 @@
     tabs = buildTabs(DATA);
     state.tab = tabs.length ? tabs[0].key : '';
     state.q = '';
+    state.secFilter = '';
     state.wFilter = 'all';
     state.wLimit = WORSHIP_PAGE;
     elQ.value = '';
@@ -3302,6 +3347,23 @@
     if (editRelogin) { logout(); return; }
     var editSave = e.target.closest ? e.target.closest('#edit-save') : null;
     if (editSave) { submitEdit(); return; }
+    var secChip = e.target.closest ? e.target.closest('[data-secchip]') : null;
+    if (secChip) {
+      var pick = secChip.getAttribute('data-secchip') || '';
+      if (pick && pick === state.secFilter) pick = '';   // 이미 선택된 칩을 다시 누르면 해제 → 전체 보기
+      state.secFilter = pick;
+      elBody.innerHTML = bodyHTML();
+      var secBtns = elBody.querySelectorAll('[data-secchip]');
+      for (var sb = 0; sb < secBtns.length; sb++) {
+        if (secBtns[sb].getAttribute('data-secchip') === state.secFilter) {
+          try { secBtns[sb].focus({ preventScroll: true }); } catch (e0) { /* 무시 */ }
+          break;
+        }
+      }
+      showHdr();
+      window.scrollTo(0, 0);
+      return;
+    }
     var vtab = e.target.closest ? e.target.closest('[data-vsrc]') : null;
     if (vtab) {
       setWorshipSource(vtab.closest ? vtab.closest('.wcard') : null, vtab.getAttribute('data-vsrc'));

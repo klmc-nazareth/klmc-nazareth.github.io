@@ -14,6 +14,11 @@
 | `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`) |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 로그인 화면 + 모바일 수첩 화면(PWA 설치 안내 제외) |
 
+## 단원 목록 소그룹 구분 (상단 미니 칩 · 구분 헤더)
+
+- 소그룹(섹션)이 2개 이상인 단원 탭(`임원`, `소프라노` 등) 맨 위에는 `전체` + 섹션별 인원수가 담긴 작은 칩 바(`.sec-chips`)가 보입니다. 칩을 누르면 그 소그룹만 필터링되고, 같은 칩을 다시 누르거나 `전체`를 누르면 전체로 돌아갑니다(탭 전환·새로고침·로그아웃 시 초기화, sticky가 아니라 스크롤을 따라 올라가는 일반 흐름).
+- 목록 안의 소그룹 구분 헤더(`.gsec`)는 왼쪽 컬러 포인트 바 + 위 구분선 · 여백 + 인원수 필 배지로 강화해 `소프라노1` ↔ `소프라노2` 경계가 한눈에 들어오게 했습니다.
+
 ## Apps Script 설치 방법
 
 1. 스프레드시트에서 **확장 프로그램 → Apps Script**(또는 script.google.com 에서 새 프로젝트)를 엽니다.
