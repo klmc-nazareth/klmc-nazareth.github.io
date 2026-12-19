@@ -12,13 +12,29 @@
 
 ## 작업 순서
 
+### 화면·문서만 바꿀 때
+
 1. `main` 최신화: `git switch main && git pull`
 2. 고치고 모바일 크기(390×844)에서 확인
 3. `main`에 커밋·push — GitHub Pages에 자동 반영 (1~2분)
-4. 서버 코드(`source/`)를 바꿨다면 Apps Script에도 배포
 
-- **초기에는 `main`에 직접 push합니다.** 실 운영에 들어가면 `main`을 PR 전용으로 잠급니다(그때부터는 브랜치 → PR → 머지).
+- 대상: `index.html`, `assets/`, `manifest.webmanifest`, `sw.js`, `README.md` 등 (`source/` 제외)
+- 초기 단계라 바로 `main`에 push합니다.
+
+### 백엔드(`source/Code.gs`·`source/Index.html`)를 바꿀 때
+
+1. `main` 최신화 후 브랜치: `git switch -c feat/내용`
+2. 고치고 확인 — 화면(`index.html`)도 함께 고친다면 같은 브랜치에 넣습니다
+3. push 후 **PR**을 만듭니다
+4. PR에 `source/` 파일이 들어 있으면 GitHub(CODEOWNERS)이 `@viaSSH`에게 자동으로 리뷰를 요청합니다
+5. 승수님이 확인 → 머지 → Apps Script 「광림스크립트」에 붙여넣고 **새 버전**으로 배포
+
 - 커밋 메시지 앞에 `feat:` `fix:` `docs:` 같은 꼬리표를 붙입니다.
+
+## Apps Script 변경 알림
+
+- **CODEOWNERS** (`.github/CODEOWNERS`) — `/source/`를 `@viaSSH`의 코드로 지정했습니다. PR이 `source/` 파일(`Code.gs`·`Index.html`)을 바꾸면 GitHub이 자동으로 `@viaSSH`에게 **리뷰를 요청**하고, GitHub 알림(메일·모바일 푸시)으로 와요. (초안(draft) PR은 ready로 바꿀 때 요청됩니다)
+- **GitHub Action** (`.github/workflows/apps-script-notify.yml`) — 저장소에 추가되면 PR에 `@viaSSH` 멘션 댓글(바뀐 파일 목록·반영 안내)도 자동으로 답니다. 지금은 GitHub App에 `workflows` 권한이 없어 GitHub 웹에서 직접 추가해야 해요.
 
 ## 꼭 지킬 것
 
