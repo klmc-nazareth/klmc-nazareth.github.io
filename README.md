@@ -11,7 +11,7 @@
 | `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 홈 화면 설치(PWA) 안내 |
 | `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)을 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`) |
+| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`) |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 로그인 화면 + 모바일 수첩 화면(PWA 설치 안내 제외) |
 
 ## Apps Script 설치 방법
@@ -32,7 +32,8 @@
 
 - 웹앱을 열면 먼저 **로그인 화면**이 나옵니다. 이름과 휴대폰 뒤 4자리가 `전체_주소록`의 활동 단원(제적 제외)과 맞아야만 수첩이 열립니다.
 - 로그인 전에는 명단·연혁·규범 데이터를 서버가 전혀 내려보내지 않습니다.
-- 로그인에 성공하면 HMAC 서명이 들어간 세션 토큰(`{ name, exp, sig }`)을 돌려주고, 브라우저 `localStorage` 에 저장해 만료일까지 자동 로그인됩니다.
+- 로그인에 성공하면 HMAC 서명이 들어간 세션 토큰(`{ name, exp, key, sig }`)을 돌려주고, 브라우저 `localStorage` 에 저장해 만료일까지 자동 로그인됩니다. `key` 는 그 단원의 휴대폰 숫자만 남긴 값으로, 같은 이름(동명이인) 중 본인을 가리키는 식별자입니다. 서명은 `name + exp (+ key)` 전체를 덮습니다.
+- **예전 토큰 호환**: `key` 가 없는 예전 토큰(`{ name, exp, sig }`)도 읽기(`getChoirData`)는 계속 동작합니다. 다만 동명이인을 가릴 수 없으므로 `me` 는 `null`, `needRelogin: true` 로 내려가고 `수정` 탭에서는 "다시 로그인해 주세요" 안내가 뜹니다. 다시 로그인하면 새 토큰(key 포함)을 받아 수정할 수 있습니다.
 - 헤더의 **로그아웃** 을 누르면 저장된 토큰을 지우고 로그인 화면으로 돌아갑니다.
 - 서버는 토큰이 유효해도 현재 `전체_주소록` 에서 활동 중인지 다시 확인합니다. 중도에 제적되면 즉시 차단됩니다.
 
@@ -127,13 +128,32 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
   - 토큰이 없거나 무효·비활동이면 `AUTH_REQUIRED`. 키 빈 값/400자 초과는 `INVALID_INPUT`.
 - `getChoirData` 응답에 `worshipReactions: { [key]: { likeCount, likedByMe, comments:[{id,name,text,at}] } }` 필드가 추가됩니다. 읽기만 할 때는 `찬양_반응` 탭이 없어도 됩니다.
 
+## 내 정보 수정 (`수정` 탭 · `updateMyProfile` · `수정일` P열)
+
+웹앱 맨 끝 **`수정`** 탭에서 로그인한 본인이 자기 기록을 직접 고쳐 저장합니다.
+
+- **화면**: 맨 위 `마지막 수정: 2026-12-19 14:30` (기록이 없으면 `아직 수정 기록이 없어요`) · 읽기 전용 요약(사진/이니셜 · 이름 · 그룹 · 직분 · 파트 · 직책 · 입단일, "그룹·직분·파트·직책·입단일은 관리자가 시트에서 수정해요" 안내) · 입력 폼.
+- **수정 가능 항목**: 생년월일(G) · 휴대폰(I) · 자택전화(J) · 주소(K, 상세 주소 원문) · 가족(L) · 이메일(M) · 사진(N).
+- **읽기 전용(관리자가 시트에서 수정)**: 이름 · 그룹 · 직분 · 파트 · 직책 · 입단일(요청에 있어도 서버가 무시).
+- **사진**: 휴대폰에서 사진을 고르면(`input type=file accept=image/*`) 브라우저 캔버스로 최대 480px JPEG(품질 0.82)로 줄여 미리보기를 띄우고, `저장`을 누르면 `photoDataUrl`로 함께 보냅니다. 서버는 드라이브 `성가대_단원_사진` 폴더에 `{이름}_{시각}.jpg`로 올리고(`ANYONE_WITH_LINK` 보기) `https://lh3.googleusercontent.com/d/{fileId}` 를 N열 사진URL 에 적습니다.
+- **저장**: `updateMyProfile` 호출 → 성공하면 응답의 `me` 로 로컬 `DATA.me`·`DATA.tabs` 를 바로 갱신(다른 탭·상세 모달에도 즉시 반영)하고 `저장했어요` 토스트·`마지막 수정` 갱신. 실패하면 폼 입력값을 유지한 채 오류 메시지를 보여 줍니다. 요청 중에는 버튼을 비활성(`저장 중…`)으로 두어 중복 클릭을 막습니다.
+- **휴대폰 변경**: 휴대폰은 로그인(이름 + 뒤 4자리)에 쓰는 값이라 비울 수 없고, 바꾸면 서버가 새 `key` 로 새 토큰을 발급합니다. 클라이언트가 새 토큰을 `localStorage` 에 저장하고 `다음 로그인부터 새 뒤 4자리로 로그인해요.` 안내를 보여 줍니다.
+- **동명이인**: 토큰의 `name` + `key`(휴대폰 숫자)가 모두 맞는 활동 행만 본인으로 봅니다. 같은 사람의 중복 행(임원·파트 등)은 **전부** 같은 값으로 갱신하고, 같은 이름이라도 번호가 다른 단원은 건드리지 않습니다.
+- **`수정일`(P열)**: 저장할 때마다 본인 행의 P열에 `yyyy-MM-dd HH:mm`(Asia/Seoul)을 기록합니다. A~O는 기존 15열 그대로이고 P열만 추가된 16열입니다(기존 데이터의 P열은 빈칸).
+- **API** (`doPost`, 토큰 `name`+`key` 확인 + `LockService` 쓰기 잠금 5초 대기):
+  - `updateMyProfile { token, fields:{ birth, phone, home, addr, email, family }, photoDataUrl? }` → 허용 필드만 정리·검증(빈 값 허용, 주소 200자·가족 300자·이메일 100자·전화 20자 상한, 이메일은 `@` 앞뒤만 확인하는 느슨한 형식, 전화는 숫자·하이픈만 남김; 휴대폰은 4~15자리 숫자 필요) → 본인 행 전체 갱신 → `{ ok:true, me, updatedAt, token, phoneChanged, photo? }`.
+  - `updateMyPhoto { token, photoDataUrl }` → 사진만 바꿀 때의 `updateMyProfile` 별칭.
+  - `getChoirData` 응답에 `me: { name, groups:[…], duty, part, pos, birth, joined, phone, home, addr(전체 주소), addrShort(시·구 축약), family, email, photo, updatedAt } | null` 과 `needRelogin` 이 추가됩니다. `me` 는 토큰에 `key` 가 있는 본인에게만 내려가고, 다른 단원 목록(`tabs`)의 주소 마스킹(`ADDRESS_MODE`)은 그대로입니다.
+  - `key` 가 없는 예전 토큰 → `AUTH_REQUIRED` (`다시 로그인해 주세요.`). 사진은 `data:image/jpeg|png|webp;base64,…` 만 받고 디코드 후 1.5MB 를 넘으면 `INVALID_INPUT`. 잘못된 입력·빈 수정 요청도 `INVALID_INPUT`.
+- `readMembers_` 의 각 단원에도 `updatedAt: text_(row[15])` (P열)이 포함됩니다.
+
 ## 시트 탭 구성
 
 `SHEET_ID` 스프레드시트(`광림교회 나사렛성가대 전체 주소록 - 메인`)에는 여섯 탭을 둡니다. 관리자 외에는 시트를 직접 열지 않고 웹앱으로 봅니다.
 
 | 탭 | 용도 |
 | --- | --- |
-| `전체_주소록` | 단원 명단 원본 (A~O 15열) |
+| `전체_주소록` | 단원 명단 원본 (A~P 16열 · P열 `수정일`) |
 | `단원_관리` | 신규 대원 등록 입력 폼·이름 검색 (`🎼 성가대 관리` 메뉴) |
 | `찬양_공지` | 주일 찬양·공지 (A~F 6열) |
 | `찬양_반응` | 찬양 좋아요·댓글 (A~F 6열, 첫 쓰기 때 자동 생성) |
@@ -169,7 +189,7 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
 - **인물 사진 확대(라이트박스)**: 헤더 증명사진이 실제로 로드된 단원(이니셜 아바타·로드 실패 사진 제외)은 `cursor: zoom-in`으로 누를 수 있고, 누르면 `rgba(15,23,42,.88)` + blur 배경 위에 큰 사진(`=w1200`)과 이름·소속 캡션이 뜹니다. 닫기: X · 사진 밖 배경 클릭 · ESC · 뒤로가기. 라이트박스는 `history.pushState({ nasaretPhoto: true })`로 한 칸을 따로 쌓아 **뒤로가기 1번이면 라이트박스만 닫히고 상세 모달은 유지**, 한 번 더 누르면 모달이 닫힙니다.
 - **브랜드**: 로그인 화면(`.lg-mark`)·상단(`.hd-mark`) 배지는 파비콘과 같은 교회 로고(`assets/favicon-192.png`)이고, 영문 표기는 `KLMC · NAZARETH CHOIR`입니다.
 
-> 생년월일·이메일·상세 주소는 민감정보라 서버에서 내려보내지 않습니다(상세 주소는 `ADDRESS_MODE` 설정을 따름).
+> 생년월일·이메일·상세 주소는 민감정보라 다른 단원 목록에는 서버에서 내려보내지 않습니다(상세 주소는 `ADDRESS_MODE` 설정을 따름). 로그인한 본인에게만 `me` 로 상세 주소·생년월일·이메일이 내려갑니다.
 
 ## PWA (홈 화면에 앱으로 설치)
 

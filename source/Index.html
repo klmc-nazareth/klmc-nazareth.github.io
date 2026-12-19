@@ -305,6 +305,41 @@
   }
   .lg-note{margin:0; font-size:11px; color:#9AA7B8; line-height:1.6; word-break:keep-all;}
 
+  /* ── 내 정보 수정 ('수정' 탭) ──────────────────── */
+  .edit-top{display:flex;align-items:center;justify-content:flex-start;gap:8px;flex-wrap:wrap;margin:0 2px 10px;}
+  .edit-updated{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:#63748C;background:#fff;border:1px solid #DCE5F0;border-radius:999px;padding:6px 10px;line-height:1.2;}
+  .edit-updated .dot{width:6px;height:6px;border-radius:50%;background:var(--teal);flex:0 0 auto;}
+  .edit-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(20,45,80,.04);}
+  .edit-head{display:flex;gap:13px;align-items:center;}
+  .edit-photo{position:relative;flex:0 0 84px;width:84px;height:102px;border-radius:14px;overflow:hidden;background:linear-gradient(150deg,#E8EEF7,#D8E2F0);display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px -13px rgba(20,45,80,.5);}
+  .edit-photo .ini{font-size:30px;font-weight:800;color:#8CA3BF;}
+  .edit-photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#EDF2F9;}
+  .edit-id{flex:1 1 auto;min-width:0;}
+  .edit-id .nm{font-size:19px;font-weight:800;color:#12233C;letter-spacing:-.4px;line-height:1.25;word-break:keep-all;}
+  .edit-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;}
+  .edit-ro{margin:11px 0 0;padding:9px 11px;border-radius:11px;background:#F5F9FD;border:1px solid #DFE9F5;font-size:11.5px;color:#63748C;line-height:1.55;word-break:keep-all;}
+  .edit-photo-btn{display:inline-flex;align-items:center;gap:5px;margin-top:10px;font-family:inherit;font-size:12px;font-weight:800;letter-spacing:-.1px;color:#2B4C78;background:#F3F7FC;border:1px solid #DCE6F2;border-radius:999px;padding:7px 12px;cursor:pointer;line-height:1.2;}
+  .edit-photo-btn:active{background:#E6EEF9;}
+  .edit-photo-btn:focus-within{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .edit-file{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);border:0;}
+  .edit-form{display:grid;gap:12px;}
+  .edit-field label{display:block;margin:0 0 5px 2px;font-size:11.5px;font-weight:800;color:#5B6C84;letter-spacing:-.05em;}
+  .edit-field input,.edit-field textarea{width:100%;border:1px solid #DCE4EF;border-radius:12px;background:#F5F8FC;padding:11px 13px;font-family:inherit;font-size:15px;line-height:1.45;color:var(--ink);outline:none;-webkit-appearance:none;appearance:none;transition:background .16s,border-color .16s,box-shadow .16s;}
+  .edit-field input{height:46px;}
+  .edit-field textarea{min-height:84px;resize:vertical;}
+  .edit-field input:focus,.edit-field textarea:focus{background:#fff;border-color:#9FB6D2;box-shadow:0 0 0 3px rgba(31,58,95,.08);}
+  .edit-field input::placeholder,.edit-field textarea::placeholder{color:#A2AEC0;}
+  .edit-hint{margin:5px 2px 0;font-size:11px;color:#8A97A8;line-height:1.5;word-break:keep-all;}
+  .edit-msg{margin:12px 0 0;padding:10px 12px;border-radius:11px;font-size:12.5px;font-weight:600;line-height:1.5;word-break:keep-all;}
+  .edit-msg.err{background:#FDF1F1;border:1px solid #F3D2D2;color:#A53B3B;}
+  .edit-msg.ok{background:var(--teal-bg);border:1px solid var(--teal-line);color:#0F6B62;}
+  .edit-actions{display:flex;gap:8px;margin-top:14px;}
+  .edit-save{flex:1 1 auto;height:50px;border:0;border-radius:14px;cursor:pointer;background:linear-gradient(145deg,#26466F 0%,#1F3A5F 60%,#0F5F59 130%);color:#fff;font-family:inherit;font-size:15.5px;font-weight:800;letter-spacing:-.2px;display:flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 12px 22px -13px rgba(20,50,85,.65),inset 0 1px 0 rgba(255,255,255,.14);transition:transform .1s,opacity .16s;}
+  .edit-save:active{transform:scale(.985);}
+  .edit-save[disabled]{opacity:.72;cursor:default;}
+  .edit-save:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .edit-relogin p{margin:0;font-size:13px;color:#46586F;line-height:1.65;word-break:keep-all;}
+
   /* ── 간단한 이용 안내 ─────────────────────────── */
   .lg-guide{
     margin:18px 0 0; padding:12px 12px 11px; border-radius:14px;
@@ -694,6 +729,7 @@
   var elPVSub = document.getElementById('pv-sub');
   var toastTimer = null;
   var refreshing = false;
+  var editState = { saving: false, photoData: '', error: '', ok: '', note: '' };
 
   // 자체 인증(이름 + 휴대폰 뒤 4자리)
   var TOKEN_KEY = 'choir_auth_token';
@@ -776,6 +812,7 @@
     for (var i = 1; i < parts.length; i++) list.push(parts[i]);
     list.push({ key: 'history', label: '연혁', count: 0 });
     list.push({ key: 'rules', label: '규범', count: 0 });
+    list.push({ key: 'edit', label: '수정', count: 0 });
     return list;
   }
 
@@ -783,7 +820,7 @@
     var html = '';
     tabs.forEach(function (t) {
       var on = (t.key === state.tab && (!state.q || state.tab === 'worship')) ? ' on' : '';
-      var hasN = (t.key !== 'history' && t.key !== 'rules' && t.key !== 'worship');
+      var hasN = (t.key !== 'history' && t.key !== 'rules' && t.key !== 'worship' && t.key !== 'edit');
       var n = (hasN && t.count) ? '<span class="n">' + t.count + '</span>' : '';
       html += '<button class="tab' + on + '" type="button" data-tab="' + esc(t.key) + '">' + esc(t.label) + n + '</button>';
     });
@@ -2455,6 +2492,259 @@
     mmSheet.addEventListener('touchcancel', function (e) { mmDragFinish(e, true); }, { passive: true });
   }
 
+  /* ── 내 정보 수정 ('수정' 탭) ─────────────────── */
+  function resetEditState() {
+    editState.saving = false;
+    editState.photoData = '';
+    editState.error = '';
+    editState.ok = '';
+    editState.note = '';
+  }
+
+  function editFieldHTML(id, label, kind, value, placeholder, inputType, hint) {
+    var attrs = 'id="' + id + '" name="' + id + '" autocomplete="off"';
+    if (inputType) attrs += ' type="' + inputType + '"';
+    else if (kind !== 'textarea') attrs += ' type="text"';
+    attrs += ' placeholder="' + esc(placeholder || '') + '"';
+    var control = kind === 'textarea'
+      ? '<textarea ' + attrs + ' rows="2">' + esc(value || '') + '</textarea>'
+      : '<input ' + attrs + ' value="' + esc(value || '') + '">';
+    return '<div class="edit-field"><label for="' + id + '">' + esc(label) + '</label>' + control +
+      (hint ? '<p class="edit-hint">' + esc(hint) + '</p>' : '') + '</div>';
+  }
+
+  function renderEdit() {
+    var head = '<div class="phead"><h2>내 정보 수정</h2><p>로그인한 본인 기록만 고칠 수 있어요</p></div>';
+    var me = (DATA && DATA.me) || null;
+
+    if (!me) {
+      var why = editState.error || '이 기기에 남아 있는 예전 로그인 정보로는 본인 정보를 불러오지 못했어요. 다시 로그인하면 내 정보를 고칠 수 있어요.';
+      return head +
+        '<div class="edit-card">' +
+          '<div class="edit-relogin">' +
+            '<p><b>다시 로그인해 주세요.</b><br>' + esc(why) + '</p>' +
+            '<div class="edit-actions"><button class="edit-save" type="button" data-edit-relogin id="edit-relogin-btn">다시 로그인</button></div>' +
+          '</div>' +
+        '</div>';
+    }
+
+    var updated = me.updatedAt
+      ? '<div class="edit-updated" id="edit-updated"><span class="dot" aria-hidden="true"></span><span>마지막 수정: ' + esc(me.updatedAt) + '</span></div>'
+      : '<div class="edit-updated" id="edit-updated"><span class="dot" aria-hidden="true"></span><span>아직 수정 기록이 없어요</span></div>';
+
+    var photoSrc = editState.photoData || (me.photo ? thumbUrl(me.photo) : '');
+    var photoHtml = '<div class="edit-photo" id="edit-photo-box">' +
+        '<span class="ini" aria-hidden="true"' + (photoSrc ? ' style="display:none"' : '') + '>' + esc(initial(me.name)) + '</span>' +
+        (photoSrc ? '<img id="edit-photo-img" src="' + esc(photoSrc) + '" alt="' + esc(me.name) + ' 사진">' : '') +
+      '</div>';
+
+    var tags = '';
+    (me.groups || []).forEach(function (g) { tags += '<span class="mm-tag">' + esc(g) + '</span>'; });
+    if (me.duty) tags += '<span class="mm-tag t-teal">' + esc(me.duty) + '</span>';
+    if (me.part) tags += '<span class="mm-tag">' + esc(me.part) + '</span>';
+    if (me.pos) tags += '<span class="mm-tag">' + esc(me.pos) + '</span>';
+    var ji = joinedInfo(me.joined);
+
+    var summary = '<div class="edit-card">' +
+        '<div class="edit-head">' + photoHtml +
+          '<div class="edit-id">' +
+            '<div class="nm">' + esc(me.name) + '</div>' +
+            (tags ? '<div class="edit-tags">' + tags + '</div>' : '') +
+            (ji ? '<div class="edit-hint" style="margin:7px 0 0">입단일 ' + esc(ji.label) + (ji.tenure ? ' · ' + esc(ji.tenure) : '') + '</div>' : '') +
+          '</div>' +
+        '</div>' +
+        '<div class="edit-ro">그룹 · 직분 · 파트 · 직책 · 입단일은 관리자가 시트에서 수정해요.</div>' +
+        '<input class="edit-file" type="file" id="edit-photo-input" accept="image/*" aria-label="사진 고르기">' +
+        '<label class="edit-photo-btn" for="edit-photo-input">사진 바꾸기</label>' +
+        '<span class="edit-hint" id="edit-photo-note" style="display:inline-block;margin-left:8px">' + (editState.photoData ? '새 사진은 저장을 누르면 반영돼요' : '사진은 최대 480px로 줄여서 저장해요') + '</span>' +
+      '</div>';
+
+    var form = '<div class="edit-card">' +
+        '<div class="edit-form">' +
+          editFieldHTML('edit-birth', '생년월일', 'input', me.birth, '예: 1990-01-01', 'text') +
+          editFieldHTML('edit-phone', '휴대폰', 'input', me.phone, '010-1234-5678', 'tel', '휴대폰을 바꾸면 다음 로그인부터 새 번호 뒤 4자리로 로그인해요.') +
+          editFieldHTML('edit-home', '자택전화', 'input', me.home, '02-000-0000', 'tel') +
+          editFieldHTML('edit-addr', '주소', 'textarea', me.addr, '서울 서초구 ...') +
+          editFieldHTML('edit-email', '이메일', 'input', me.email, 'name@example.com', 'email') +
+          editFieldHTML('edit-family', '가족', 'textarea', me.family, '예: 김영희(아내), 홍길동(아들)', null, '관계 단어(남편·언니 등)는 정렬 순서에만 쓰여요. 쉼표로 구분해 주세요.') +
+        '</div>' +
+        '<p class="edit-msg ' + (editState.error ? 'err' : 'ok') + '" id="edit-msg" role="' + (editState.error ? 'alert' : 'status') + '"' + ((editState.error || editState.ok) ? '' : ' hidden') + '>' + esc(editState.error || editState.ok || '') + '</p>' +
+        (editState.note ? '<p class="edit-hint" id="edit-note">' + esc(editState.note) + '</p>' : '') +
+        '<div class="edit-actions">' +
+          '<button class="edit-save" type="button" id="edit-save"' + (editState.saving ? ' disabled' : '') + '>' + (editState.saving ? '저장 중…' : '저장') + '</button>' +
+        '</div>' +
+      '</div>';
+
+    return head + '<div class="edit-top">' + updated + '</div>' + summary + form;
+  }
+
+  function rerenderEdit() {
+    if (state.tab !== 'edit' || !DATA) return;
+    elBody.innerHTML = renderEdit();
+  }
+
+  function setEditMsg(kind, text) {
+    var node = document.getElementById('edit-msg');
+    if (!node) return;
+    if (!text || !kind) { node.hidden = true; node.textContent = ''; return; }
+    node.hidden = false;
+    node.className = 'edit-msg ' + (kind === 'ok' ? 'ok' : 'err');
+    node.setAttribute('role', kind === 'ok' ? 'status' : 'alert');
+    node.textContent = text;
+  }
+
+  function setEditSaving(on) {
+    editState.saving = !!on;
+    var btn = document.getElementById('edit-save');
+    if (btn) { btn.disabled = !!on; btn.textContent = on ? '저장 중…' : '저장'; }
+    var input = document.getElementById('edit-photo-input');
+    if (input) input.disabled = !!on;
+  }
+
+  function collectEditFields() {
+    function v(id) {
+      var node = document.getElementById(id);
+      return node ? String(node.value || '').replace(/^\s+|\s+$/g, '') : '';
+    }
+    return {
+      birth: v('edit-birth'), phone: v('edit-phone'), home: v('edit-home'),
+      addr: v('edit-addr'), email: v('edit-email'), family: v('edit-family')
+    };
+  }
+
+  // 저장 성공 후 DATA.me 와 명단(DATA.tabs)을 서버 응답 기준으로 맞춥니다.
+  function applyMeUpdate(me, oldName, oldPhoneDigits) {
+    if (!me) { DATA.me = null; return; }
+    var oldKey = digits(oldPhoneDigits);
+    var newKey = digits(me.phone);
+    DATA.me = me;
+    DATA.needRelogin = false;
+    DATA.tabs.forEach(function (t) {
+      (t.sections || []).forEach(function (s) {
+        (s.members || []).forEach(function (m) {
+          if (m.name !== oldName) return;
+          var mk = digits(m.phone);
+          // 같은 이름의 다른 단원(동명이인)은 건드리지 않습니다.
+          if (oldKey) { if (mk !== oldKey && mk !== newKey) return; }
+          else if (mk !== newKey) return;
+          m.phone = me.phone;
+          m.home = me.home;
+          m.family = me.family;
+          m.photo = me.photo;
+          if (Object.prototype.hasOwnProperty.call(me, 'addrShort')) m.addr = me.addrShort;
+          m.updatedAt = me.updatedAt;
+        });
+      });
+    });
+    indexMembers(DATA);
+  }
+
+  function handleEditPhoto(file) {
+    if (!file) return;
+    if (!/^image\//.test(String(file.type || ''))) {
+      editState.error = '사진 파일만 고를 수 있어요.';
+      setEditMsg('err', editState.error);
+      return;
+    }
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var max = 480;
+          var w = img.naturalWidth || img.width || max;
+          var h = img.naturalHeight || img.height || max;
+          var scale = Math.min(1, max / Math.max(w, h));
+          var cw = Math.max(1, Math.round(w * scale));
+          var ch = Math.max(1, Math.round(h * scale));
+          var cv = document.createElement('canvas');
+          cv.width = cw; cv.height = ch;
+          var ctx = cv.getContext('2d');
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fillRect(0, 0, cw, ch);
+          ctx.drawImage(img, 0, 0, cw, ch);
+          var dataUrl = cv.toDataURL('image/jpeg', 0.82);
+          editState.photoData = dataUrl;
+          editState.error = '';
+          editState.ok = '';
+          setEditMsg('', '');
+          var box = document.getElementById('edit-photo-box');
+          if (box) {
+            var im = document.getElementById('edit-photo-img');
+            if (!im) {
+              im = document.createElement('img');
+              im.id = 'edit-photo-img';
+              var ini = box.querySelector('.ini');
+              if (ini) ini.style.display = 'none';
+              box.appendChild(im);
+            }
+            im.src = dataUrl;
+            im.alt = (DATA && DATA.me ? DATA.me.name : '') + ' 사진';
+          }
+          var note = document.getElementById('edit-photo-note');
+          if (note) note.textContent = '새 사진은 저장을 누르면 반영돼요';
+        } catch (e1) {
+          editState.error = '사진을 처리하지 못했어요. 다른 사진을 골라 주세요.';
+          setEditMsg('err', editState.error);
+        }
+      };
+      img.onerror = function () {
+        editState.error = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.';
+        setEditMsg('err', editState.error);
+      };
+      img.src = reader.result;
+    };
+    reader.onerror = function () {
+      editState.error = '사진을 읽지 못했어요. 다른 사진을 골라 주세요.';
+      setEditMsg('err', editState.error);
+    };
+    reader.readAsDataURL(file);
+  }
+
+  function submitEdit() {
+    if (editState.saving || !DATA || !DATA.me) return;
+    var fields = collectEditFields();
+    var payload = { action: 'updateMyProfile', token: getSavedToken(), fields: fields };
+    if (editState.photoData) payload.photoDataUrl = editState.photoData;
+    editState.error = '';
+    editState.ok = '';
+    editState.note = '';
+    setEditSaving(true);
+    setEditMsg('', '');
+    apiPost(payload, function (res) {
+      if (res && res.ok) {
+        setEditSaving(false);
+        var oldName = DATA.me.name;
+        var oldPhoneDigits = digits(DATA.me.phone);
+        if (res.token) saveToken(res.token);
+        applyMeUpdate(res.me, oldName, oldPhoneDigits);
+        editState.photoData = '';
+        editState.ok = '저장했어요';
+        editState.note = res.phoneChanged ? '다음 로그인부터 새 뒤 4자리로 로그인해요.' : '';
+        rerenderEdit();
+        toast('저장했어요');
+        return;
+      }
+      var err = (res && res.error) || { code: 'ERROR', detail: '저장하지 못했습니다.' };
+      if (err.code === 'AUTH_REQUIRED') {
+        editState.saving = false;
+        saveToken('');
+        DATA.me = null;
+        DATA.needRelogin = true;
+        editState.error = err.detail || '다시 로그인해 주세요.';
+        rerenderEdit();
+        return;
+      }
+      setEditSaving(false);
+      editState.error = err.detail || '저장하지 못했습니다.';
+      setEditMsg('err', editState.error);
+    }, function () {
+      setEditSaving(false);
+      editState.error = '서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
+      setEditMsg('err', editState.error);
+    });
+  }
+
   /* ── 화면 그리기 ─────────────────────────────── */
   function bodyHTML() {
     var key = state.tab;
@@ -2463,6 +2753,7 @@
     if (state.q) return renderSearch();
     if (key === 'history') return renderHistory();
     if (key === 'rules') return renderRules();
+    if (key === 'edit') return renderEdit();
     return renderPart(key);
   }
 
@@ -2502,6 +2793,7 @@
   function switchTab(key) {
     state.tab = key;
     state.q = '';
+    resetEditState();
     state.wLimit = WORSHIP_PAGE;
     if (key === 'worship') state.wFilter = 'all';
     elQ.value = '';
@@ -2634,6 +2926,7 @@
 
   // 로그인 화면으로 돌아갑니다. (토큰 삭제는 호출하는 쪽에서 먼저 처리)
   function showLogin(msg) {
+    resetEditState();
     DATA = null;
     tabs = [];
     state.tab = '';
@@ -2658,6 +2951,7 @@
 
   function enterApp(res) {
     DATA = res;
+    resetEditState();
     if (!DATA.worshipReactions) DATA.worshipReactions = {};
     indexMembers(DATA);
     indexWorships(DATA);
@@ -2773,6 +3067,7 @@
   /* ── 새로고침 (현재 탭·검색어 유지) ─────────────── */
   function refresh() {
     if (refreshing) return;
+    resetEditState();
     refreshing = true;
     elRefresh.classList.add('on');
     elRefresh.disabled = true;
@@ -2843,6 +3138,10 @@
   });
 
   elBody.addEventListener('click', function (e) {
+    var editRelogin = e.target.closest ? e.target.closest('[data-edit-relogin]') : null;
+    if (editRelogin) { logout(); return; }
+    var editSave = e.target.closest ? e.target.closest('#edit-save') : null;
+    if (editSave) { submitEdit(); return; }
     var vtab = e.target.closest ? e.target.closest('[data-vsrc]') : null;
     if (vtab) {
       setWorshipSource(vtab.closest ? vtab.closest('.wcard') : null, vtab.getAttribute('data-vsrc'));
@@ -2912,6 +3211,14 @@
     var hideAfter = (top - 12) > (cur + 8) && (top - 12) > HDR_HIDE_ZONE;
     var y = hideAfter ? (top - 12) : (top - hh - 10);
     window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' });
+  });
+
+  elBody.addEventListener('change', function (e) {
+    if (e.target && e.target.id === 'edit-photo-input') {
+      var file = e.target.files && e.target.files[0];
+      if (file) handleEditPhoto(file);
+      try { e.target.value = ''; } catch (e1) { /* 무시 */ }
+    }
   });
 
   elBody.addEventListener('keydown', function (e) {

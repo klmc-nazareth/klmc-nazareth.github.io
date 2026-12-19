@@ -3,7 +3,8 @@
  * ------------------------------------------------------------------
  * 데이터는 스프레드시트에서 그대로 관리하고, 단원분들은 이 웹앱으로만 봅니다.
  *   · 전체_주소록  : 단원 명단 (A번호 B그룹 C이름 D직분 E파트 F직책 G생년월일 H입단일
- *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태)
+ *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태 P수정일)
+ *                   P열(수정일)은 단원이 웹앱 '수정' 탭에서 내 정보를 저장할 때 자동으로 기록됩니다.
  *   · 나사렛_연혁  : B열에 연혁 (날짜 줄 + 설명 줄)
  *   · 나사렛_규범  : B열에 규범 (제N장 / 제N조 / 본문)
  *   · 찬양_공지    : 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
@@ -27,6 +28,8 @@
  *      - action:'toggleWorshipLike'    → 찬양 좋아요 토글
  *      - action:'addWorshipComment'    → 찬양 댓글 등록
  *      - action:'deleteWorshipComment' → 본인 찬양 댓글 삭제
+ *      - action:'updateMyProfile' → 본인 정보(생년월일·휴대폰·자택전화·주소·이메일·가족·사진) 수정
+ *      - action:'updateMyPhoto'   → 본인 사진만 수정 (updateMyProfile 의 별칭)
  *      - doGet ?action=ping → { ok:true }
  *    구글 회색 경고 배너 없이 고정 도메인에서 열리고, localStorage 토큰이 유지됩니다.
  *
@@ -89,7 +92,27 @@ const AUTH_TOKEN_DAYS = 30;      // 로그인 세션 토큰 유효 기간(일)
 const AUTH_SECRET_PROP = 'CHOIR_AUTH_SECRET';   // HMAC 서명 비밀값을 둘 스크립트 속성 이름
 
 const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
-const MASTER_COLUMNS = 15;            // 전체_주소록 A~O
+const MASTER_COLUMNS = 15;            // 전체_주소록 A~O (registerMember 가 쓰는 열 수)
+const MASTER_READ_COLUMNS = 16;       // 전체_주소록 A~P (P열 = 수정일)
+const EDITED_COL = 16;                // P열: 마지막 수정 시각 (yyyy-MM-dd HH:mm)
+const EDITED_HEADER = '수정일';
+const PROFILE_PHOTO_COL = 14;         // N열: 사진URL
+const PROFILE_PHOTO_FOLDER = '성가대_단원_사진';
+const PROFILE_PHOTO_MAX_BYTES = 1572864;   // 사진 dataURL 디코드 크기 상한 (1.5MB)
+const PROFILE_LOCK_MS = 5000;          // 정보 수정 잠금 대기(ms)
+
+/**
+ * 단원 본인이 '수정' 탭에서 고칠 수 있는 항목만 모아 둡니다. (키 → 전체_주소록 열/길이 상한)
+ * 이름·그룹·직분·파트·직책·입단일·상태는 여기에 없으므로 요청에 있어도 무시됩니다.
+ */
+const PROFILE_FIELDS = {
+  birth:  { col: 7,  max: 20,  label: '생년월일' },
+  phone:  { col: 9,  max: 20,  label: '휴대폰' },
+  home:   { col: 10, max: 20,  label: '자택전화' },
+  addr:   { col: 11, max: 200, label: '주소' },
+  family: { col: 12, max: 300, label: '가족' },
+  email:  { col: 13, max: 100, label: '이메일' }
+};
 
 const GROUPS = ['임원', '상임위원', '전공자위원', '운영위원',
   '소프라노1', '소프라노2', '앨토1', '앨토2',
@@ -182,6 +205,10 @@ function doPost(e) {
       res = addWorshipComment(body.token, body.key, body.text);
     } else if (action === 'deleteWorshipComment') {
       res = deleteWorshipComment(body.token, body.id);
+    } else if (action === 'updateMyProfile') {
+      res = updateMyProfile(body.token, body.fields, body.photoDataUrl);
+    } else if (action === 'updateMyPhoto') {
+      res = updateMyProfile(body.token, null, body.photoDataUrl || body.dataUrl);
     } else {
       res = { ok: false, error: { code: 'ERROR', detail: '요청을 처리할 수 없습니다.' } };
     }
@@ -246,9 +273,9 @@ function loginChoir(name, last4) {
     }
 
     const ss = getSpreadsheet_();
-    const memberName = findActiveMember_(ss, cleanName, clean4);
+    const found = findActiveMember_(ss, cleanName, clean4);
 
-    if (!memberName) {
+    if (!found) {
       const n = nameFails + 1;
       const a = actorFails + 1;
       cache.put(nameKey, String(n), AUTH_LOCK_SECONDS);
@@ -268,8 +295,9 @@ function loginChoir(name, last4) {
     cache.remove(nameKey);
     if (actorKey) cache.remove(actorKey);
 
-    const token = createToken_(memberName);
-    return buildChoirPayload_(ss, memberName, token);
+    const memberName = found.name;
+    const token = createToken_(memberName, found.key);
+    return buildChoirPayload_(ss, memberName, token, found.key);
   } catch (err) {
     return { ok: false, error: describeError_(err) };
   }
@@ -283,10 +311,11 @@ function loginChoir(name, last4) {
  */
 function getChoirData(token) {
   try {
-    const memberName = verifyToken_(token);
-    if (!memberName) {
+    const auth = verifyToken_(token);
+    if (!auth) {
       return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '로그인이 필요합니다.' } };
     }
+    const memberName = auth.name;
 
     const ss = getSpreadsheet_();
     // 토큰이 유효해도 지금 활동 중인 단원인지 다시 확인합니다 (중도 제적 시 즉시 차단).
@@ -294,7 +323,7 @@ function getChoirData(token) {
       return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '활동 중인 단원 정보를 찾을 수 없습니다. 다시 로그인해 주세요.' } };
     }
 
-    return buildChoirPayload_(ss, memberName, token);
+    return buildChoirPayload_(ss, memberName, token, auth.key || '');
   } catch (err) {
     return { ok: false, error: describeError_(err) };
   }
@@ -307,9 +336,21 @@ function getChoirData(token) {
  * @param {string} token  세션 토큰
  * @return {Object}
  */
-function buildChoirPayload_(ss, memberName, token) {
+function buildChoirPayload_(ss, memberName, token, tokenKey) {
   const members = readMembers_(ss);
   const warnings = [];
+  const key = tokenKey ? String(tokenKey) : '';
+
+  // 본인 정보(수정 탭용 상세). 토큰에 단원 식별자(key = 휴대폰 숫자)가 있는 새 토큰에만 내려보냅니다.
+  // 예전 토큰(key 없음)은 동명이인을 가릴 수 없으므로 me 를 null 로 두고 다시 로그인을 안내합니다.
+  let me = null;
+  if (key) {
+    try {
+      me = buildMe_(ss, memberName, key);
+    } catch (e) {
+      warnings.push('내 정보를 읽지 못했습니다 (' + errText_(e) + ')');
+    }
+  }
 
   let history = { intro: '', items: [] };
   let rules = { meta: '', blocks: [] };
@@ -347,6 +388,8 @@ function buildChoirPayload_(ss, memberName, token) {
     rules: rules,
     worships: worships,
     worshipReactions: worshipReactions,
+    me: me,
+    needRelogin: !me,
     warnings: warnings,
     generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
   };
@@ -393,25 +436,37 @@ function authSecret_() {
   return secret;
 }
 
-/** name + exp 를 HMAC-SHA256 으로 서명해 돌려줍니다. */
-function signAuth_(name, exp) {
+/**
+ * name + exp (+ key) 를 HMAC-SHA256 으로 서명해 돌려줍니다.
+ *  · key 가 있으면 서명에 함께 넣어 토큰의 단원 식별자를 보호합니다.
+ *  · key 가 없으면 예전 토큰과 같은 서명(name + exp)이라 예전 토큰도 계속 검증됩니다.
+ */
+function signAuth_(name, exp, key) {
   // 한글 이름이 '?' 로 뭉개지지 않도록 입력과 비밀값을 모두 UTF-8 바이트로 넣습니다.
+  const payload = key ? (name + '\n' + exp + '\n' + key) : (name + '\n' + exp);
   const bytes = Utilities.computeHmacSha256Signature(
-    Utilities.newBlob(name + '\n' + exp).getBytes(),
+    Utilities.newBlob(payload).getBytes(),
     Utilities.newBlob(authSecret_()).getBytes());
   return Utilities.base64EncodeWebSafe(bytes);
 }
 
-/** { name, exp, sig } 를 base64 로 묶어 세션 토큰을 만듭니다. */
-function createToken_(name) {
+/**
+ * { name, exp, key, sig } 를 base64 로 묶어 세션 토큰을 만듭니다.
+ * key = 단원 휴대폰 숫자만 (동명이인 중 본인을 가리키는 식별자).
+ */
+function createToken_(name, key) {
   const exp = Date.now() + AUTH_TOKEN_DAYS * 24 * 60 * 60 * 1000;
-  const body = { name: name, exp: exp, sig: signAuth_(name, exp) };
+  const safeKey = key ? String(key).replace(/[^0-9]/g, '') : '';
+  const body = { name: name, exp: exp, key: safeKey, sig: signAuth_(name, exp, safeKey) };
   // JSON 문자열을 UTF-8 바이트로 바꿔 base64 로 묶습니다.
   // (문자열을 그대로 base64EncodeWebSafe 하면 한글이 '?' 로 깨져서 토큰의 이름이 사라집니다.)
   return Utilities.base64EncodeWebSafe(Utilities.newBlob(JSON.stringify(body)).getBytes());
 }
 
-/** 토큰을 풀어 서명·만료를 확인하고 단원 이름을 돌려줍니다. 틀리면 null. */
+/**
+ * 토큰을 풀어 서명·만료를 확인하고 { name, key } 를 돌려줍니다. 틀리면 null.
+ *  · 예전 토큰(key 없음)은 key:'' 로 돌려줍니다. (읽기는 되고 수정은 다시 로그인 필요)
+ */
 function verifyToken_(token) {
   if (!token || typeof token !== 'string') return null;
   try {
@@ -421,47 +476,51 @@ function verifyToken_(token) {
     if (typeof body.exp !== 'number' || !isFinite(body.exp)) return null;
     if (typeof body.sig !== 'string' || !body.sig) return null;
     if (Date.now() > body.exp) return null;
-    if (signAuth_(body.name, body.exp) !== body.sig) return null;
-    return body.name;
+    const key = typeof body.key === 'string' ? body.key.replace(/[^0-9]/g, '') : '';
+    if (signAuth_(body.name, body.exp, key) !== body.sig) return null;
+    return { name: body.name, key: key };
   } catch (e) {
     return null;
   }
 }
 
-/**
- * 전체_주소록에서 제적되지 않은 단원 중 이름과 휴대폰 뒤 4자리가 맞는 사람을 찾습니다.
- * @return {string|null} 맞는 단원 이름 (없으면 null)
- */
-function findActiveMember_(ss, name, last4) {
+/** 전체_주소록 2행~끝을 A~P(16열)로 읽어 돌려줍니다. */
+function readMasterRows_(ss) {
   const sh = ss.getSheetByName(MASTER_SHEET);
   if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
 
   const lastRow = sh.getLastRow();
-  if (lastRow < 2) return null;
+  if (lastRow < 2) return [];
+  return sh.getRange(2, 1, lastRow - 1, MASTER_READ_COLUMNS).getValues();
+}
 
-  const values = sh.getRange(2, 1, lastRow - 1, MASTER_COLUMNS).getValues();
+/** 값에서 숫자만 남깁니다. (휴대폰·자택전화 비교용) */
+function digitsOf_(v) {
+  return text_(v).replace(/[^0-9]/g, '');
+}
+
+/**
+ * 전체_주소록에서 제적되지 않은 단원 중 이름과 휴대폰 뒤 4자리가 맞는 사람을 찾습니다.
+ * @return {{name:string, key:string}|null} 맞는 단원 이름과 휴대폰 숫자(key), 없으면 null
+ */
+function findActiveMember_(ss, name, last4) {
+  const values = readMasterRows_(ss);
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
     const rowName = text_(row[2]);
     const status = text_(row[14]);
     if (!rowName || status === '제적') continue;
     if (rowName !== name) continue;
-    const phone = text_(row[8]).replace(/[^0-9]/g, '');
+    const phone = digitsOf_(row[8]);
     if (phone.length < 4) continue;
-    if (phone.slice(-4) === last4) return rowName;
+    if (phone.slice(-4) === last4) return { name: rowName, key: phone };
   }
   return null;
 }
 
 /** 이름이 현재 '활동 중'(제적 아님) 단원으로 전체_주소록에 있는지 확인합니다. */
 function hasActiveMember_(ss, name) {
-  const sh = ss.getSheetByName(MASTER_SHEET);
-  if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
-
-  const lastRow = sh.getLastRow();
-  if (lastRow < 2) return false;
-
-  const values = sh.getRange(2, 1, lastRow - 1, MASTER_COLUMNS).getValues();
+  const values = readMasterRows_(ss);
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
     const rowName = text_(row[2]);
@@ -469,6 +528,64 @@ function hasActiveMember_(ss, name) {
     if (rowName === name && status !== '제적') return true;
   }
   return false;
+}
+
+/**
+ * 본인 정보(수정 탭용)를 전체_주소록에서 모읍니다.
+ *  · 이름이 같고 휴대폰 숫자가 key 와 같은 활동 행을 모두 합칩니다 (임원·파트 등 중복 행).
+ *  · 본인에게만 내려가는 값이라 상세 주소·생년월일·이메일을 그대로 담습니다.
+ * @return {Object|null} 맞는 행이 없으면 null
+ */
+function buildMe_(ss, name, key) {
+  const rows = readMasterRows_(ss);
+  const mine = [];
+  for (let i = 0; i < rows.length; i++) {
+    const row = rows[i];
+    if (text_(row[2]) !== name) continue;
+    if (text_(row[14]) === '제적') continue;
+    if (!key || digitsOf_(row[8]) !== key) continue;
+    mine.push(row);
+  }
+  if (!mine.length) return null;
+
+  function firstText(col) {
+    for (let i = 0; i < mine.length; i++) {
+      const v = text_(mine[i][col]);
+      if (v) return v;
+    }
+    return '';
+  }
+
+  const groups = [];
+  mine.forEach(function (row) {
+    const g = text_(row[1]);
+    if (g && groups.indexOf(g) < 0) groups.push(g);
+  });
+
+  let updatedAt = '';
+  mine.forEach(function (row) {
+    const u = text_(row[15]);
+    if (u && u > updatedAt) updatedAt = u;   // 'yyyy-MM-dd HH:mm' 문자열은 사전순이 곧 시간순
+  });
+
+  const addrRaw = firstText(10);
+  return {
+    name: name,
+    groups: groups,
+    duty: firstText(3),
+    part: firstText(4),
+    pos: firstText(5),
+    birth: firstText(6),
+    joined: firstText(7),
+    phone: firstText(8),
+    home: firstText(9),
+    addr: addrRaw,
+    addrShort: formatAddress_(addrRaw, ADDRESS_MODE),   // 다른 탭·카드에 보여 줄 시·구 축약 주소
+    family: firstText(11),
+    email: firstText(12),
+    photo: photoUrl_(firstText(13)),
+    updatedAt: updatedAt
+  };
 }
 
 /* ==================================================================
@@ -487,7 +604,7 @@ function readMembers_(ss) {
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
 
-  const values = sh.getRange(2, 1, lastRow - 1, MASTER_COLUMNS).getValues();
+  const values = sh.getRange(2, 1, lastRow - 1, MASTER_READ_COLUMNS).getValues();
   const members = [];
 
   for (let i = 0; i < values.length; i++) {
@@ -510,6 +627,7 @@ function readMembers_(ss) {
       addr: formatAddress_(row[10], ADDRESS_MODE), // 주소 (설정에 따라 숨김·축약·표시)
       family: text_(row[11]),         // 가족
       photo: photoUrl_(row[13]),      // 사진 URL
+      updatedAt: text_(row[15]),      // 마지막 수정 시각 (P열)
       status: status || '활동'
     });
   }
@@ -924,10 +1042,10 @@ function readWorshipReactions_(ss, viewerName) {
   return out;
 }
 
-/** 쓰기 잠금을 잡고 fn 을 실행합니다. (대기 REACTION_LOCK_MS) */
-function withReactionLock_(fn) {
+/** 쓰기 잠금을 잡고 fn 을 실행합니다. (대기 ms) */
+function withScriptLock_(fn, ms) {
   const lock = LockService.getScriptLock();
-  lock.waitLock(REACTION_LOCK_MS);
+  lock.waitLock(ms || REACTION_LOCK_MS);
   try {
     return fn();
   } finally {
@@ -935,12 +1053,17 @@ function withReactionLock_(fn) {
   }
 }
 
+/** 쓰기 잠금을 잡고 fn 을 실행합니다. (대기 REACTION_LOCK_MS) */
+function withReactionLock_(fn) {
+  return withScriptLock_(fn, REACTION_LOCK_MS);
+}
+
 /** 쓰기 요청 공통 확인: 토큰·활동 단원. 통과하면 이름, 아니면 null */
 function reactionMember_(ss, token) {
-  const memberName = verifyToken_(token);
-  if (!memberName) return null;
-  if (!hasActiveMember_(ss, memberName)) return null;
-  return memberName;
+  const auth = verifyToken_(token);
+  if (!auth || !auth.name) return null;
+  if (!hasActiveMember_(ss, auth.name)) return null;
+  return auth.name;
 }
 
 /** 찬양 키 정리·검증. 문제가 있으면 오류 객체, 괜찮으면 문자열을 돌려줍니다. */
@@ -1063,6 +1186,198 @@ function deleteWorshipComment(token, id) {
       });
       return { ok: true, id: cleanId, commentCount: count };
     });
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
+}
+
+/* ==================================================================
+ *  내 정보 수정 ('수정' 탭) — updateMyProfile
+ *  · 로그인 토큰의 name + key(휴대폰 숫자)로 본인 행(중복 행 포함)을 찾아
+ *    생년월일(G)·휴대폰(I)·자택전화(J)·주소(K)·가족(L)·이메일(M)·사진(N)만 고칩니다.
+ *  · 이름·그룹·직분·파트·직책·입단일·상태는 이 함수가 건드리지 않습니다.
+ *  · 저장한 시각을 P열(수정일)에 'yyyy-MM-dd HH:mm' 로 기록합니다.
+ * ================================================================== */
+
+/** 오류 객체({ ok:false, error })인지 확인합니다. */
+function isProfileError_(v) {
+  return !!(v && v.ok === false && v.error);
+}
+
+/**
+ * 허용된 필드만 정리·검증합니다.
+ *  · fields 에 있는 항목만 돌려줍니다. (없는 항목은 건드리지 않음)
+ *  · 허용 목록(PROFILE_FIELDS) 밖의 이름·그룹·직분·파트·직책·입단일·상태 등은 무시합니다.
+ * @return {{ok:true, values:Object}|Object} 정리된 값 또는 INVALID_INPUT 오류
+ */
+function cleanProfileFields_(fields) {
+  const out = {};
+  if (fields === null || fields === undefined) return { ok: true, values: out };
+  if (typeof fields !== 'object' || Array.isArray(fields)) {
+    return invalidInput_('수정할 내용을 읽을 수 없습니다.');
+  }
+  const keys = Object.keys(PROFILE_FIELDS);
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i];
+    if (!Object.prototype.hasOwnProperty.call(fields, k)) continue;
+    const def = PROFILE_FIELDS[k];
+    let s = String(fields[k] === null || fields[k] === undefined ? '' : fields[k])
+      .replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
+
+    if (k === 'phone') {
+      // 휴대폰은 로그인(이름 + 뒤 4자리)에 쓰는 값이라 비울 수 없습니다.
+      if (!s) return invalidInput_('휴대폰 번호는 비울 수 없습니다. 로그인에 쓰여요.');
+      s = s.replace(/[^0-9-]/g, '').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+      const d = s.replace(/[^0-9]/g, '');
+      if (d.length < 4) return invalidInput_('휴대폰 번호를 확인해 주세요.');
+      if (d.length > 15) return invalidInput_('휴대폰 번호가 너무 깁니다.');
+    } else if (k === 'home') {
+      s = s.replace(/[^0-9-]/g, '').replace(/-+/g, '-').replace(/^-+|-+$/g, '');
+      if (s.replace(/[^0-9]/g, '').length > 15) return invalidInput_('자택전화 번호가 너무 깁니다.');
+    } else if (k === 'email') {
+      // 너그럽게: 공백 없이 '@' 앞뒤가 있으면 허용합니다.
+      if (s && !/^[^\s@]+@[^\s@]+$/.test(s)) return invalidInput_('이메일 형식을 확인해 주세요.');
+    } else if (k === 'addr') {
+      s = s.replace(/\s+/g, ' ');
+    }
+
+    if (s.length > def.max) {
+      return invalidInput_(def.label + ' 항목은 ' + def.max + '자까지 입력할 수 있습니다.');
+    }
+    out[k] = s;
+  }
+  return { ok: true, values: out };
+}
+
+/**
+ * 사진 dataURL(data:image/jpeg;base64,...)을 검사해 바이트로 풀어 줍니다.
+ * 빈 값이면 null(사진 변경 없음). 잘못되었거나 크면 INVALID_INPUT 오류.
+ */
+function parsePhotoDataUrl_(dataUrl) {
+  if (dataUrl === null || dataUrl === undefined || dataUrl === '') return null;
+  if (typeof dataUrl !== 'string') return invalidInput_('사진을 읽을 수 없습니다.');
+  const m = dataUrl.match(/^data:(image\/(?:jpeg|jpg|png|webp));base64,([A-Za-z0-9+/=\s]+)$/i);
+  if (!m) return invalidInput_('사진 형식을 읽을 수 없습니다. (JPEG · PNG · WEBP)');
+  const mime = m[1].toLowerCase() === 'image/jpg' ? 'image/jpeg' : m[1].toLowerCase();
+  let bytes;
+  try {
+    bytes = Utilities.base64Decode(m[2].replace(/\s+/g, ''));
+  } catch (e) {
+    return invalidInput_('사진을 읽지 못했습니다.');
+  }
+  if (!bytes || !bytes.length) return invalidInput_('사진이 비어 있습니다.');
+  if (bytes.length > PROFILE_PHOTO_MAX_BYTES) {
+    return invalidInput_('사진이 너무 큽니다. 1.5MB 이하로 올려 주세요.');
+  }
+  const ext = mime === 'image/png' ? 'png' : (mime === 'image/webp' ? 'webp' : 'jpg');
+  return { ok: true, bytes: bytes, mime: mime, ext: ext };
+}
+
+/** 사진을 두는 드라이브 폴더(성가대_단원_사진)를 찾거나 만듭니다. */
+function getPhotoFolder_() {
+  const folders = DriveApp.getFoldersByName(PROFILE_PHOTO_FOLDER);
+  if (folders.hasNext()) return folders.next();
+  return DriveApp.createFolder(PROFILE_PHOTO_FOLDER);
+}
+
+/** 전체_주소록 P1(수정일) 헤더가 비어 있으면 채워 둡니다. */
+function ensureEditedHeader_(sh) {
+  try {
+    if (!text_(sh.getRange(1, EDITED_COL).getValue())) {
+      sh.getRange(1, EDITED_COL).setValue(EDITED_HEADER);
+    }
+  } catch (e) { /* 서식을 못 넣어도 동작에는 지장 없음 */ }
+}
+
+/**
+ * 본인 정보 수정: 생년월일 · 휴대폰 · 자택전화 · 주소 · 이메일 · 가족 · 사진
+ *  · 토큰의 name + key(휴대폰 숫자)가 맞는 활동 행을 '전부' 갱신합니다.
+ *  · 휴대폰이 바뀌면 key 가 바뀌므로 새 토큰을 돌려줍니다.
+ *  · key 가 없는 예전 토큰은 AUTH_REQUIRED('다시 로그인해 주세요.') 로 막습니다.
+ * @param {string} token
+ * @param {Object} fields  { birth, phone, home, addr, email, family } 중 바꿀 항목만
+ * @param {string} [photoDataUrl]  data:image/jpeg;base64,...
+ * @return {Object} { ok:true, me, updatedAt, token, phoneChanged, photo? } 또는 오류
+ */
+function updateMyProfile(token, fields, photoDataUrl) {
+  try {
+    const auth = verifyToken_(token);
+    if (!auth || !auth.name) return authRequired_();
+    if (!auth.key) {
+      return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '다시 로그인해 주세요.' } };
+    }
+
+    const cleaned = cleanProfileFields_(fields);
+    if (isProfileError_(cleaned)) return cleaned;
+
+    const photo = parsePhotoDataUrl_(photoDataUrl);
+    if (isProfileError_(photo)) return photo;
+
+    const hasFields = Object.keys(cleaned.values).length > 0;
+    const hasPhoto = !!photo;
+    if (!hasFields && !hasPhoto) return invalidInput_('수정할 내용이 없습니다.');
+
+    const ss = getSpreadsheet_();
+    return withScriptLock_(function () {
+      const sh = ss.getSheetByName(MASTER_SHEET);
+      if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
+      const rows = readMasterRows_(ss);
+
+      const matched = [];   // 전체_주소록의 실제 행 번호 (2부터)
+      for (let i = 0; i < rows.length; i++) {
+        const row = rows[i];
+        if (text_(row[2]) !== auth.name) continue;
+        if (text_(row[14]) === '제적') continue;
+        if (digitsOf_(row[8]) !== auth.key) continue;
+        matched.push(i + 2);
+      }
+      if (!matched.length) {
+        return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '활동 중인 단원 정보를 찾을 수 없습니다. 다시 로그인해 주세요.' } };
+      }
+
+      ensureEditedHeader_(sh);
+
+      // 1) 글자 항목
+      if (hasFields) {
+        const keys = Object.keys(cleaned.values);
+        matched.forEach(function (rowNo) {
+          keys.forEach(function (k) {
+            sh.getRange(rowNo, PROFILE_FIELDS[k].col).setNumberFormat('@').setValue(cleaned.values[k]);
+          });
+        });
+      }
+
+      // 2) 사진 — 드라이브 폴더에 저장하고 N열 사진URL 을 바꿉니다.
+      let photoUrl = '';
+      if (hasPhoto) {
+        const stamp = Utilities.formatDate(new Date(), TIMEZONE, 'yyyyMMddHHmmss');
+        const fileName = auth.name + '_' + stamp + '.' + photo.ext;
+        const folder = getPhotoFolder_();
+        const file = folder.createFile(Utilities.newBlob(photo.bytes, photo.mime, fileName));
+        file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+        photoUrl = 'https://lh3.googleusercontent.com/d/' + file.getId();
+        matched.forEach(function (rowNo) {
+          sh.getRange(rowNo, PROFILE_PHOTO_COL).setNumberFormat('@').setValue(photoUrl);
+        });
+      }
+
+      // 3) 수정일(P열) — 본인 행 모두 같은 시각으로 기록
+      const now = Utilities.formatDate(new Date(), TIMEZONE, 'yyyy-MM-dd HH:mm');
+      matched.forEach(function (rowNo) {
+        sh.getRange(rowNo, EDITED_COL).setNumberFormat('@').setValue(now);
+      });
+
+      // 4) 휴대폰이 바뀌었으면 key 가 바뀌므로 새 토큰을 발급
+      const newKey = cleaned.values.phone !== undefined
+        ? cleaned.values.phone.replace(/[^0-9]/g, '') : auth.key;
+      const phoneChanged = newKey !== auth.key;
+      const outToken = phoneChanged ? createToken_(auth.name, newKey) : token;
+
+      const me = buildMe_(ss, auth.name, newKey);
+      const res = { ok: true, me: me, updatedAt: now, token: outToken, phoneChanged: phoneChanged };
+      if (hasPhoto) res.photo = photoUrl;
+      return res;
+    }, PROFILE_LOCK_MS);
   } catch (err) {
     return { ok: false, error: describeError_(err) };
   }
