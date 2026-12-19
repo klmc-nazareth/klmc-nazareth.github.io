@@ -8,10 +8,10 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 우측 상단 햄버거(`≡`) 메뉴 + 관리자 페이지(단원·찬양 관리) + 홈 화면 설치(PWA) 안내 |
+| `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 우측 상단 햄버거(`≡`) 메뉴 + 📊 통계 페이지(성가대원·찬양) + 관리자 페이지(단원·찬양 관리) + 홈 화면 설치(PWA) 안내 |
 | `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
+| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — 로그인 화면 + 모바일 수첩 화면(PWA 설치 안내 제외) |
 
 ## 단원 목록 소그룹 구분 (상단 미니 칩 · 구분 헤더)
@@ -160,9 +160,18 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
   - `key` 가 없는 예전 토큰 → `AUTH_REQUIRED` (`다시 로그인해 주세요.`). 사진은 `data:image/jpeg|png|webp;base64,…` 만 받고 디코드 후 1.5MB 를 넘으면 `INVALID_INPUT`. 잘못된 입력·빈 수정 요청도 `INVALID_INPUT`.
 - `readMembers_` 의 각 단원에도 `updatedAt: text_(row[15])` (P열)이 포함됩니다.
 
+## 📊 성가대 통계 (햄버거 `≡` 메뉴 · `stats.members`)
+
+모든 로그인 단원이 햄버거(`≡`) 메뉴의 `통계`로 여는 전체 화면 통계입니다. 상단 헤더 `📊 성가대 통계` + `나가기` 버튼, 서브탭 `성가대원` | `찬양`(기본 `성가대원`). 열 때 `history.pushState({ nasaretStats: true })` 한 칸을 쌓아 스마트폰 뒤로가기·`나가기` 모두 원래 보던 탭으로 돌아옵니다(앱이 꺼지지 않음). 열 때 GA4 `tab_view`(`stats` / `통계`)를 보냅니다.
+
+- **서버 집계 `buildMemberStats_(ss)`** (`getChoirData` 응답 `stats.members`): `전체_주소록` A~O 전체를 제적 포함해 집계하되, 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 **휴대폰 숫자로 고유 인원을 하나로 셉니다**(휴대폰이 없으면 이름+생년월일). 생년월일·전화번호 원문은 내려보내지 않고 집계 숫자만 담습니다. 반환: `total`(고유 인원) · `rows`(명부 행 수) · `status`(첫 행 대표 상태, 0인 항목은 생략) · `sections`(보컬 8개 파트 + `오케스트라` = `오케스트라`·`오케스트라 임원`·악기 파트 합산, 그룹 기준 고유 인원) · `gender`(파트 필드 기준 `female`=SOP·ALTO, `male`=TEN·BASS, `orch`=그 외) · `ages`(생년월일 연도에서 2026 기준 20대~70대 이상) · `joined`(입단일 연도에서 2026 기준 5년 미만~20년 이상·미상).
+- **`성가대원` 탭**: 히어로 `N명`(활동·제적 등 상태별 pill + `명부 N행에서 겸임 중복을 합친 고유 인원` 안내) · **파트별 인원** 가로 막대 9개 · **남녀 비율 (파트 기준)** 스택 막대 + 범례(명·%) · **나이대** 막대 · **입단 연차** 막대.
+- **`찬양` 탭**: `DATA.worships` 로 화면에서 직접 계산합니다(숫자 하드코딩 없음). 요약(총 곡 기록 · 고유곡(곡명 기준) · 주일오전/주일오후/특별찬양) · **가장 많이 부른 곡 TOP 10**(곡명+작곡가 기준, 작곡가 없으면 곡명만) · **작곡가 TOP 10**(소문자+글자·숫자만 남긴 정규화 키로 `Mary Mcdonald`/`Mary McDonald`, `Joseph.M.Martin`/`Joseph M. Martin` 같은 표기 흔들림을 묶고 대표 표기는 가장 많이 쓰인 원문) · **연도별** 2019~2026 막대 + `~2018` 합계 · **출처** 막대(나사렛성가대·중앙아트 등 + 그 외).
+- 차트는 외부 라이브러리 없이 CSS 가로 막대(`width %`)로 그립니다. 모바일 390px 기준 가로 넘침 없이 표시됩니다.
+
 ## 관리자 페이지 · 햄버거(`≡`) 메뉴 (`관리자` 시트 탭)
 
-- **우측 상단 햄버거(`≡`) 메뉴**: 상단 헤더의 총 인원 배지 옆에 있습니다. 누르면 드롭다운 메뉴가 열리고(바깥 클릭 또는 Esc로 닫힘) 위에서부터 `내 정보 수정` → `새로고침` → (`getChoirData` 응답의 `isAdmin === true` 인 관리자에게만) `관리자 페이지` 순서입니다. 일반 단원·key 없는 예전 토큰에게는 `관리자 페이지`가 보이지 않습니다. 상단 탭 바 맨 끝은 `규범`이고, 예전 `수정` 탭은 이 메뉴의 `내 정보 수정`으로 옮겼습니다.
+- **우측 상단 햄버거(`≡`) 메뉴**: 상단 헤더의 총 인원 배지 옆에 있습니다. 누르면 드롭다운 메뉴가 열리고(바깥 클릭 또는 Esc로 닫힘) 위에서부터 `내 정보 수정` → `통계` → `새로고침` → (`getChoirData` 응답의 `isAdmin === true` 인 관리자에게만) `관리자 페이지` 순서입니다. 일반 단원·key 없는 예전 토큰에게는 `관리자 페이지`가 보이지 않습니다. 상단 탭 바 맨 끝은 `규범`이고, 예전 `수정` 탭은 이 메뉴의 `내 정보 수정`으로 옮겼습니다.
 - **관리자 비밀번호 모달**: `관리자 페이지`를 누르면 비밀번호 입력 모달이 뜹니다. 서버 `adminVerify` 를 통과해야 관리자 화면이 열립니다. 입력한 비밀번호는 **메모리에만 잠깐 보관**하고 `localStorage` 에는 저장하지 않습니다(새로고침·나가기·로그아웃 시 초기화). 틀리면 `관리자 비밀번호가 맞지 않아요.` 안내.
 - **관리자 화면** (모바일 390px 기준): 상단 헤더(`관리자 페이지` · `나가기`) + 서브탭 `단원 관리` | `찬양·공지 관리`.
   - **단원 관리**: 검색창(이름·그룹·상태 등) + 상태 필터 칩(`전체`/`활동`/`비활동`/`제적`) + `+ 단원 추가`. 단원을 누르면 편집 폼이 열려 그룹·이름·직분·파트·직책·생년월일·입단일·휴대폰·자택전화·주소·가족·이메일·사진 바꾸기·**상태 select(`활동`/`비활동`/`제적`)** 를 고칩니다. `저장` + 빨간 `완전 삭제`(시트 행을 `deleteRow`로 완전히 삭제, 2단계 확인).
@@ -241,7 +250,7 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
 방문 수와 탭별 이용 현황을 보기 위해 Google Analytics 4(속성 `klmc-nazareth`)를 붙였습니다. `index.html`·`source/Index.html` 공통입니다.
 
 - **측정 ID**: `G-DCDQTQLKR7` — `<head>` 의 gtag.js 스니펫(`anonymize_ip: true` 포함)이 `config`를 보내 페이지 방문(`page_view`)을 기록합니다.
-- **`tab_view` 이벤트**: 로그인 직후 첫 탭이 열릴 때 1회, 이후 탭을 바꿀 때마다 `{ tab_key, tab_label }`를 보냅니다(예: `tab_key: "exec"`, `tab_label: "임원"`). 햄버거 메뉴의 `내 정보 수정`을 열 때도 `{ tab_key: "edit", tab_label: "내 정보 수정" }`을 보냅니다.
+- **`tab_view` 이벤트**: 로그인 직후 첫 탭이 열릴 때 1회, 이후 탭을 바꿀 때마다 `{ tab_key, tab_label }`를 보냅니다(예: `tab_key: "exec"`, `tab_label: "임원"`). 햄버거 메뉴의 `내 정보 수정`을 열 때도 `{ tab_key: "edit", tab_label: "내 정보 수정" }`을, `통계`를 열 때 `{ tab_key: "stats", tab_label: "통계" }`를 보냅니다.
 - **개인정보 미수집**: 단원 이름·전화번호·검색어·주소·수정 입력값 등 개인정보는 절대 GA4 이벤트로 보내지 않습니다. 이벤트에는 탭 키와 탭 이름만 담습니다.
 - gtag.js가 로드되지 않아도(`typeof window.gtag === 'function'` 확인) 화면 동작에는 지장이 없습니다.
 

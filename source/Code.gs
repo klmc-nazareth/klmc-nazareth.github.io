@@ -143,6 +143,19 @@ const GROUPS = ['임원', '상임위원', '전공자위원', '운영위원',
   '테너1', '테너2', '베이스1', '베이스2',
   '오케스트라 임원', '오케스트라'];
 
+/* ── 성가대 통계 (📊 통계 화면) ───────────────────────────────────
+ * 생년월일 등 개인정보 원문은 내려보내지 않고, 집계값만 getChoirData 응답의 stats.members 로 내려보냅니다.
+ * 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 휴대폰 숫자(없으면 이름+생년월일)로 묶어 고유 인원을 셉니다. */
+const STATS_YEAR = 2026;   // 연령대·입단 연차 기준 연도
+const STATS_VOCAL_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2'];
+const STATS_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라'];
+const STATS_ORCH_GROUPS = ['오케스트라', '오케스트라 임원'];
+const STATS_FEMALE_PARTS = ['SOP', 'ALTO'];
+const STATS_MALE_PARTS = ['TEN', 'BASS'];
+const STATS_STATUS_ORDER = ['활동', '비활동', '제적', '휴직'];
+const STATS_AGE_LABELS = ['20대', '30대', '40대', '50대', '60대', '70대 이상'];
+const STATS_JOINED_LABELS = ['5년 미만', '5~10년', '10~15년', '15~20년', '20년 이상'];
+
 /** 웹앱 상단 탭 구성. groups 순서대로 섹션이 만들어집니다. */
 const WEB_TABS = [
   { key: 'exec', label: '임원', groups: ['임원', '상임위원', '전공자위원', '운영위원'] },
@@ -420,6 +433,14 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
     try { isAdmin = isAdmin_(ss, { name: memberName, key: key }); } catch (e) { isAdmin = false; }
   }
 
+  // 단원 통계 (집계값만 — 생년월일·전화번호 원문은 담지 않습니다).
+  let stats = null;
+  try {
+    stats = { members: buildMemberStats_(ss) };
+  } catch (e) {
+    warnings.push('단원 통계를 계산하지 못했습니다 (' + errText_(e) + ')');
+  }
+
   return {
     ok: true,
     token: token,
@@ -434,6 +455,7 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
     me: me,
     needRelogin: !me,
     isAdmin: isAdmin,
+    stats: stats,
     warnings: warnings,
     generatedAt: Utilities.formatDate(new Date(), TIMEZONE, 'yyyy년 M월 d일 HH:mm')
   };
@@ -719,6 +741,165 @@ function buildTabs_(members) {
 
   // 빈 탭은 숨깁니다 (연혁·규범 탭은 화면에서 따로 붙임)
   return tabs.filter(function (t) { return t.count > 0; });
+}
+
+/* ==================================================================
+ *  단원 통계 (📊 통계 화면용 집계값)
+ * ================================================================== */
+
+/** 값에서 4자리 연도만 뽑습니다. 없으면 0. */
+function statsYearOf_(v) {
+  const m = text_(v).match(/(?:19|20)\d{2}/);
+  return m ? Number(m[0]) : 0;
+}
+
+/**
+ * 전체_주소록 A~O 전체(제적 포함)를 사람 단위로 묶어 통계를 만듭니다.
+ *  · 같은 사람이 여러 행(임원·운영위원·파트 등)에 있어도 휴대폰 숫자로 하나로 셉니다.
+ *  · 휴대폰이 없으면 이름+생년월일로 묶습니다.
+ *  · 반환값에는 집계 숫자만 담고 이름·생년월일·전화번호 원문은 넣지 않습니다.
+ * @param {Spreadsheet} ss
+ * @return {Object} { total, rows, status:{활동,제적,…}, sections:[{key,label,count}], gender:{female,male,orch}, ages:[{label,count}], joined:[{label,count}] }
+ */
+function buildMemberStats_(ss) {
+  const rows = readMasterRows_(ss);   // A~P 16열, 2행~
+  const people = {};
+  const order = [];
+  let rowCount = 0;
+
+  rows.forEach(function (row) {
+    const name = text_(row[2]);
+    if (!name) return;                       // 이름 없는 빈 줄은 세지 않습니다
+    rowCount++;
+    const phone = digitsOf_(row[8]);
+    const birth = text_(row[6]);
+    const key = phone ? ('p:' + phone) : ('n:' + name + '|' + birth);
+    if (!people[key]) { people[key] = []; order.push(key); }
+    people[key].push(row);
+  });
+
+  const statusCounts = {};
+  const sectionCounts = {};
+  const genderCounts = { female: 0, male: 0, orch: 0 };
+  const ageCounts = {};
+  const joinedCounts = {};
+
+  STATS_SECTIONS.forEach(function (s) { sectionCounts[s] = 0; });
+  STATS_AGE_LABELS.forEach(function (l) { ageCounts[l] = 0; });
+  STATS_JOINED_LABELS.forEach(function (l) { joinedCounts[l] = 0; });
+
+  order.forEach(function (key) {
+    const mine = people[key];
+    const first = mine[0];
+
+    // 1) 상태: 첫 행 대표값 (빈 값은 활동)
+    const st = text_(first[14]) || '활동';
+    statusCounts[st] = (statusCounts[st] || 0) + 1;
+
+    // 2) 소속 섹션: 보컬 8개 파트(그룹 기준) 중 하나 → 그 파트, 아니면 오케스트라
+    let section = '';
+    for (let i = 0; i < mine.length; i++) {
+      const g = text_(mine[i][1]);
+      if (STATS_VOCAL_SECTIONS.indexOf(g) >= 0) { section = g; break; }
+    }
+    if (!section) {
+      let orch = false;
+      for (let i = 0; i < mine.length; i++) {
+        const g = text_(mine[i][1]);
+        const part = text_(mine[i][4]);
+        if (STATS_ORCH_GROUPS.indexOf(g) >= 0) orch = true;
+        if (part && STATS_FEMALE_PARTS.indexOf(part) < 0 && STATS_MALE_PARTS.indexOf(part) < 0) orch = true;
+      }
+      section = orch ? '오케스트라' : '기타';
+    }
+    sectionCounts[section] = (sectionCounts[section] || 0) + 1;
+
+    // 3) 남녀 구분: 파트 필드 기준 (SOP·ALTO = 여성부, TEN·BASS = 남성부, 그 외 = 오케스트라)
+    let gender = '';
+    for (let i = 0; i < mine.length; i++) {
+      const part = text_(mine[i][4]);
+      if (STATS_FEMALE_PARTS.indexOf(part) >= 0) { gender = 'female'; break; }
+      if (STATS_MALE_PARTS.indexOf(part) >= 0) { gender = 'male'; break; }
+    }
+    if (!gender) gender = 'orch';
+    genderCounts[gender]++;
+
+    // 4) 나이대: 첫 생년월일(연도) 기준
+    let birthYear = 0;
+    for (let i = 0; i < mine.length && !birthYear; i++) birthYear = statsYearOf_(mine[i][6]);
+    if (!birthYear) {
+      ageCounts['미상'] = (ageCounts['미상'] || 0) + 1;
+    } else {
+      const age = STATS_YEAR - birthYear;
+      let al;
+      if (age >= 70) al = '70대 이상';
+      else if (age >= 60) al = '60대';
+      else if (age >= 50) al = '50대';
+      else if (age >= 40) al = '40대';
+      else if (age >= 30) al = '30대';
+      else if (age >= 20) al = '20대';
+      else al = '20대 미만';
+      ageCounts[al] = (ageCounts[al] || 0) + 1;
+    }
+
+    // 5) 입단 연차: 첫 입단일(연도) 기준
+    let joinYear = 0;
+    for (let i = 0; i < mine.length && !joinYear; i++) joinYear = statsYearOf_(mine[i][7]);
+    if (!joinYear) {
+      joinedCounts['미상'] = (joinedCounts['미상'] || 0) + 1;
+    } else {
+      const yrs = STATS_YEAR - joinYear;
+      let jl;
+      if (yrs < 5) jl = '5년 미만';
+      else if (yrs < 10) jl = '5~10년';
+      else if (yrs < 15) jl = '10~15년';
+      else if (yrs < 20) jl = '15~20년';
+      else jl = '20년 이상';
+      joinedCounts[jl] = (joinedCounts[jl] || 0) + 1;
+    }
+  });
+
+  // 상태: 활동·비활동·제적·휴직 순서, 0인 항목은 빼고, 정의 밖 상태는 뒤에
+  const status = {};
+  const statusSeen = {};
+  STATS_STATUS_ORDER.forEach(function (s) {
+    statusSeen[s] = true;
+    if (statusCounts[s]) status[s] = statusCounts[s];
+  });
+  Object.keys(statusCounts).forEach(function (s) {
+    if (!statusSeen[s] && statusCounts[s]) status[s] = statusCounts[s];
+  });
+
+  // 섹션: 고정 순서(보컬 8 + 오케스트라), 정의 밖(기타)은 있으면 뒤에
+  const sections = STATS_SECTIONS.map(function (s) {
+    return { key: s, label: s, count: sectionCounts[s] || 0 };
+  });
+  Object.keys(sectionCounts).forEach(function (s) {
+    if (STATS_SECTIONS.indexOf(s) < 0 && sectionCounts[s]) {
+      sections.push({ key: s, label: s, count: sectionCounts[s] });
+    }
+  });
+
+  // 나이대·입단 연차: 기본 항목은 0이어도 유지, 미상·20대 미만은 있을 때만
+  const ages = [];
+  if (ageCounts['20대 미만']) ages.push({ label: '20대 미만', count: ageCounts['20대 미만'] });
+  STATS_AGE_LABELS.forEach(function (l) { ages.push({ label: l, count: ageCounts[l] || 0 }); });
+  if (ageCounts['미상']) ages.push({ label: '미상', count: ageCounts['미상'] });
+
+  const joined = STATS_JOINED_LABELS.map(function (l) {
+    return { label: l, count: joinedCounts[l] || 0 };
+  });
+  if (joinedCounts['미상']) joined.push({ label: '미상', count: joinedCounts['미상'] });
+
+  return {
+    total: order.length,
+    rows: rowCount,
+    status: status,
+    sections: sections,
+    gender: genderCounts,
+    ages: ages,
+    joined: joined
+  };
 }
 
 /* ==================================================================
