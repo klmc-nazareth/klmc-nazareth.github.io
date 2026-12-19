@@ -203,6 +203,15 @@ const ADDRESS_MODE = 'district'; // 'none' | 'district' | 'full'
   - 아이폰·아이패드 Safari → `하단 공유(⬆️) → ‘홈 화면에 추가’` 2단계 안내
   - 이미 standalone(앱)으로 열렸거나 `7일간 보지 않기`/오늘 하루 닫기 기록이 있으면 띄우지 않습니다.
 
+## 운영지표 (GA4 방문·탭 전환 통계)
+
+방문 수와 탭별 이용 현황을 보기 위해 Google Analytics 4(속성 `klmc-nazareth`)를 붙였습니다. `index.html`·`source/Index.html` 공통입니다.
+
+- **측정 ID**: `G-DCDQTQLKR7` — `<head>` 의 gtag.js 스니펫(`anonymize_ip: true` 포함)이 `config`를 보내 페이지 방문(`page_view`)을 기록합니다.
+- **`tab_view` 이벤트**: 로그인 직후 첫 탭이 열릴 때 1회, 이후 탭을 바꿀 때마다 `{ tab_key, tab_label }`를 보냅니다(예: `tab_key: "exec"`, `tab_label: "임원"`).
+- **개인정보 미수집**: 단원 이름·전화번호·검색어·주소·수정 입력값 등 개인정보는 절대 GA4 이벤트로 보내지 않습니다. 이벤트에는 탭 키와 탭 이름만 담습니다.
+- gtag.js가 로드되지 않아도(`typeof window.gtag === 'function'` 확인) 화면 동작에는 지장이 없습니다.
+
 ## 주의
 
 - 이 저장소는 **Public** 입니다. 실제 단원 명단 데이터, 사진, 연락처, 상세 주소를 절대 커밋하지 마세요.

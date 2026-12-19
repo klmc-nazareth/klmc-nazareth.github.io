@@ -638,7 +638,16 @@
   @media (prefers-reduced-motion:reduce){
     .pwa-sheet,.pwa-back{transition:none;}
   }
-  </style></head>
+  </style>
+<!-- 방문 통계 (GA4) — 측정 ID는 운영지표용이며 개인정보는 보내지 않습니다 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-DCDQTQLKR7"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-DCDQTQLKR7', { anonymize_ip: true });
+</script>
+</head>
 <body>
 
 <svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
@@ -2847,6 +2856,17 @@
     return label;
   }
 
+  /* ── 방문 통계 (GA4) ─────────────────────────
+     탭 이름만 보냅니다. 단원 이름·전화번호·검색어·주소·수정 입력값 등
+     개인정보는 절대 이벤트로 보내지 않습니다. */
+  function trackTabView(tabKey, tabLabel) {
+    try {
+      if (typeof window.gtag === 'function') {
+        window.gtag('event', 'tab_view', { tab_key: String(tabKey || ''), tab_label: String(tabLabel || '') });
+      }
+    } catch (e) { /* 통계 오류가 화면 동작을 막지 않게 합니다 */ }
+  }
+
   function syncSearchInput() {
     if (!elQ) return;
     var w = state.tab === 'worship';
@@ -2883,6 +2903,7 @@
     elQ.value = '';
     elQC.hidden = true;
     render();
+    trackTabView(key, currentTabLabel());
     showHdr();
     scrollTabIntoView(key);
     window.scrollTo(0, 0);
@@ -3053,6 +3074,7 @@
     setLoginError('');
     setView('app');
     render();
+    if (state.tab) trackTabView(state.tab, currentTabLabel());
     showHdr();
     window.scrollTo(0, 0);
   }
