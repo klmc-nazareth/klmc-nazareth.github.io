@@ -13,12 +13,11 @@
 ## 작업 순서
 
 1. `main` 최신화: `git switch main && git pull`
-2. 브랜치 만들기: `git switch -c feat/worship-filter` (예: `feat/…`, `fix/…`, `docs/…`)
-3. 고치고 모바일 크기(390×844)에서 확인
-4. PR 만들기 → 리뷰 후 머지
-5. 머지되면 GitHub Pages에 자동 반영. 서버 코드(`source/`)를 바꿨다면 Apps Script에도 배포
+2. 고치고 모바일 크기(390×844)에서 확인
+3. `main`에 커밋·push — GitHub Pages에 자동 반영 (1~2분)
+4. 서버 코드(`source/`)를 바꿨다면 Apps Script에도 배포
 
-- `main`에는 직접 push하지 말고 PR로 합칩니다.
+- **초기에는 `main`에 직접 push합니다.** 실 운영에 들어가면 `main`을 PR 전용으로 잠급니다(그때부터는 브랜치 → PR → 머지).
 - 커밋 메시지 앞에 `feat:` `fix:` `docs:` 같은 꼬리표를 붙입니다.
 
 ## 꼭 지킬 것
