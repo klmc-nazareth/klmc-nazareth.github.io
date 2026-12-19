@@ -455,6 +455,14 @@
   .mm-fam-t .mm-fam-sub{display:block;margin-top:2px;font-size:11.5px;font-weight:600;color:#6B7A90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .mm-fam .ic{flex:0 0 auto;width:15px;height:15px;color:#8FA1B8;transform:rotate(90deg);}
   .mm-fam-note{margin:6px 2px 0;font-size:11.5px;color:#8A97A8;line-height:1.5;}
+  .mm-amb{margin-top:10px;padding-top:9px;border-top:1px dashed #DCE6F2;}
+  .mm-amb-h{display:flex;align-items:center;gap:6px;margin:0 2px 7px;font-size:11.5px;font-weight:800;color:#8A6414;letter-spacing:-.1px;}
+  .mm-amb-h::before{content:"";flex:0 0 auto;width:6px;height:6px;border-radius:50%;background:#E0A93B;}
+  .mm-fam-amb{border-style:dashed;border-color:#E7D3A2;background:#FFFBEF;}
+  .mm-fam-amb:active{background:#FFF3D2;}
+  .mm-fam-amb .mm-fam-ava{background:linear-gradient(150deg,#FBF0D4,#F3E0B4);color:#A07B2A;}
+  .mm-fam-amb .ic{color:#B79A55;}
+  .mm-fam-amb .mm-rel{background:#FFF1D0;border-color:#EAD49E;color:#8A6414;}
   .mm-rel{display:inline-flex;align-items:center;flex:0 0 auto;font-size:10.5px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:3px 7px;line-height:1.15;white-space:nowrap;border:1px solid #D5E1EF;background:#EEF3FA;color:#3B5A82;}
   .mm-rel-spouse{background:#FFE9EF;border-color:#FFC9D6;color:#B4234B;}
   .mm-rel-parent{background:#E7F0FE;border-color:#C3D7FB;color:#1D4E9E;}
@@ -1387,22 +1395,47 @@
     return null;
   }
 
+  // 파트 힌트 → 파트 코드. 한글 파트명·영문 약어(SOP/ALTO/ALT/TEN/BASS/ORCH)와
+  // 옛 수첩 표기 '이름직분(파트약어)'의 한 글자 괄호 약어(S/A/T/B/O)를 모두 받습니다.
+  var PART_HINT_CODE = {
+    '소프라노': 'SOP', '앨토': 'ALTO', '알토': 'ALTO', '테너': 'TEN', '베이스': 'BASS', '오케스트라': 'ORCH', '관현악': 'ORCH',
+    'SOP': 'SOP', 'ALTO': 'ALTO', 'ALT': 'ALTO', 'TEN': 'TEN', 'BASS': 'BASS', 'ORCH': 'ORCH',
+    'S': 'SOP', 'A': 'ALTO', 'T': 'TEN', 'B': 'BASS', 'O': 'ORCH'
+  };
+  var PART_GROUP_WORDS = { 'SOP': ['소프라노'], 'ALTO': ['앨토', '알토'], 'TEN': ['테너'], 'BASS': ['베이스'], 'ORCH': ['오케스트라', '관현악'] };
+  function partHintCode(hint) {
+    hint = String(hint || '').trim();
+    if (!hint) return '';
+    return PART_HINT_CODE[hint] || PART_HINT_CODE[hint.toUpperCase()] || '';
+  }
   function isPartHint(s) {
-    s = String(s || '').trim();
-    if (!s) return false;
-    if (/^(소프라노|앨토|알토|테너|베이스|오케스트라|관현악)$/.test(s)) return true;
-    return /^(SOP|ALTO|ALT|TEN|BASS|ORCH)$/i.test(s);
+    return !!partHintCode(s);
+  }
+
+  function memberMatchesPartCode(m, code) {
+    var g = String(m.group || '');
+    var p = String(m.part || '').toUpperCase();
+    var words = PART_GROUP_WORDS[code] || [];
+    for (var i = 0; i < words.length; i++) { if (g.indexOf(words[i]) >= 0) return true; }
+    // 오케스트라 단원의 part는 Vn1·Hn 같은 악기 코드라서 그룹 이름(오케스트라)으로 판별합니다.
+    if (code === 'ORCH') return false;
+    return p.indexOf(code) >= 0;
   }
 
   function matchesPartHint(member, hint) {
     hint = String(hint || '').trim();
     if (!hint) return true;
-    var g = String(member.group || '');
-    var p = String(member.part || '').toUpperCase();
-    if (g.indexOf(hint) >= 0) return true;
-    var map = { '소프라노': 'SOP', '앨토': 'ALTO', '알토': 'ALTO', '테너': 'TEN', '베이스': 'BASS', '오케스트라': 'ORCH', '관현악': 'ORCH' };
-    if (map[hint] && p.indexOf(map[hint]) >= 0) return true;
-    return p.indexOf(String(hint).toUpperCase()) >= 0;
+    var code = partHintCode(hint);
+    if (!code) {
+      // 알 수 없는 힌트: 기존처럼 그룹·파트 문자열에서 찾습니다.
+      var g0 = String(member.group || '');
+      var p0 = String(member.part || '').toUpperCase();
+      return g0.indexOf(hint) >= 0 || p0.indexOf(hint.toUpperCase()) >= 0;
+    }
+    // 같은 사람의 중복 레코드(예: 운영위원 + 오케스트라)의 그룹·파트까지 함께 봅니다.
+    var recs = (typeof MEMBERS_BY_KEY !== 'undefined' && MEMBERS_BY_KEY[memberUniqueKey(member)]) || [member];
+    for (var i = 0; i < recs.length; i++) { if (memberMatchesPartCode(recs[i], code)) return true; }
+    return false;
   }
 
   // '김철수(남편)' / '이순신-소프라노(어머니)' / 기존 '신순남권사(S)' 표기를 모두 읽습니다.
@@ -1422,7 +1455,9 @@
     }
     var rel = parseRelationWord(relWord);
     if (rel) return { raw: raw, name: name, partHint: partHint, rel: rel.label, cat: rel.cat };
-    // 괄호가 관계 키워드가 아니면(파트 약어나 직분 등) 기존처럼 '가족'으로 처리합니다.
+    // 괄호 안이 관계 단어가 아니고 파트 힌트면 파트 힌트로 씁니다. (옛 표기 '김혜령권사(A)', '이순신(소프라노)' 등)
+    if (!partHint && isPartHint(relWord)) partHint = relWord;
+    // 그래도 관계 키워드가 아니면(직분 등) 기존처럼 '가족'으로 처리합니다.
     return { raw: raw, name: name, partHint: partHint, rel: '가족', cat: 'family' };
   }
 
@@ -1472,7 +1507,7 @@
     }
   }
 
-  var FAMILY_GRAPH = { edges: {}, externals: {} };
+  var FAMILY_GRAPH = { edges: {}, externals: {}, ambiguous: {} };
 
   // 같은 대상에게는 우선순위가 높은(숫자가 작은) 관계 하나만 남깁니다.
   // 1 = 직접 기재, 2 = 양방향 역추론, 3 = 1촌 간접 확장
@@ -1484,7 +1519,7 @@
   }
 
   function buildFamilyGraph() {
-    var G = { edges: {}, externals: {} };
+    var G = { edges: {}, externals: {}, ambiguous: {} };
     var keys = Object.keys(MEMBERS_BY_KEY);
 
     // 1) 직접 기재 (우선순위 1) — 같은 사람의 중복 레코드에 적힌 가족도 함께 모읍니다.
@@ -1500,23 +1535,33 @@
           if (seenItem[uniq]) return;
           seenItem[uniq] = true;
           var cands = matchMemberKeysByName(p.name);
-          // 파트 힌트가 있으면 동명이인 중 해당 파트 단원을 우선합니다.
-          if (p.partHint && cands.length > 1) {
+          // 파트 힌트(괄호 약어 S/A/T/B/O 포함)가 있으면 동명이인 중 해당 파트 단원을 우선합니다.
+          if (p.partHint && cands.length) {
             var filtered = cands.filter(function (c) { return matchesPartHint(c.member, p.partHint); });
             if (filtered.length) cands = filtered;
           }
-          if (!cands.length) {
-            if (p.name !== selfName) {
+          var matchedSelf = false;
+          var others = [];
+          cands.forEach(function (c) { if (c.key === key) matchedSelf = true; else others.push(c); });
+          if (!others.length) {
+            if (!matchedSelf && p.name !== selfName) {
               if (!G.externals[key]) G.externals[key] = [];
               var dupExt = G.externals[key].some(function (x) { return x.name === p.name && x.rel === p.rel; });
               if (!dupExt) G.externals[key].push({ name: p.name, rel: p.rel, cat: p.cat, raw: p.raw });
             }
             return;
           }
-          cands.forEach(function (c) {
-            if (c.key === key) return;
-            addFamilyEdge(G, key, c.key, p.rel, p.cat, 1);
-          });
+          if (others.length > 1) {
+            // 힌트로도 한 명으로 좁혀지지 않으면 두 명 다 잇지 않고 '동명이인 후보'로 남깁니다.
+            if (!G.ambiguous[key]) G.ambiguous[key] = [];
+            var candKeys = others.map(function (c) { return c.key; });
+            var dupAmb = G.ambiguous[key].some(function (x) {
+              return x.name === p.name && x.rel === p.rel && x.candidates.join('|') === candKeys.join('|');
+            });
+            if (!dupAmb) G.ambiguous[key].push({ name: p.name, rel: p.rel, cat: p.cat, raw: p.raw, candidates: candKeys });
+            return;
+          }
+          addFamilyEdge(G, key, others[0].key, p.rel, p.cat, 1);
         });
       });
     });
@@ -1620,7 +1665,8 @@
   function modalFamilyHTML(m) {
     var edges = familyEdgesFor(m);
     var exts = (FAMILY_GRAPH.externals || {})[memberUniqueKey(m)] || [];
-    if (!m.family && !edges.length && !exts.length) return '';
+    var ambs = (FAMILY_GRAPH.ambiguous || {})[memberUniqueKey(m)] || [];
+    if (!m.family && !edges.length && !exts.length && !ambs.length) return '';
     var html = '<div class="mm-sec">' +
       '<p class="mm-sec-h"><svg class="ic" aria-hidden="true"><use href="#i-users"/></svg>가족</p>';
     if (m.family) html += '<div class="mm-fam-text">' + esc(m.family) + '</div>';
@@ -1643,6 +1689,32 @@
           '</button>';
       });
       html += '</div><p class="mm-fam-note">성가대 단원으로 연결되어 있어요. 누르면 바로 상세 정보로 이동합니다.</p>';
+    }
+    if (ambs.length) {
+      html += '<div class="mm-amb">' +
+        '<p class="mm-amb-h">동명이인 후보</p>' +
+        '<div class="mm-fams">';
+      ambs.forEach(function (a) {
+        (a.candidates || []).forEach(function (ck) {
+          var recs = MEMBERS_BY_KEY[ck];
+          if (!recs || !recs.length) return;
+          var disp = mergeDuplicateMember(recs[0]);
+          var ph = disp.photo ? thumbUrl(disp.photo) : '';
+          var sub = [memberGroupsLabel(recs[0]), disp.duty].filter(Boolean).join(' · ');
+          html += '<button type="button" class="mm-fam mm-fam-amb" data-mm-go="' + esc(disp._id) + '" data-amb="' + esc(a.name) + '" aria-label="' + esc(disp.name) + ' ' + esc(a.rel) + ' 후보 상세 보기">' +
+              '<span class="mm-fam-ava">' +
+                '<span aria-hidden="true">' + esc(initial(disp.name)) + '</span>' +
+                (ph ? '<img src="' + esc(ph) + '" alt="" loading="lazy" decoding="async">' : '') +
+              '</span>' +
+              '<span class="mm-fam-t">' +
+                '<span class="mm-fam-nm"><b>' + esc(disp.name) + '</b><span class="mm-rel mm-rel-' + esc(a.cat) + '">' + esc(a.rel) + '</span></span>' +
+                '<span class="mm-fam-sub">' + esc(sub) + '</span>' +
+              '</span>' +
+              '<svg class="ic" aria-hidden="true"><use href="#i-up"/></svg>' +
+            '</button>';
+        });
+      });
+      html += '</div><p class="mm-fam-note">이름이 같은 단원이 여러 명이에요. 가족 칸에 이름-파트(관계)처럼 파트를 적으면 정확히 연결돼요.</p></div>';
     }
     if (exts.length) {
       html += '<div class="mm-exts">';
