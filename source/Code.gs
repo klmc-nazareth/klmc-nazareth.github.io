@@ -6,8 +6,8 @@
  *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태)
  *   · 나사렛_연혁  : B열에 연혁 (날짜 줄 + 설명 줄)
  *   · 나사렛_규범  : B열에 규범 (제N장 / 제N조 / 본문)
- *   · 찬양_공지    : 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크 E공지내용)
- *                   C(찬양제목)를 비워 두고 D에 유튜브 링크만 넣어도
+ *   · 찬양_공지    : 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
+ *                   C(찬양제목)를 비워 두고 D(연습) 또는 F(실황)에 유튜브 링크만 넣어도
  *                   서버가 YouTube oEmbed로 제목을 가져와 채워 줍니다.
  * 시트 값을 고치면 웹앱을 새로고침했을 때 바로 반영됩니다.
  *
@@ -51,8 +51,8 @@ const FORM_SHEET = '단원_관리';       // 신규 등록 입력 폼
 const TOC_SHEET = '대원·단원 수첩';   // 목차 탭
 const HISTORY_SHEET = '나사렛_연혁';  // 연혁
 const RULES_SHEET = '나사렛_규범';    // 규범
-const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크 E공지내용)
-const WORSHIP_COLUMNS = 5;            // 찬양_공지 A~E
+const WORSHIP_SHEET = '찬양_공지';    // 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
+const WORSHIP_COLUMNS = 6;            // 찬양_공지 A~F
 const WORSHIP_TITLE_FALLBACK = '찬양 영상';   // 제목을 가져오지 못했을 때 표시
 const YT_TITLE_CACHE_PREFIX = 'choir_yt_title_';
 const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
@@ -628,14 +628,16 @@ function readRules_(ss) {
 
 /* ==================================================================
  *  찬양·공지 읽기 (찬양_공지 시트)
- *  A: 날짜(YYYY-MM-DD) | B: 구분 | C: 찬양제목 | D: 유튜브링크 | E: 공지내용
+ *  A: 날짜(YYYY-MM-DD) | B: 구분 | C: 찬양제목 | D: 유튜브링크(연습) | E: 공지내용 | F: 실황링크
  *  · 최신 날짜순(내림차순)으로 정렬하고, 같은 날은 시트 순서를 유지합니다.
- *  · C가 비어 있고 D에 유튜브 링크가 있으면 YouTube oEmbed로 제목을 가져와
+ *  · C가 비어 있고 D(연습) 또는 F(실황)에 유튜브 링크가 있으면 YouTube oEmbed로 제목을 가져와
  *    캐시에 담고, 받은 제목을 시트 C칸에도 채워 둡니다. 실패하면 '찬양 영상'.
  * ================================================================== */
 
 /**
- * 찬양_공지 시트를 읽어 [{ date, kind, title, url, videoId, notice }] 로 정리합니다.
+ * 찬양_공지 시트를 읽어 [{ date, kind, title, url, videoId, liveUrl, liveVideoId, notice }] 로 정리합니다.
+ *  · url/videoId  = D열 유튜브링크(연습 영상)
+ *  · liveUrl/liveVideoId = F열 실황링크(예배 실황)
  * @param {Spreadsheet} ss
  * @return {Array<Object>}
  */
@@ -656,19 +658,22 @@ function readWorships_(ss) {
     let title = text_(row[2]);
     const url = normalizeYoutubeUrl_(row[3]);
     const notice = text_(row[4]);
-    if (!date && !kind && !title && !url && !notice) continue;   // 빈 줄
-    if (!title && !url && !notice) continue;                     // 날짜·구분만 있는 줄은 보여 줄 내용이 없음
+    const liveUrlRaw = row[5];
+    const liveUrl = normalizeYoutubeUrl_(liveUrlRaw);
+    const liveVideoId = youtubeId_(liveUrlRaw);
+    if (!date && !title && !url && !liveUrl) continue;   // 날짜·제목·영상 링크가 모두 없는 빈 줄
 
     const videoId = youtubeId_(url);
     if (!title) {
-      if (videoId) {
-        title = youtubeTitle_(videoId);         // 캐시 → oEmbed
+      const titleVideoId = videoId || liveVideoId;   // 연습 영상이 없으면 실황으로 제목 조회
+      if (titleVideoId) {
+        title = youtubeTitle_(titleVideoId);   // 캐시 → oEmbed
         if (title) {
           writeWorshipTitle_(sh, i + 2, title);  // 시트 C칸이 비어 있으면 채워 둡니다
         } else {
           title = WORSHIP_TITLE_FALLBACK;
         }
-      } else if (url) {
+      } else if (url || liveUrl) {
         title = WORSHIP_TITLE_FALLBACK;
       }
     }
@@ -679,6 +684,8 @@ function readWorships_(ss) {
       title: title,
       url: url,
       videoId: videoId,
+      liveUrl: liveUrl,
+      liveVideoId: liveVideoId,
       notice: notice,
       _order: i
     });
@@ -963,7 +970,7 @@ function uploadMemberPhoto(base64Data, mimeType, fileName) {
 }
 
 /**
- * 찬양_공지 탭에서 찬양제목(C열)이 비어 있고 유튜브 링크(D열)가 있는 줄의
+ * 찬양_공지 탭에서 찬양제목(C열)이 비어 있고 유튜브 링크(D열 연습 또는 F열 실황)가 있는 줄의
  * 제목을 YouTube oEmbed로 가져와 채웁니다. (메뉴: 성가대 관리 → 🎵 빈 찬양제목 채우기)
  */
 function fillEmptyWorshipTitles() {
@@ -986,7 +993,7 @@ function fillEmptyWorshipTitles() {
   let failed = 0;
   for (let i = 0; i < values.length; i++) {
     const title = text_(values[i][2]);
-    const videoId = youtubeId_(normalizeYoutubeUrl_(values[i][3]));
+    const videoId = youtubeId_(normalizeYoutubeUrl_(values[i][3])) || youtubeId_(normalizeYoutubeUrl_(values[i][5]));
     if (title || !videoId) continue;
     const found = youtubeTitle_(videoId);
     if (found) {

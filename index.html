@@ -239,12 +239,26 @@
   .wtop{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
   .wdate{font-size:15px;font-weight:800;color:#12233C;letter-spacing:-.2px;line-height:1.2;}
   .wdate span{font-size:12.5px;font-weight:700;color:#7B8AA0;margin-left:3px;}
-  .wbadges{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
+  .wbadges{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:5px;flex:0 1 auto;min-width:0;}
   .wkind{font-size:11px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:4px 9px;line-height:1.25;border:1px solid #DCE5F0;background:#EEF3FA;color:#2B4C78;white-space:nowrap;}
   .wkind.k-teal{background:var(--teal-bg);border-color:var(--teal-line);color:var(--teal);}
   .wkind.k-indigo{background:#EEF0FB;border-color:#D9DEF4;color:#3D4C97;}
   .wkind.k-gray{background:#F2F4F8;border-color:#E2E7EF;color:#5B6C84;}
   .wnow{font-size:10.5px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:4px 8px;line-height:1.25;color:#fff;white-space:nowrap;background:linear-gradient(135deg,#0F766E,#13A093);box-shadow:0 3px 9px -4px rgba(15,118,110,.65);}
+  /* ── 영상 종류 뱃지·연습↔실황 전환 버튼 ───────── */
+  .wvbadge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;letter-spacing:-.1px;border-radius:999px;padding:4px 8px;line-height:1.25;white-space:nowrap;border:1px solid #DCE5F0;background:#EEF3FA;color:#2B4C78;}
+  .wvbadge .wv-emoji{font-size:11px;line-height:1;}
+  .wvbadge.live{background:#E8F7F4;border-color:#BFE0DA;color:#0F6B62;}
+  .wvbadge.prac{background:#EEF3FA;border-color:#D5E1EF;color:#2B4C78;}
+  .wvtabs{display:flex;gap:6px;margin:0 0 9px;}
+  .wvtab{flex:1 1 0;display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:38px;padding:6px 8px;border-radius:11px;border:1px solid #DCE6F2;background:#F3F7FC;color:#5B6C84;font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.2px;line-height:1.2;cursor:pointer;transition:background .15s,border-color .15s,color .15s,box-shadow .15s;}
+  .wvtab .wv-emoji{font-size:13px;line-height:1;}
+  .wvtab:active{background:#E6EEF9;}
+  .wvtab.on{color:#fff;border-color:#1F3A5F;background:linear-gradient(145deg,#1F3A5F,#2C4E7B);box-shadow:0 6px 14px -8px rgba(20,45,80,.6);}
+  .wvtab.on[data-vsrc="live"]{border-color:#0F766E;background:linear-gradient(145deg,#0F6B62,#13A093);box-shadow:0 6px 14px -8px rgba(15,118,110,.6);}
+  .wvtab:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+  .wnovid{display:flex;align-items:center;justify-content:center;gap:8px;aspect-ratio:16/9;border-radius:12px;border:1px dashed #C9D6E8;background:#F5F9FD;color:#7B8AA0;font-size:12.5px;font-weight:700;letter-spacing:-.15px;padding:14px;text-align:center;word-break:keep-all;}
+  .wnovid .ic{width:20px;height:20px;color:#8CA3BF;flex:0 0 auto;}
   .wthumb{position:relative;display:block;aspect-ratio:16/9;border-radius:12px;overflow:hidden;background:linear-gradient(150deg,#DCE7F4,#C7D7EC);text-decoration:none;}
   .wthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;}
   .wthumb .wph{position:absolute;inset:0;display:grid;place-items:center;}
@@ -944,9 +958,10 @@
     }).filter(function (s) { return !!s; });
   }
 
-  // 즐겨찾기: videoId 가 있으면 videoId, 없으면 날짜+제목 기준으로 저장합니다.
+  // 즐겨찾기: 연습 영상 → 실황 순으로 videoId 가 있으면 videoId, 없으면 날짜+제목 기준으로 저장합니다.
+  // (기존 v:연습videoId 즐겨찾기는 그대로 호환됩니다)
   function worshipKey(w) {
-    var vid = w.videoId || '';
+    var vid = w.videoId || w.liveVideoId || '';
     return vid ? ('v:' + vid) : ('t:' + (w.date || '') + '|' + (w.title || ''));
   }
 
@@ -974,35 +989,75 @@
   function matchWorshipQuery(w, q) {
     var tokens = String(q || '').toLowerCase().split(/\s+/).filter(Boolean);
     if (!tokens.length) return true;
-    var hay = [w.title, w.date, worshipDateLabel(w.date), w.kind, w.notice, w.url, w.videoId]
+    var hay = [w.title, w.date, worshipDateLabel(w.date), w.kind, w.notice, w.url, w.videoId, w.liveUrl, w.liveVideoId]
       .join(' ').toLowerCase();
     for (var i = 0; i < tokens.length; i++) { if (hay.indexOf(tokens[i]) < 0) return false; }
     return true;
   }
 
-  function worshipCardHTML(w, newest, favs) {
-    var vid = w.videoId || '';
-    var url = w.url || (vid ? 'https://youtu.be/' + vid : '');
+  // 연습 영상(D열)과 예배 실황(F열) 중 있는 영상을 골라 줍니다.
+  function worshipSources(w) {
+    var p = w.videoId || '';
+    var l = w.liveVideoId || '';
+    return {
+      practice: p ? { id: p, url: w.url || ('https://youtu.be/' + p) } : null,
+      live: l ? { id: l, url: w.liveUrl || ('https://youtu.be/' + l) } : null
+    };
+  }
+
+  // 기본 선택: 둘 다 있으면 맨 위 카드(이번 주, idx === 0)는 연습 영상, 그 밖에는 예배 실황.
+  function worshipDefaultSrc(src, idx) {
+    if (src.practice && src.live) return idx === 0 ? 'practice' : 'live';
+    return src.live ? 'live' : 'practice';
+  }
+
+  function worshipCardHTML(w, newest, favs, idx) {
+    var src = worshipSources(w);
+    var pHas = !!src.practice, lHas = !!src.live;
+    var both = pHas && lHas;
+    var hasVideo = pHas || lHas;
+    var active = hasVideo ? worshipDefaultSrc(src, idx) : '';
+    var cur = hasVideo ? src[active] : null;
     var isNow = !!newest && w.date === newest;
     var favOn = (favs || []).indexOf(worshipKey(w)) >= 0;
 
-    var thumb = '';
-    if (vid) {
-      thumb = '<a class="wthumb" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(w.title || '찬양 영상') + ' 유튜브에서 열기">' +
-          '<span class="wph" aria-hidden="true"><svg class="ic"><use href="#i-yt"/></svg></span>' +
-          '<img src="https://i.ytimg.com/vi/' + esc(vid) + '/hqdefault.jpg" data-yt="' + esc(vid) + '" alt="" loading="lazy" decoding="async">' +
-          '<span class="wplay" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
-        '</a>';
+    // 한 가지 영상만 있으면 뱃지, 둘 다 있으면 [🎧 연습 영상] / [🎥 예배 실황] 전환 버튼
+    var vbadge = '';
+    var vtabs = '';
+    if (both) {
+      vtabs = '<div class="wvtabs" role="group" aria-label="영상 종류 선택">' +
+          '<button type="button" class="wvtab' + (active === 'practice' ? ' on' : '') + '" data-vsrc="practice" aria-pressed="' + (active === 'practice' ? 'true' : 'false') + '"><span class="wv-emoji" aria-hidden="true">🎧</span>연습 영상</button>' +
+          '<button type="button" class="wvtab' + (active === 'live' ? ' on' : '') + '" data-vsrc="live" aria-pressed="' + (active === 'live' ? 'true' : 'false') + '"><span class="wv-emoji" aria-hidden="true">🎥</span>예배 실황</button>' +
+        '</div>';
+    } else if (pHas) {
+      vbadge = '<span class="wvbadge prac"><span class="wv-emoji" aria-hidden="true">🎧</span>연습 영상</span>';
+    } else if (lHas) {
+      vbadge = '<span class="wvbadge live"><span class="wv-emoji" aria-hidden="true">🎥</span>예배 실황</span>';
     }
 
+    var thumb = '';
+    if (hasVideo) {
+      thumb = '<a class="wthumb" href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer" aria-label="' + esc(w.title || '찬양 영상') + ' 유튜브에서 열기">' +
+          '<span class="wph" aria-hidden="true"><svg class="ic"><use href="#i-yt"/></svg></span>' +
+          '<img src="https://i.ytimg.com/vi/' + esc(cur.id) + '/hqdefault.jpg" data-yt="' + esc(cur.id) + '" alt="" loading="lazy" decoding="async">' +
+          '<span class="wplay" aria-hidden="true"><svg class="ic"><use href="#i-play"/></svg></span>' +
+        '</a>';
+    } else {
+      thumb = '<div class="wnovid"><svg class="ic" aria-hidden="true"><use href="#i-note"/></svg><span>등록된 영상 링크가 없습니다</span></div>';
+    }
+
+    var favBtn = '<button class="wact' + (favOn ? ' fav-on' : '') + '" type="button" data-fav="' + esc(worshipKey(w)) + '" aria-pressed="' + (favOn ? 'true' : 'false') + '" aria-label="' + (favOn ? '즐겨찾기 해제' : '즐겨찾기 추가') + '"><svg class="ic" aria-hidden="true"><use href="#' + (favOn ? 'i-star' : 'i-staro') + '"/></svg><span>' + (favOn ? '즐겨찾기됨' : '즐겨찾기') + '</span></button>';
+
     var acts = '';
-    if (vid || url) {
+    if (hasVideo) {
       acts = '<div class="wacts">' +
-        (vid ? '<button class="wact" type="button" data-embed="' + esc(vid) + '" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기</button>' : '') +
-        '<a class="wact" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
-        '<button class="wact" type="button" data-copy="' + esc(url) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>링크 복사</button>' +
-        '<button class="wact' + (favOn ? ' fav-on' : '') + '" type="button" data-fav="' + esc(worshipKey(w)) + '" aria-pressed="' + (favOn ? 'true' : 'false') + '" aria-label="' + (favOn ? '즐겨찾기 해제' : '즐겨찾기 추가') + '"><svg class="ic" aria-hidden="true"><use href="#' + (favOn ? 'i-star' : 'i-staro') + '"/></svg><span>' + (favOn ? '즐겨찾기됨' : '즐겨찾기') + '</span></button>' +
+        '<button class="wact" type="button" data-embed="' + esc(cur.id) + '" aria-expanded="false"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기</button>' +
+        '<a class="wact" data-watch href="' + esc(cur.url) + '" target="_blank" rel="noopener noreferrer"><svg class="ic" aria-hidden="true"><use href="#i-yt"/></svg>유튜브에서 보기</a>' +
+        '<button class="wact" type="button" data-copy="' + esc(cur.url) + '"><svg class="ic" aria-hidden="true"><use href="#i-copy"/></svg>링크 복사</button>' +
+        favBtn +
       '</div>';
+    } else {
+      acts = '<div class="wacts">' + favBtn + '</div>';
     }
 
     var notice = noticeLines(w.notice);
@@ -1012,20 +1067,66 @@
         '</ul></div>'
       : '';
 
-    return '<article class="wcard' + (isNow ? ' now' : '') + '">' +
+    return '<article class="wcard' + (isNow ? ' now' : '') + '" data-wcard data-src="' + esc(active) + '"' +
+        ' data-pvid="' + esc(pHas ? src.practice.id : '') + '" data-purl="' + esc(pHas ? src.practice.url : '') + '"' +
+        ' data-lvid="' + esc(lHas ? src.live.id : '') + '" data-lurl="' + esc(lHas ? src.live.url : '') + '">' +
         '<div class="wtop">' +
           '<div class="wdate">' + esc(worshipDateLabel(w.date)) + '</div>' +
           '<div class="wbadges">' +
             (w.kind ? '<span class="wkind' + kindClass(w.kind) + '">' + esc(w.kind) + '</span>' : '') +
+            vbadge +
             (isNow ? '<span class="wnow">이번 주</span>' : '') +
           '</div>' +
         '</div>' +
+        vtabs +
         thumb +
         (w.title ? '<div class="wtitle">' + esc(w.title) + '</div>' : '') +
         acts +
         '<div class="wframe" hidden></div>' +
         noticeHTML +
       '</article>';
+  }
+
+  // 카드 안에서 연습 영상 ↔ 예배 실황 전환: 썸네일·재생·유튜브 링크·링크 복사를 한 번에 바꿉니다.
+  function setWorshipSource(card, srcKey) {
+    if (!card) return;
+    var vid = card.getAttribute(srcKey === 'live' ? 'data-lvid' : 'data-pvid') || '';
+    if (!vid) return;
+    var url = card.getAttribute(srcKey === 'live' ? 'data-lurl' : 'data-purl') || ('https://youtu.be/' + vid);
+    card.setAttribute('data-src', srcKey);
+
+    var tabs = card.querySelectorAll('[data-vsrc]');
+    Array.prototype.forEach.call(tabs, function (t) {
+      var on = t.getAttribute('data-vsrc') === srcKey;
+      t.classList.toggle('on', on);
+      t.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+
+    var thumb = card.querySelector('.wthumb');
+    if (thumb) thumb.setAttribute('href', url);
+    var img = card.querySelector('.wthumb img');
+    if (img) {
+      img.setAttribute('src', 'https://i.ytimg.com/vi/' + vid + '/hqdefault.jpg');
+      img.setAttribute('data-yt', vid);
+    }
+
+    // 보고 있던 영상이 재생 중이면 닫고 버튼을 되돌립니다.
+    var frame = card.querySelector('.wframe');
+    var emb = card.querySelector('[data-embed]');
+    if (frame && !frame.hidden) {
+      frame.hidden = true;
+      frame.innerHTML = '';
+      if (thumb) thumb.style.display = '';
+    }
+    if (emb) {
+      emb.setAttribute('data-embed', vid);
+      emb.setAttribute('aria-expanded', 'false');
+      emb.innerHTML = '<svg class="ic" aria-hidden="true"><use href="#i-play"/></svg>이 화면에서 보기';
+    }
+    var watch = card.querySelector('[data-watch]');
+    if (watch) watch.setAttribute('href', url);
+    var cp = card.querySelector('[data-copy]');
+    if (cp) cp.setAttribute('data-copy', url);
   }
 
   function renderWorship() {
@@ -1065,7 +1166,7 @@
     // 50곡 이상 대비: 한 번에 12개씩만 그리고, 하단 버튼으로 더 불러옵니다.
     var limit = state.wLimit > 0 ? state.wLimit : WORSHIP_PAGE;
     var shown = list.slice(0, limit);
-    shown.forEach(function (w) { html += worshipCardHTML(w, newest, favs); });
+    shown.forEach(function (w, idx) { html += worshipCardHTML(w, newest, favs, idx); });
 
     var remain = list.length - shown.length;
     if (remain > 0) {
@@ -2247,6 +2348,11 @@
   });
 
   elBody.addEventListener('click', function (e) {
+    var vtab = e.target.closest ? e.target.closest('[data-vsrc]') : null;
+    if (vtab) {
+      setWorshipSource(vtab.closest ? vtab.closest('.wcard') : null, vtab.getAttribute('data-vsrc'));
+      return;
+    }
     var emb = e.target.closest ? e.target.closest('[data-embed]') : null;
     if (emb) {
       toggleWorshipEmbed(emb);
