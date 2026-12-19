@@ -1303,15 +1303,14 @@
     if (!url) return;
     var t = title || '찬양 영상';
     var d = dateLabel || '';
-    var shareTitle = d ? d + ' · ' + t : t;
-    var shareText = '광림교회 나사렛성가대 ' + (d ? d + ' ' : '') + t;
+    var shareText = '[광림교회 나사렛성가대] ' + (d ? d + ' · ' : '') + t;
     function copyFallback() {
       copyToClipboard(url, '링크를 복사했어요', '복사하지 못했어요. 길게 눌러 복사해 주세요.');
     }
     if (typeof navigator.share !== 'function') { copyFallback(); return; }
     var p;
     try {
-      p = navigator.share({ title: shareTitle, text: shareText, url: url });
+      p = navigator.share({ text: shareText, url: url });
     } catch (e1) {
       copyFallback();
       return;
