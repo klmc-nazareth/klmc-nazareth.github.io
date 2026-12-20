@@ -408,6 +408,15 @@
   .edit-field input:focus,.edit-field textarea:focus{background:#fff;border-color:#9FB6D2;box-shadow:0 0 0 3px rgba(31,58,95,.08);}
   .edit-field input::placeholder,.edit-field textarea::placeholder{color:#A2AEC0;}
   .edit-hint{margin:5px 2px 0;font-size:11px;color:#8A97A8;line-height:1.5;word-break:keep-all;}
+  .edit-field{min-width:0;}
+  .birth-row{display:flex;align-items:center;gap:8px;width:100%;min-width:0;}
+  .birth-row input{flex:1 1 0;width:0;min-width:0;}
+  .birth-seg{flex:0 0 auto;display:inline-flex;height:46px;padding:3px;gap:2px;border:1px solid #DCE4EF;border-radius:12px;background:#EEF3FA;box-sizing:border-box;}
+  .birth-opt{flex:0 0 auto;min-width:44px;height:38px;padding:0 9px;border:0;border-radius:9px;background:transparent;font-family:inherit;font-size:13px;font-weight:800;letter-spacing:-.1px;color:#6B7C93;line-height:1;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .16s,color .16s,box-shadow .16s;}
+  .birth-opt.on{background:#fff;color:#1F3A5F;box-shadow:0 1px 3px rgba(20,45,80,.2),0 0 0 1px rgba(31,58,95,.08);}
+  .birth-opt:active{background:#E3ECF7;}
+  .birth-opt.on:active{background:#fff;}
+  .birth-opt:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:1px;}
   .edit-msg{margin:12px 0 0;padding:10px 12px;border-radius:11px;font-size:12.5px;font-weight:600;line-height:1.5;word-break:keep-all;}
   .edit-msg.err{background:#FDF1F1;border:1px solid #F3D2D2;color:#A53B3B;}
   .edit-msg.ok{background:var(--teal-bg);border:1px solid var(--teal-line);color:#0F6B62;}
@@ -1209,6 +1218,45 @@
     return nm + '|' + String(m.part || '').trim();
   }
   function initial(name) { var s = String(name || '?').replace(/\s+/g, ''); return s.charAt(0) || '?'; }
+  /* 생년월일 양력/음력 — 시트 값은 'YYYY-MM-DD(양)' · 'YYYY-MM-DD(음)' 형식이고,
+     괄호가 없거나 (양)이면 양력(기본)으로 봅니다. */
+  function parseBirthValue(v) {
+    var s = String(v === null || v === undefined ? '' : v).trim();
+    var lunar = /\(\s*음\s*\)/.test(s);
+    var date = s.replace(/\(\s*[양음]\s*\)/g, '').replace(/\s+/g, ' ').trim();
+    return { date: date, lunar: lunar };
+  }
+  function formatBirthValue(date, lunar) {
+    var d = String(date === null || date === undefined ? '' : date).replace(/\(\s*[양음]\s*\)/g, '').trim();
+    if (!d) return '';
+    return d + (lunar ? '(음)' : '(양)');
+  }
+  function birthSegHTML(prefix, lunar) {
+    var solarOn = !lunar;
+    return '<div class="birth-seg" role="radiogroup" aria-label="생년월일 양력/음력">' +
+      '<button type="button" role="radio" class="birth-opt' + (solarOn ? ' on' : '') + '" aria-checked="' + (solarOn ? 'true' : 'false') + '" data-birth-kind="solar" id="' + prefix + '-birth-solar">양력</button>' +
+      '<button type="button" role="radio" class="birth-opt' + (lunar ? ' on' : '') + '" aria-checked="' + (lunar ? 'true' : 'false') + '" data-birth-kind="lunar" id="' + prefix + '-birth-lunar">음력</button>' +
+      '</div>';
+  }
+  function applyBirthKindClick(btn) {
+    var seg = btn && btn.closest ? btn.closest('.birth-seg') : null;
+    if (!seg) return false;
+    var lunar = btn.getAttribute('data-birth-kind') === 'lunar';
+    var opts = seg.querySelectorAll('[data-birth-kind]');
+    for (var i = 0; i < opts.length; i++) {
+      var on = (opts[i].getAttribute('data-birth-kind') === 'lunar') === lunar;
+      opts[i].classList.toggle('on', on);
+      opts[i].setAttribute('aria-checked', on ? 'true' : 'false');
+    }
+    return true;
+  }
+  function birthKindLunar(inputId) {
+    var inp = document.getElementById(inputId);
+    var row = inp && inp.parentNode;
+    var seg = row && row.querySelector ? row.querySelector('.birth-seg') : null;
+    var on = seg ? seg.querySelector('.birth-opt.on') : null;
+    return !!(on && on.getAttribute('data-birth-kind') === 'lunar');
+  }
 
   // 브랜드 문구·로고는 APP_CONFIG 한 곳에서 화면에 반영합니다. (초기 HTML 문구는 JS 미실행 대비 폴백)
   function applyBrandConfig() {
@@ -3292,9 +3340,17 @@
         '<span class="edit-hint" id="edit-photo-note" style="display:inline-block;margin-left:8px">' + (editState.photoData ? '새 사진은 저장을 누르면 반영돼요' : '사진은 최대 480px로 줄여서 저장해요') + '</span>' +
       '</div>';
 
+    var birthInfo = parseBirthValue(me.birth);
+    var birthField = '<div class="edit-field">' +
+        '<label for="edit-birth">생년월일</label>' +
+        '<div class="birth-row">' +
+          '<input id="edit-birth" name="edit-birth" autocomplete="off" type="text" placeholder="예: 1990-01-01" value="' + esc(birthInfo.date) + '">' +
+          birthSegHTML('edit', birthInfo.lunar) +
+        '</div>' +
+      '</div>';
     var form = '<div class="edit-card">' +
         '<div class="edit-form">' +
-          editFieldHTML('edit-birth', '생년월일', 'input', me.birth, '예: 1990-01-01', 'text') +
+          birthField +
           editFieldHTML('edit-phone', '휴대폰', 'input', me.phone, '010-1234-5678', 'tel', '휴대폰을 바꾸면 다음 로그인부터 새 번호 뒤 4자리로 로그인해요.') +
           editFieldHTML('edit-home', '자택전화', 'input', me.home, '02-000-0000', 'tel') +
           editFieldHTML('edit-addr', '주소', 'textarea', me.addr, '서울 서초구 ...') +
@@ -3340,7 +3396,7 @@
       return node ? String(node.value || '').replace(/^\s+|\s+$/g, '') : '';
     }
     return {
-      birth: v('edit-birth'), phone: v('edit-phone'), home: v('edit-home'),
+      birth: formatBirthValue(v('edit-birth'), birthKindLunar('edit-birth')), phone: v('edit-phone'), home: v('edit-home'),
       addr: v('edit-addr'), email: v('edit-email'), family: v('edit-family')
     };
   }
@@ -4343,6 +4399,8 @@
   elBody.addEventListener('click', function (e) {
     var editBack = e.target.closest ? e.target.closest('[data-edit-back]') : null;
     if (editBack) { closeEditView(); return; }
+    var birthOpt = e.target.closest ? e.target.closest('.birth-opt') : null;
+    if (birthOpt) { applyBirthKindClick(birthOpt); return; }
     var editRelogin = e.target.closest ? e.target.closest('[data-edit-relogin]') : null;
     if (editRelogin) { logout(); return; }
     var editSave = e.target.closest ? e.target.closest('#edit-save') : null;
@@ -4976,6 +5034,7 @@
     }).join('');
     if (f.group && ADMIN_GROUPS.indexOf(f.group) < 0) groupOpts += '<option value="' + esc(f.group) + '" selected>' + esc(f.group) + '</option>';
     var photoSrc = adminState.photoData || (f.photo ? thumbUrl(f.photo) : '');
+    var birthInfo = parseBirthValue(f.birth);
     var photoHtml = '<div class="adm-photo-row">' +
         '<div class="adm-photo" id="adm-photo-box">' +
           (photoSrc ? '<img id="adm-photo-img" src="' + esc(photoSrc) + '" alt="단원 사진">' : esc(initial(f.name || '?'))) +
@@ -5000,7 +5059,7 @@
         '<div class="edit-field"><label for="adm-f-duty">직분</label><input id="adm-f-duty" type="text" autocomplete="off" value="' + esc(f.duty || '') + '" placeholder="예: 장로 · 권사 · 집사 · 성도"></div>' +
         '<div class="edit-field"><label for="adm-f-part">파트</label><input id="adm-f-part" type="text" autocomplete="off" value="' + esc(f.part || '') + '" placeholder="예: SOP · ALTO · TEN · BASS"></div>' +
         '<div class="edit-field"><label for="adm-f-pos">직책</label><input id="adm-f-pos" type="text" autocomplete="off" value="' + esc(f.pos || '') + '" placeholder="예: 대장 · 총무"></div>' +
-        '<div class="edit-field"><label for="adm-f-birth">생년월일</label><input id="adm-f-birth" type="text" autocomplete="off" value="' + esc(f.birth || '') + '" placeholder="예: 1990-01-01"></div>' +
+        '<div class="edit-field"><label for="adm-f-birth">생년월일</label><div class="birth-row"><input id="adm-f-birth" type="text" autocomplete="off" value="' + esc(birthInfo.date) + '" placeholder="예: 1990-01-01">' + birthSegHTML('adm', birthInfo.lunar) + '</div></div>' +
         '<div class="edit-field"><label for="adm-f-joined">입단일</label><input id="adm-f-joined" type="text" autocomplete="off" value="' + esc(f.joined || '') + '" placeholder="예: 2020-03-01"></div>' +
         '<div class="edit-field"><label for="adm-f-phone">휴대폰</label><input id="adm-f-phone" type="tel" autocomplete="off" value="' + esc(f.phone || '') + '" placeholder="010-1234-5678"></div>' +
         '<div class="edit-field"><label for="adm-f-home">자택전화</label><input id="adm-f-home" type="tel" autocomplete="off" value="' + esc(f.home || '') + '" placeholder="02-000-0000"></div>' +
@@ -5147,7 +5206,7 @@
     function v(id) { var n = document.getElementById(id); return n ? String(n.value || '').replace(/^\s+|\s+$/g, '') : ''; }
     var out = base || {};
     out.group = v('adm-f-group'); out.name = v('adm-f-name'); out.duty = v('adm-f-duty'); out.part = v('adm-f-part'); out.pos = v('adm-f-pos');
-    out.birth = v('adm-f-birth'); out.joined = v('adm-f-joined'); out.phone = v('adm-f-phone'); out.home = v('adm-f-home');
+    out.birth = formatBirthValue(v('adm-f-birth'), birthKindLunar('adm-f-birth')); out.joined = v('adm-f-joined'); out.phone = v('adm-f-phone'); out.home = v('adm-f-home');
     out.addr = v('adm-f-addr'); out.family = v('adm-f-family'); out.email = v('adm-f-email'); out.status = v('adm-f-status');
     return out;
   }
@@ -5362,6 +5421,8 @@
   function onAdminClick(e) {
     var t = e.target;
     if (!t || !t.closest) return;
+    var admBirthOpt = t.closest('.birth-opt');
+    if (admBirthOpt) { applyBirthKindClick(admBirthOpt); return; }
     if (t.closest('#adm-close')) { closeAdminView(true); return; }
     var tab = t.closest('[data-adm-tab]');
     if (tab) {
