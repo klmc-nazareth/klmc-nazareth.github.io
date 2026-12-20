@@ -3,10 +3,13 @@
  * 보안 원칙:
  *  · 단원 명단(개인정보)을 내려주는 Apps Script(script.google.com) 응답은
  *    절대 캐시하지 않습니다. (다른 출처 요청은 이 핸들러가 가로채지 않음)
- *  · 같은 출처(klmc-nazareth.github.io)의 정적 셸(HTML·아이콘·매니페스트)만 다룹니다.
+ *  · 같은 출처(klmc-nazareth.github.io)의 정적 셸(HTML·CSS·JS·아이콘·매니페스트)만 다룹니다.
  *  · POST 요청(로그인·데이터 API)은 그대로 네트워크로 보냅니다.
  */
-const CACHE_NAME = 'nasaret-shell-v1';
+const ASSET_VERSION = '20261220';          // index.html 의 ?v= 값과 항상 같게 맞춥니다
+const CACHE_NAME = 'nasaret-shell-v2-' + ASSET_VERSION;
+const STYLES = ['edit', 'base', 'directory', 'worship', 'modals', 'admin', 'stats'];
+const SCRIPTS = ['config', 'state', 'api', 'auth', 'directory', 'family', 'worship', 'edit', 'stats', 'admin', 'main'];
 const SHELL = [
   './',
   './index.html',
@@ -15,7 +18,10 @@ const SHELL = [
   './assets/icon-512.png',
   './assets/apple-touch-icon.png',
   './assets/klmc-logo.png'
-];
+].concat(
+  STYLES.map((n) => './styles/' + n + '.css?v=' + ASSET_VERSION),
+  SCRIPTS.map((n) => './scripts/' + n + '.js?v=' + ASSET_VERSION)
+);
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -42,11 +48,12 @@ self.addEventListener('fetch', (event) => {
 
   const p = url.pathname;
   const isHtml = req.mode === 'navigate' || p === '/' || p === '/index.html';
+  const isCode = p.indexOf('/styles/') === 0 || p.indexOf('/scripts/') === 0;
   const isShell = p === '/manifest.webmanifest' || p.indexOf('/assets/') === 0;
-  if (!isHtml && !isShell) return;
+  if (!isHtml && !isCode && !isShell) return;
 
-  if (isHtml) {
-    // HTML 은 항상 네트워크 우선 → 온라인일 때 최신 화면, 오프라인일 때만 저장본
+  if (isHtml || isCode) {
+    // HTML·CSS·JS 는 항상 네트워크 우선 → 온라인일 때 최신 화면, 오프라인일 때만 저장본
     event.respondWith(
       fetch(req)
         .then((res) => {
@@ -56,7 +63,7 @@ self.addEventListener('fetch', (event) => {
           }
           return res;
         })
-        .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+        .catch(() => caches.match(req).then((hit) => hit || (isHtml ? caches.match('./index.html') : Response.error())))
     );
     return;
   }

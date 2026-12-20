@@ -1,0 +1,149 @@
+/* 공용 상태·DOM 참조·공통 도우미 (모든 화면 파일이 함께 씀) */
+'use strict';
+
+var DATA = null;
+var state = { tab: '', q: '', wFilter: 'all', wLimit: 12, secFilter: '' };
+var tabs = [];
+var qTimer = null;
+
+var elBody = document.getElementById('body');
+var elTabs = document.getElementById('tabs');
+var elFoot = document.getElementById('foot');
+var elState = document.getElementById('state');
+var elLoad = document.getElementById('load');
+var elQ = document.getElementById('q');
+var elQC = document.getElementById('qclear');
+var elCount = document.getElementById('h-count');
+var elTabLabel = document.getElementById('h-tab');
+var elTop = document.getElementById('top');
+var elHdr = document.getElementById('hdr');
+var elRefresh = document.getElementById('hmenu-refresh');
+var elHMenuBtn = document.getElementById('hmenu-btn');
+var elHMenu = document.getElementById('hmenu');
+var elHMenuAdmin = document.getElementById('hmenu-admin');
+var elHMenuEdit = document.getElementById('hmenu-edit');
+var elAdm = document.getElementById('adm');
+var elAdmBody = document.getElementById('adm-body');
+var elAdmPass = document.getElementById('adm-pass');
+var elAdmPassForm = document.getElementById('adm-pass-form');
+var elAdmPassInput = document.getElementById('adm-pass-input');
+var elAdmPassErr = document.getElementById('adm-pass-err');
+var elAdmPassBtn = document.getElementById('adm-pass-submit');
+var elStats = document.getElementById('stats');
+var elStatsBody = document.getElementById('stats-body');
+var adminState = { open: false, tab: 'members', password: '', members: [], worships: [], q: '', status: 'all', mode: 'list', form: null, photoData: '', saving: false, error: '', note: '', confirmDelete: false, dirty: false };
+var statsState = { open: false, tab: 'members' };
+var ADMIN_GROUPS = APP_CONFIG.adminGroups;
+var elToast = document.getElementById('toast');
+var elMM = document.getElementById('mm');
+var elMMBody = document.getElementById('mm-body');
+var elMMScroll = document.getElementById('mm-scroll');
+var elWM = document.getElementById('wm');
+var elWMBody = document.getElementById('wm-body');
+var elWMScroll = document.getElementById('wm-scroll');
+var elPV = document.getElementById('pv');
+var elPVImg = document.getElementById('pv-img');
+var elPVName = document.getElementById('pv-name');
+var elPVSub = document.getElementById('pv-sub');
+var toastTimer = null;
+var refreshing = false;
+var editState = { saving: false, photoData: '', error: '', ok: '', note: '' };
+
+// 자체 인증 2단계 (1단계 이름 + 휴대폰 뒤 4자리 + 생년월일 → 2단계 성가대 코드)
+var TOKEN_KEY = 'choir_auth_token';
+// GitHub Pages 프론트 + Apps Script JSON API (V1 /exec) — 주소는 APP_CONFIG.apiExecUrl
+var elMain = document.getElementById('main');
+var elLogin = document.getElementById('login');
+var elLogout = document.getElementById('logout');
+var elLgForm = document.getElementById('lg-form');
+var elLgStep1 = document.getElementById('lg-step1');
+var elLgStep2 = document.getElementById('lg-step2');
+var elLgName = document.getElementById('lg-name');
+var elLgLast4 = document.getElementById('lg-last4');
+var elLgBirth = document.getElementById('lg-birth');
+var elLgCode = document.getElementById('lg-code');
+var elLgErr = document.getElementById('lg-err');
+var elLgActs1 = document.getElementById('lg-acts1');
+var elLgActs2 = document.getElementById('lg-acts2');
+var elLgBtn = document.getElementById('lg-submit');
+var elLgBtnTxt = document.getElementById('lg-btn-txt');
+var elLgSpin = document.getElementById('lg-spin');
+var elLgLoginBtn = document.getElementById('lg-login');
+var elLgLoginTxt = document.getElementById('lg-btn2-txt');
+var elLgSpin2 = document.getElementById('lg-spin2');
+var elLgBack = document.getElementById('lg-back');
+var loggingIn = false;
+var loginStep = 1;
+var step1Auth = { token: '', name: '', last4: '', birth: '' };
+
+/* ── 도우미 ─────────────────────────────────── */
+function esc(s) {
+  return String(s === null || s === undefined ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function telHref(p) { return String(p || '').replace(/[^0-9+]/g, ''); }
+function digits(s) { return String(s || '').replace(/[^0-9]/g, ''); }
+// 같은 사람이 임원 탭과 파트 탭에 중복 등록되어 있어도 하나로 묶기 위한 키입니다.
+// 휴대폰(없으면 자택전화) 번호 기준, 번호가 모두 없으면 이름+파트 기준입니다.
+function memberUniqueKey(m) {
+  if (!m) return '';
+  var nm = String(m.name || '').trim();
+  var ph = digits(m.phone) || digits(m.home);
+  if (ph) return nm + '|' + ph;
+  return nm + '|' + String(m.part || '').trim();
+}
+function initial(name) { var s = String(name || '?').replace(/\s+/g, ''); return s.charAt(0) || '?'; }
+/* 생년월일 양력/음력 — 시트 값은 'YYYY-MM-DD(양)' · 'YYYY-MM-DD(음)' 형식이고,
+   괄호가 없거나 (양)이면 양력(기본)으로 봅니다. */
+function parseBirthValue(v) {
+  var s = String(v === null || v === undefined ? '' : v).trim();
+  var lunar = /\(\s*음\s*\)/.test(s);
+  var date = s.replace(/\(\s*[양음]\s*\)/g, '').replace(/\s+/g, ' ').trim();
+  return { date: date, lunar: lunar };
+}
+function formatBirthValue(date, lunar) {
+  var d = String(date === null || date === undefined ? '' : date).replace(/\(\s*[양음]\s*\)/g, '').trim();
+  if (!d) return '';
+  return d + (lunar ? '(음)' : '(양)');
+}
+function birthSegHTML(prefix, lunar) {
+  var solarOn = !lunar;
+  return '<div class="birth-seg" role="radiogroup" aria-label="생년월일 양력/음력">' +
+    '<button type="button" role="radio" class="birth-opt' + (solarOn ? ' on' : '') + '" aria-checked="' + (solarOn ? 'true' : 'false') + '" data-birth-kind="solar" id="' + prefix + '-birth-solar">양력</button>' +
+    '<button type="button" role="radio" class="birth-opt' + (lunar ? ' on' : '') + '" aria-checked="' + (lunar ? 'true' : 'false') + '" data-birth-kind="lunar" id="' + prefix + '-birth-lunar">음력</button>' +
+    '</div>';
+}
+function applyBirthKindClick(btn) {
+  var seg = btn && btn.closest ? btn.closest('.birth-seg') : null;
+  if (!seg) return false;
+  var lunar = btn.getAttribute('data-birth-kind') === 'lunar';
+  var opts = seg.querySelectorAll('[data-birth-kind]');
+  for (var i = 0; i < opts.length; i++) {
+    var on = (opts[i].getAttribute('data-birth-kind') === 'lunar') === lunar;
+    opts[i].classList.toggle('on', on);
+    opts[i].setAttribute('aria-checked', on ? 'true' : 'false');
+  }
+  return true;
+}
+function birthKindLunar(inputId) {
+  var inp = document.getElementById(inputId);
+  var row = inp && inp.parentNode;
+  var seg = row && row.querySelector ? row.querySelector('.birth-seg') : null;
+  var on = seg ? seg.querySelector('.birth-opt.on') : null;
+  return !!(on && on.getAttribute('data-birth-kind') === 'lunar');
+}
+
+// 구글 드라이브 사진은 =w600 같은 크기 파라미터가 붙습니다. 목록용으로 작게 받습니다.
+function thumbUrl(u) {
+  if (!u) return '';
+  return String(u).replace(/=(w|s|h)\d+(-[a-z0-9]+)?$/i, '=w240');
+}
+
+function toast(msg) {
+  if (!elToast) return;
+  elToast.textContent = msg;
+  elToast.classList.add('on');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(function () { elToast.classList.remove('on'); }, 1800);
+}
