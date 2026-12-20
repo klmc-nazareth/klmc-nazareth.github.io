@@ -913,8 +913,8 @@
         </div>
         <div class="lg-field">
           <label for="lg-birth">생년월일</label>
-          <input id="lg-birth" name="birth" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]*"
-                 autocomplete="off" placeholder="생년월일 6자리 (예: 940609)" enterkeyhint="next">
+          <input id="lg-birth" name="birth" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]*"
+                 autocomplete="off" placeholder="생년월일 6자리 (예: 760325)" enterkeyhint="next">
         </div>
       </div>
       <div id="lg-step2" class="lg-step" hidden>
@@ -944,7 +944,7 @@
     <div class="lg-guide" aria-label="이용 안내">
       <p class="lg-guide-t">이용 안내</p>
       <ul>
-        <li><b>1단계</b> — 성가대에 등록된 <b>이름</b>·<b>휴대폰 뒤 4자리</b>·<b>생년월일</b>(6자리 또는 8자리)을 입력해 주세요.</li>
+        <li><b>1단계</b> — 성가대에 등록된 <b>이름</b>·<b>휴대폰 뒤 4자리</b>·<b>생년월일</b>(6자리)을 입력해 주세요.</li>
         <li><b>2단계</b> — 성가대에서 안내받은 <b>성가대 코드</b>를 입력하면 수첩이 열립니다.</li>
         <li>한 번 로그인하면 <b>30일 동안</b> 자동으로 로그인되어 유지됩니다.</li>
         <li>카카오톡에서 열리지 않으면 오른쪽 위 <b>⋯</b> → <b>외부 브라우저로 열기</b>로 열어 주세요.</li>
@@ -4155,8 +4155,8 @@
       try { elLgLast4.focus(); } catch (e1) { /* 무시 */ }
       return;
     }
-    if (birth.length !== 6 && birth.length !== 8) {
-      setLoginError('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+    if (birth.length !== 6) {
+      setLoginError('생년월일 6자리 숫자를 입력해 주세요.');
       try { elLgBirth.focus(); } catch (e1) { /* 무시 */ }
       return;
     }
@@ -4594,7 +4594,7 @@
   }
   if (elLgBirth) {
     elLgBirth.addEventListener('input', function () {
-      var v = digits(elLgBirth.value).slice(0, 8);
+      var v = digits(elLgBirth.value).slice(0, 6);
       if (v !== elLgBirth.value) elLgBirth.value = v;
     });
   }

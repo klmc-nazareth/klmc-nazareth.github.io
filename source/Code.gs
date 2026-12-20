@@ -18,7 +18,7 @@
  *
  * [인증 방식] (2단계 자체 인증)
  *  · 구글 계정 권한 대신 자체 인증 2단계를 씁니다.
- *      1단계: 이름 + 휴대폰 뒤 4자리 + 생년월일(6자리 YYMMDD 또는 8자리 YYYYMMDD) → verifyChoirStep1
+ *      1단계: 이름 + 휴대폰 뒤 4자리 + 생년월일(숫자 6자리 YYMMDD) → verifyChoirStep1
  *             통과하면 10분 유효한 step1Token 을 돌려줍니다.
  *      2단계: 성가대 코드 (관리자 시트 F1:G10 의 '성가대코드') → loginChoir
  *  · 로그인 전에는 명단·연혁·규범 어떤 데이터도 내려보내지 않습니다.
@@ -490,11 +490,11 @@ function verifyStep1Token_(token) {
 /**
  * 1단계 로그인 확인: 이름 + 휴대폰 뒤 4자리 + 생년월일이 전체_주소록의 활동 단원과 맞으면
  * 짧은 만료시간(10분)의 step1Token 을 돌려줍니다. (2단계 성가대 코드 입력에 사용)
- *  · 생년월일은 6자리(YYMMDD) 또는 8자리(YYYYMMDD) 숫자를 허용합니다.
+ *  · 생년월일은 정확히 숫자 6자리(YYMMDD)만 허용합니다. (8자리 등은 AUTH_INVALID_INPUT)
  *  · 잘못된 입력은 AUTH_INVALID_INPUT, 불일치는 AUTH_FAILED, 5회 연속 실패 시 AUTH_LOCKED.
  * @param {string} name  단원 이름
  * @param {string|number} last4  휴대폰 번호 뒤 4자리
- * @param {string|number} birth  생년월일 6자리(YYMMDD) 또는 8자리(YYYYMMDD)
+ * @param {string|number} birth  생년월일 숫자 6자리(YYMMDD)
  * @return {Object} { ok:true, step1Token } 또는 { ok:false, error:{ code, detail } }
  */
 function verifyChoirStep1(name, last4, birth) {
@@ -509,8 +509,8 @@ function verifyChoirStep1(name, last4, birth) {
     if (clean4.length !== 4) {
       return authInvalidInput_('휴대폰 뒤 4자리 숫자를 입력해 주세요.');
     }
-    if (cleanBirth.length !== 6 && cleanBirth.length !== 8) {
-      return authInvalidInput_('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+    if (cleanBirth.length !== 6) {
+      return authInvalidInput_('생년월일 6자리 숫자를 입력해 주세요.');
     }
 
     const st = authFailState_(cleanName);
@@ -584,11 +584,11 @@ function loginChoir(name, last4, birth, choirCode, step1Token) {
     if (clean4.length !== 4) {
       return authInvalidInput_('휴대폰 뒤 4자리 숫자를 입력해 주세요.');
     }
-    if (cleanBirth && cleanBirth.length !== 6 && cleanBirth.length !== 8) {
-      return authInvalidInput_('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+    if (cleanBirth && cleanBirth.length !== 6) {
+      return authInvalidInput_('생년월일 6자리 숫자를 입력해 주세요.');
     }
     if (!cleanBirth && !s1) {
-      return authInvalidInput_('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+      return authInvalidInput_('생년월일 6자리 숫자를 입력해 주세요.');
     }
 
     const st = authFailState_(cleanName);
@@ -883,24 +883,23 @@ function birthYmd_(v) {
 
 /**
  * 입력한 생년월일이 칸의 생년월일과 맞는지 봅니다.
- *  · 칸 값에서 숫자만 추출한 8자리(YYYYMMDD)와 뒤 6자리(YYMMDD)를 모두 허용합니다.
+ *  · 입력은 숫자 6자리(YYMMDD)만 받으며, 칸 값에서 뽑은 8자리(YYYYMMDD)의 뒤 6자리와 비교합니다.
  */
 function birthMatches_(cellValue, inputDigits) {
   const ymd = birthYmd_(cellValue);
   if (!ymd) return false;
-  if (inputDigits.length === 8) return inputDigits === ymd;
-  if (inputDigits.length === 6) return inputDigits === ymd.slice(2);
-  return false;
+  if (inputDigits.length !== 6) return false;
+  return inputDigits === ymd.slice(2);
 }
 
 /**
  * 전체_주소록에서 제적되지 않은 단원 중 이름·휴대폰 뒤 4자리·생년월일이 모두 맞는 사람을 찾습니다.
- * @param {string|number} birth  생년월일 6자리(YYMMDD) 또는 8자리(YYYYMMDD)
+ * @param {string|number} birth  생년월일 숫자 6자리(YYMMDD)
  * @return {{name:string, key:string}|null} 맞는 단원 이름과 휴대폰 숫자(key), 없으면 null
  */
 function findActiveMember_(ss, name, last4, birth) {
   const birthDigits = digitsOf_(birth);
-  if (birthDigits.length !== 6 && birthDigits.length !== 8) return null;
+  if (birthDigits.length !== 6) return null;
   const values = readMasterRows_(ss);
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
