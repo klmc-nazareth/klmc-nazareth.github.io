@@ -299,7 +299,7 @@
   .wnotice li{position:relative;padding-left:11px;font-size:13px;line-height:1.55;color:#33445C;word-break:keep-all;overflow-wrap:anywhere;}
   .wnotice li::before{content:"";position:absolute;left:0;top:8px;width:4px;height:4px;border-radius:50%;background:#4A6B96;}
 
-  /* ── 로그인 화면 (자체 인증: 이름 + 휴대폰 뒤 4자리) ── */
+  /* ── 로그인 화면 (자체 인증 2단계: 1단계 이름·뒤4자리·생년월일 → 2단계 성가대 코드) ── */
   #login{
     min-height:100vh; min-height:100dvh; display:flex; align-items:flex-start; justify-content:center;
     padding:calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px);
@@ -335,6 +335,28 @@
   .lg-field input:focus{background:#fff; border-color:#9FB6D2; box-shadow:0 0 0 3px rgba(31,58,95,.08);}
   #lg-last4{letter-spacing:.35em; font-weight:800; font-size:18px; font-variant-numeric:tabular-nums;}
   #lg-last4::placeholder{letter-spacing:normal; font-weight:400; font-size:15px; font-variant-numeric:normal;}
+  #lg-birth{letter-spacing:.06em; font-variant-numeric:tabular-nums;}
+  #lg-birth::placeholder{letter-spacing:normal; font-variant-numeric:normal;}
+  #lg-code{letter-spacing:.18em; font-weight:800; font-size:17px;}
+  #lg-code::placeholder{letter-spacing:normal; font-weight:400; font-size:15px;}
+  .lg-step{display:grid; gap:14px; text-align:left;}
+  .lg-stephead{display:flex; align-items:center; gap:6px; margin:0 2px -2px;}
+  .lg-stepnum{
+    display:inline-flex; align-items:center; height:21px; padding:0 8px; border-radius:999px;
+    background:linear-gradient(145deg,#26466F 0%,#1F3A5F 60%,#0F766E 130%); color:#fff;
+    font-size:10.5px; font-weight:800; letter-spacing:.02em; line-height:1;
+  }
+  .lg-stepdot{color:#9FB2C9; font-size:12px; font-weight:800; line-height:1;}
+  .lg-steptitle{font-size:13.5px; font-weight:800; color:#1E3350; letter-spacing:-.2px;}
+  .lg-stepdesc{margin:4px 2px 0; font-size:12.5px; color:#63748C; line-height:1.55; word-break:keep-all;}
+  .lg-stepdesc b{color:var(--navy); font-weight:800;}
+  .lg-acts{display:flex; gap:8px;}
+  .lg-acts .lg-btn{width:auto; flex:1 1 auto;}
+  .lg-btn.ghost{
+    flex:0 0 auto; padding:0 16px; background:#F3F7FC; color:#2B4C78;
+    border:1px solid #DCE6F2; box-shadow:none;
+  }
+  .lg-btn.ghost:active{background:#E6EEF9; transform:scale(.985);}
   .lg-err{
     margin:0; padding:10px 12px; border-radius:11px; background:#FDF1F1; border:1px solid #F3D2D2;
     color:#A53B3B; font-size:12.5px; font-weight:600; line-height:1.5; text-align:left; word-break:keep-all;
@@ -877,26 +899,53 @@
     <h2 id="lg-title">광림교회 나사렛성가대 수첩</h2>
     <p class="lg-desc">단원 확인 후 열람하실 수 있습니다</p>
     <form id="lg-form" class="lg-form" novalidate autocomplete="off">
-      <div class="lg-field">
-        <label for="lg-name">이름</label>
-        <input id="lg-name" name="name" type="text" autocomplete="name" placeholder="이름을 입력해 주세요"
-               autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+      <div id="lg-step1" class="lg-step">
+        <div class="lg-stephead"><span class="lg-stepnum">1단계</span><span class="lg-stepdot" aria-hidden="true">·</span><span class="lg-steptitle">본인 확인</span></div>
+        <div class="lg-field">
+          <label for="lg-name">이름</label>
+          <input id="lg-name" name="name" type="text" autocomplete="name" placeholder="이름을 입력해 주세요"
+                 autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
+        </div>
+        <div class="lg-field">
+          <label for="lg-last4">휴대폰 뒤 4자리</label>
+          <input id="lg-last4" name="last4" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*"
+                 autocomplete="off" placeholder="숫자 4자리" enterkeyhint="next">
+        </div>
+        <div class="lg-field">
+          <label for="lg-birth">생년월일</label>
+          <input id="lg-birth" name="birth" type="text" inputmode="numeric" maxlength="8" pattern="[0-9]*"
+                 autocomplete="off" placeholder="생년월일 6자리 (예: 940609)" enterkeyhint="next">
+        </div>
       </div>
-      <div class="lg-field">
-        <label for="lg-last4">휴대폰 뒤 4자리</label>
-        <input id="lg-last4" name="last4" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]*"
-               autocomplete="off" placeholder="숫자 4자리" enterkeyhint="go">
+      <div id="lg-step2" class="lg-step" hidden>
+        <div class="lg-stephead"><span class="lg-stepnum">2단계</span><span class="lg-stepdot" aria-hidden="true">·</span><span class="lg-steptitle">성가대 코드</span></div>
+        <p class="lg-stepdesc">성가대에서 안내받은 <b>성가대 코드</b>를 입력해 주세요.</p>
+        <div class="lg-field">
+          <label for="lg-code">성가대 코드</label>
+          <input id="lg-code" name="choirCode" type="password" inputmode="numeric" maxlength="20" pattern="[0-9]*"
+                 autocomplete="off" placeholder="성가대 코드" enterkeyhint="go">
+        </div>
       </div>
       <div id="lg-err" class="lg-err" role="alert" hidden></div>
-      <button id="lg-submit" class="lg-btn" type="submit">
-        <span id="lg-spin" class="lg-spin" aria-hidden="true" hidden></span>
-        <span id="lg-btn-txt">수첩 열기</span>
-      </button>
+      <div id="lg-acts1" class="lg-acts">
+        <button id="lg-submit" class="lg-btn" type="submit">
+          <span id="lg-spin" class="lg-spin" aria-hidden="true" hidden></span>
+          <span id="lg-btn-txt">다음</span>
+        </button>
+      </div>
+      <div id="lg-acts2" class="lg-acts" hidden>
+        <button id="lg-back" class="lg-btn ghost" type="button">← 이전</button>
+        <button id="lg-login" class="lg-btn" type="submit">
+          <span id="lg-spin2" class="lg-spin" aria-hidden="true" hidden></span>
+          <span id="lg-btn2-txt">로그인</span>
+        </button>
+      </div>
     </form>
     <div class="lg-guide" aria-label="이용 안내">
       <p class="lg-guide-t">이용 안내</p>
       <ul>
-        <li>성가대에 등록된 <b>이름</b>과 <b>휴대폰 뒤 4자리</b>를 입력해 주세요.</li>
+        <li><b>1단계</b> — 성가대에 등록된 <b>이름</b>·<b>휴대폰 뒤 4자리</b>·<b>생년월일</b>(6자리 또는 8자리)을 입력해 주세요.</li>
+        <li><b>2단계</b> — 성가대에서 안내받은 <b>성가대 코드</b>를 입력하면 수첩이 열립니다.</li>
         <li>한 번 로그인하면 <b>30일 동안</b> 자동으로 로그인되어 유지됩니다.</li>
         <li>카카오톡에서 열리지 않으면 오른쪽 위 <b>⋯</b> → <b>외부 브라우저로 열기</b>로 열어 주세요.</li>
       </ul>
@@ -904,7 +953,7 @@
     <div class="lg-foot">
       <img src="https://klmc-nazareth.github.io/assets/klmc-logo.png" alt="광림교회" width="92" height="18" loading="lazy">
     </div>
-    <p class="lg-note" style="margin-top:12px">이름과 휴대폰 뒤 4자리는 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
+    <p class="lg-note" style="margin-top:12px">이름·휴대폰 뒤 4자리·생년월일은 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
   </div>
 </section>
 
@@ -1115,20 +1164,32 @@
   var refreshing = false;
   var editState = { saving: false, photoData: '', error: '', ok: '', note: '' };
 
-  // 자체 인증(이름 + 휴대폰 뒤 4자리)
+  // 자체 인증 2단계 (1단계 이름 + 휴대폰 뒤 4자리 + 생년월일 → 2단계 성가대 코드)
   var TOKEN_KEY = 'choir_auth_token';
   // GitHub Pages 프론트 + Apps Script JSON API (V1 /exec) — 주소는 APP_CONFIG.apiExecUrl
   var elMain = document.getElementById('main');
   var elLogin = document.getElementById('login');
   var elLogout = document.getElementById('logout');
   var elLgForm = document.getElementById('lg-form');
+  var elLgStep1 = document.getElementById('lg-step1');
+  var elLgStep2 = document.getElementById('lg-step2');
   var elLgName = document.getElementById('lg-name');
   var elLgLast4 = document.getElementById('lg-last4');
+  var elLgBirth = document.getElementById('lg-birth');
+  var elLgCode = document.getElementById('lg-code');
   var elLgErr = document.getElementById('lg-err');
+  var elLgActs1 = document.getElementById('lg-acts1');
+  var elLgActs2 = document.getElementById('lg-acts2');
   var elLgBtn = document.getElementById('lg-submit');
   var elLgBtnTxt = document.getElementById('lg-btn-txt');
   var elLgSpin = document.getElementById('lg-spin');
+  var elLgLoginBtn = document.getElementById('lg-login');
+  var elLgLoginTxt = document.getElementById('lg-btn2-txt');
+  var elLgSpin2 = document.getElementById('lg-spin2');
+  var elLgBack = document.getElementById('lg-back');
   var loggingIn = false;
+  var loginStep = 1;
+  var step1Auth = { token: '', name: '', last4: '', birth: '' };
 
   /* ── 도우미 ─────────────────────────────────── */
   function esc(s) {
@@ -3886,15 +3947,26 @@
     });
   }
 
-  function callLogin(name, last4, onSuccess, onFailure) {
+  function callVerifyStep1(name, last4, birth, onSuccess, onFailure) {
     if (hasRunner()) {
       google.script.run
         .withSuccessHandler(onSuccess)
         .withFailureHandler(onFailure)
-        .loginChoir(name, last4);
+        .verifyChoirStep1(name, last4, birth);
       return;
     }
-    apiPost({ action: 'login', name: name, last4: last4 }, onSuccess, onFailure);
+    apiPost({ action: 'verifyChoirStep1', name: name, last4: last4, birth: birth }, onSuccess, onFailure);
+  }
+
+  function callLogin(name, last4, birth, choirCode, step1Token, onSuccess, onFailure) {
+    if (hasRunner()) {
+      google.script.run
+        .withSuccessHandler(onSuccess)
+        .withFailureHandler(onFailure)
+        .loginChoir(name, last4, birth, choirCode, step1Token);
+      return;
+    }
+    apiPost({ action: 'login', name: name, last4: last4, birth: birth, choirCode: choirCode, step1Token: step1Token }, onSuccess, onFailure);
   }
 
   function callData(token, onSuccess, onFailure) {
@@ -3950,9 +4022,34 @@
 
   function setLoggingIn(on) {
     loggingIn = !!on;
+    var step2 = loginStep === 2;
     if (elLgBtn) elLgBtn.disabled = !!on;
-    if (elLgSpin) elLgSpin.hidden = !on;
-    if (elLgBtnTxt) elLgBtnTxt.textContent = on ? '확인 중…' : '수첩 열기';
+    if (elLgSpin) elLgSpin.hidden = !(on && !step2);
+    if (elLgBtnTxt) elLgBtnTxt.textContent = (on && !step2) ? '확인 중…' : '다음';
+    if (elLgLoginBtn) elLgLoginBtn.disabled = !!on;
+    if (elLgSpin2) elLgSpin2.hidden = !(on && step2);
+    if (elLgLoginTxt) elLgLoginTxt.textContent = (on && step2) ? '확인 중…' : '로그인';
+    if (elLgBack) elLgBack.disabled = !!on;
+  }
+
+  // 로그인 화면의 1단계/2단계 전환
+  function setLoginStep(step, focus) {
+    loginStep = step === 2 ? 2 : 1;
+    var two = loginStep === 2;
+    if (elLgStep1) elLgStep1.hidden = two;
+    if (elLgStep2) elLgStep2.hidden = !two;
+    if (elLgActs1) elLgActs1.hidden = two;
+    if (elLgActs2) elLgActs2.hidden = !two;
+    setLoginError('');
+    setLoggingIn(false);
+    if (focus) {
+      setTimeout(function () {
+        try {
+          if (two) { if (elLgCode) elLgCode.focus(); }
+          else if (elLgBirth) elLgBirth.focus();
+        } catch (e) { /* 무시 */ }
+      }, 60);
+    }
   }
 
   // 로그인 화면으로 돌아갑니다. (토큰 삭제는 호출하는 쪽에서 먼저 처리)
@@ -3987,7 +4084,10 @@
     elHdr.classList.remove('hdr-hidden');
     if (elLgName) elLgName.value = '';
     if (elLgLast4) elLgLast4.value = '';
-    setLoggingIn(false);
+    if (elLgBirth) elLgBirth.value = '';
+    if (elLgCode) elLgCode.value = '';
+    step1Auth = { token: '', name: '', last4: '', birth: '' };
+    setLoginStep(1, false);
     setLoginError(msg || '');
     setView('login');
     window.scrollTo(0, 0);
@@ -4025,12 +4125,25 @@
     setTimeout(function () { try { elLgName.focus(); } catch (e) { /* 무시 */ } }, 60);
   }
 
+  // 로그인 1·2단계 공통 오류 문구 (AUTH_* 만 안내 문구로 돌려줍니다)
+  function loginErrorMessage(res) {
+    var err = (res && res.error) || { code: 'ERROR' };
+    if (err.code !== 'AUTH_LOCKED' && err.code !== 'AUTH_FAILED' && err.code !== 'AUTH_INVALID_INPUT') return '';
+    var msg = err.detail || '입력한 정보가 일치하지 않습니다.';
+    if (err.code === 'AUTH_FAILED' && res && typeof res.attemptsLeft === 'number' && res.attemptsLeft > 0) {
+      msg += ' (남은 시도 ' + res.attemptsLeft + '회)';
+    }
+    return msg;
+  }
+
   function submitLogin(e) {
     if (e && e.preventDefault) e.preventDefault();
     if (loggingIn) return;
+    if (loginStep === 2) { submitLoginStep2(); return; }
 
     var name = String(elLgName.value || '').replace(/^\s+|\s+$/g, '');
     var last4 = digits(elLgLast4.value);
+    var birth = digits(elLgBirth.value);
 
     if (!name) {
       setLoginError('이름을 입력해 주세요.');
@@ -4042,36 +4155,74 @@
       try { elLgLast4.focus(); } catch (e1) { /* 무시 */ }
       return;
     }
+    if (birth.length !== 6 && birth.length !== 8) {
+      setLoginError('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+      try { elLgBirth.focus(); } catch (e1) { /* 무시 */ }
+      return;
+    }
 
     setLoginError('');
     setLoggingIn(true);
 
-    callLogin(name, last4, function (res) {
-        setLoggingIn(false);
-        if (res && res.ok) {
-          if (res.token) saveToken(res.token);
-          elLgLast4.value = '';
-          enterApp(res);
-          return;
-        }
-        var err = (res && res.error) || { code: 'ERROR' };
-        if (err.code === 'AUTH_LOCKED' || err.code === 'AUTH_FAILED' || err.code === 'AUTH_INVALID_INPUT') {
-          var msg = err.detail || '이름 또는 휴대폰 뒤 4자리가 일치하지 않습니다.';
-          if (err.code === 'AUTH_FAILED' && res && typeof res.attemptsLeft === 'number' && res.attemptsLeft > 0) {
-            msg += ' (남은 시도 ' + res.attemptsLeft + '회)';
-          }
-          setLoginError(msg);
-          try {
-            elLgLast4.focus();
-            if (elLgLast4.select) elLgLast4.select();
-          } catch (e1) { /* 무시 */ }
-          return;
-        }
-        showError(err);
-      }, function (err) {
-        setLoggingIn(false);
-        setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
-      });
+    callVerifyStep1(name, last4, birth, function (res) {
+      setLoggingIn(false);
+      if (res && res.ok && res.step1Token) {
+        step1Auth = { token: res.step1Token, name: name, last4: last4, birth: birth };
+        if (elLgCode) elLgCode.value = '';
+        setLoginStep(2, true);
+        return;
+      }
+      var msg = loginErrorMessage(res);
+      if (msg) {
+        setLoginError(msg);
+        try {
+          elLgBirth.focus();
+          if (elLgBirth.select) elLgBirth.select();
+        } catch (e1) { /* 무시 */ }
+        return;
+      }
+      showError((res && res.error) || { code: 'ERROR' });
+    }, function (err) {
+      setLoggingIn(false);
+      setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    });
+  }
+
+  // 2단계: 성가대 코드 확인 → loginChoir
+  function submitLoginStep2() {
+    var code = String(elLgCode.value || '').replace(/^\s+|\s+$/g, '');
+    if (!code) {
+      setLoginError('성가대 코드를 입력해 주세요.');
+      try { elLgCode.focus(); } catch (e1) { /* 무시 */ }
+      return;
+    }
+
+    setLoginError('');
+    setLoggingIn(true);
+
+    callLogin(step1Auth.name, step1Auth.last4, step1Auth.birth, code, step1Auth.token, function (res) {
+      setLoggingIn(false);
+      if (res && res.ok) {
+        if (res.token) saveToken(res.token);
+        step1Auth = { token: '', name: '', last4: '', birth: '' };
+        if (elLgCode) elLgCode.value = '';
+        enterApp(res);
+        return;
+      }
+      var msg = loginErrorMessage(res);
+      if (msg) {
+        setLoginError(msg);
+        try {
+          elLgCode.focus();
+          if (elLgCode.select) elLgCode.select();
+        } catch (e1) { /* 무시 */ }
+        return;
+      }
+      showError((res && res.error) || { code: 'ERROR' });
+    }, function (err) {
+      setLoggingIn(false);
+      setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
+    });
   }
 
   function showError(info) {
@@ -4439,6 +4590,21 @@
     elLgLast4.addEventListener('input', function () {
       var v = digits(elLgLast4.value).slice(0, 4);
       if (v !== elLgLast4.value) elLgLast4.value = v;
+    });
+  }
+  if (elLgBirth) {
+    elLgBirth.addEventListener('input', function () {
+      var v = digits(elLgBirth.value).slice(0, 8);
+      if (v !== elLgBirth.value) elLgBirth.value = v;
+    });
+  }
+  if (elLgBack) {
+    elLgBack.addEventListener('click', function () {
+      if (loggingIn) return;
+      if (elLgCode) elLgCode.value = '';
+      step1Auth.token = '';
+      setLoginStep(1, false);
+      try { elLgBirth.focus(); } catch (e) { /* 무시 */ }
     });
   }
 

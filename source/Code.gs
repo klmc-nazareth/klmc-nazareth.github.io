@@ -16,16 +16,25 @@
  *                   웹앱 관리자 페이지에서 쓰는 명단으로, 일반 응답에는 절대 내려보내지 않습니다.
  * 시트 값을 고치면 웹앱을 새로고침했을 때 바로 반영됩니다.
  *
- * [인증 방식]
- *  · 구글 계정 권한 대신 자체 인증(이름 + 휴대폰 뒤 4자리)을 씁니다.
+ * [인증 방식] (2단계 자체 인증)
+ *  · 구글 계정 권한 대신 자체 인증 2단계를 씁니다.
+ *      1단계: 이름 + 휴대폰 뒤 4자리 + 생년월일(6자리 YYMMDD 또는 8자리 YYYYMMDD) → verifyChoirStep1
+ *             통과하면 10분 유효한 step1Token 을 돌려줍니다.
+ *      2단계: 성가대 코드 (관리자 시트 F1:G10 의 '성가대코드') → loginChoir
  *  · 로그인 전에는 명단·연혁·규범 어떤 데이터도 내려보내지 않습니다.
- *  · 잘못된 입력이 AUTH_MAX_FAILS 회 연속되면 AUTH_LOCK_SECONDS 동안 잠깁니다.
+ *  · 잘못된 입력이 AUTH_MAX_FAILS 회 연속되면 AUTH_LOCK_SECONDS 동안 잠깁니다. (1·2단계 공유)
  *  · 성공하면 서명된 세션 토큰을 돌려주고, 이후 getChoirData(token) 로만 데이터를 엽니다.
+ *  · 세션 토큰 서명에 관리자 시트의 '세션버전'(기본 '1')이 들어갑니다.
+ *    시트의 세션버전 숫자만 올리면(예: 1 → 2) 예전 토큰이 모두 즉시 무효(AUTH_REQUIRED)되어
+ *    전원 강제 로그아웃됩니다.
+ *  · 관리자 시트 설정 영역 F1:G3 (기존 A~D 관리자 목록과 분리):
+ *      F1:G1 머리글(설정항목/값) · F2:G2 '성가대코드' · F3:G3 '세션버전'
  *
  * [구조]
  *  · 화면(프론트): https://klmc-nazareth.github.io/ (GitHub Pages, index.html)
- *  · 데이터(API)  : 이 Apps Script 웹앱의 doPost(e) JSON API
- *      - action:'login' → loginChoir(name, last4)
+ *  · 데이터(API)  : 이 Apps Script 웹앱의 doGet/doPost(e) JSON API
+ *      - action:'verifyChoirStep1' → verifyChoirStep1(name, last4, birth)
+ *      - action:'login' → loginChoir(name, last4, birth, choirCode, step1Token)
  *      - action:'data'  → getChoirData(token)
  *      - action:'toggleWorshipLike'    → 찬양 좋아요 토글
  *      - action:'addWorshipComment'    → 찬양 댓글 등록
@@ -180,6 +189,12 @@ const REACTION_TEXT_MAX = 500;                 // 댓글 본문 길이 상한
 const REACTION_LOCK_MS = 5000;                 // 쓰기 잠금 대기(ms)
 
 const AUTH_SECRET_PROP = 'CHOIR_AUTH_SECRET';   // HMAC 서명 비밀값을 둘 스크립트 속성 이름
+const AUTH_STEP1_SECONDS = 600;                 // 1단계 통과(step1Token) 유효 시간(초) — 600 = 10분
+const ADMIN_SETTINGS_COL = 6;                   // 관리자 탭 설정 영역 시작 열(F) — F1:G10
+const ADMIN_SETTINGS_ROWS = 10;                 // F1:G10
+const ADMIN_SETTING_CHOIR_CODE = '성가대코드';  // F2:G2 — 2단계 로그인 코드
+const ADMIN_SETTING_SESSION_VER = '세션버전';   // F3:G3 — 강제 로그아웃용 세션 버전
+const AUTH_DEFAULT_SESSION_VER = '1';           // 세션버전이 없을 때 기본값
 
 const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
 const MASTER_COLUMNS = 15;            // 전체_주소록 A~O (registerMember 가 쓰는 열 수)
@@ -269,8 +284,15 @@ const FIELDS = [
  * @return {HtmlOutput|TextOutput}
  */
 function doGet(e) {
-  if (e && e.parameter && e.parameter.action === 'ping') {
+  const p = (e && e.parameter) ? e.parameter : {};
+  if (p.action === 'ping') {
     return jsonOutput_({ ok: true });
+  }
+  if (p.action === 'verifyChoirStep1') {
+    return jsonOutput_(verifyChoirStep1(p.name, p.last4, p.birth));
+  }
+  if (p.action === 'login') {
+    return jsonOutput_(loginChoir(p.name, p.last4, p.birth, p.choirCode, p.step1Token));
   }
   return HtmlService.createHtmlOutputFromFile('Index')
     .setTitle(WEBAPP_TITLE)
@@ -285,7 +307,8 @@ function doGet(e) {
  *      body: JSON.stringify({ action, name, last4, token })
  *    })
  *    처럼 Content-Type 을 text/plain 으로 보내면 CORS preflight(OPTIONS) 없이 전달됩니다.
- *  · action === 'login' → loginChoir(name, last4)
+ *  · action === 'verifyChoirStep1' → verifyChoirStep1(name, last4, birth)
+ *  · action === 'login' → loginChoir(name, last4, birth, choirCode, step1Token)
  *  · action === 'data'  → getChoirData(token)
  *  · 예외 → { ok:false, error:{ code:'ERROR', detail:... } }
  * @param {Object} e POST 요청
@@ -297,8 +320,10 @@ function doPost(e) {
     const body = raw ? JSON.parse(raw) : {};
     const action = body && body.action;
     let res;
-    if (action === 'login') {
-      res = loginChoir(body.name, body.last4);
+    if (action === 'verifyChoirStep1') {
+      res = verifyChoirStep1(body.name, body.last4, body.birth);
+    } else if (action === 'login') {
+      res = loginChoir(body.name, body.last4, body.birth, body.choirCode, body.step1Token);
     } else if (action === 'data') {
       res = getChoirData(body.token);
     } else if (action === 'toggleWorshipLike') {
@@ -355,62 +380,256 @@ function getSpreadsheet_() {
  * ================================================================== */
 
 /**
- * 로그인: 이름과 휴대폰 뒤 4자리가 전체_주소록의 활동 단원과 맞으면
- * 서명된 세션 토큰과 함께 수첩 데이터를 돌려줍니다.
+ * 인증 입력 오류 객체 (AUTH_INVALID_INPUT)
+ */
+function authInvalidInput_(detail) {
+  return { ok: false, error: { code: 'AUTH_INVALID_INPUT', detail: detail } };
+}
+
+/** 1·2단계가 함께 쓰는 실패 잠금 상태를 읽습니다. (이름별 + 접속자별) */
+function authFailState_(cleanName) {
+  const cache = CacheService.getScriptCache();
+  const nameKey = failKeyName_(cleanName);
+  const actor = actorKey_();
+  const actorKey = actor ? 'choir_fail_actor_' + actor : '';
+  const nameFails = Number(cache.get(nameKey) || 0);
+  const actorFails = actorKey ? Number(cache.get(actorKey) || 0) : 0;
+  return {
+    cache: cache,
+    nameKey: nameKey,
+    actorKey: actorKey,
+    nameFails: nameFails,
+    actorFails: actorFails,
+    locked: nameFails >= AUTH_MAX_FAILS || (!!actorKey && actorFails >= AUTH_MAX_FAILS)
+  };
+}
+
+/** 실패 횟수를 1 올립니다. 한도에 닿으면 { locked:true, attemptsLeft:0 }. */
+function recordAuthFail_(st) {
+  const n = st.nameFails + 1;
+  const a = st.actorFails + 1;
+  st.cache.put(st.nameKey, String(n), AUTH_LOCK_SECONDS);
+  if (st.actorKey) st.cache.put(st.actorKey, String(a), AUTH_LOCK_SECONDS);
+  const used = Math.max(n, st.actorKey ? a : n);
+  if (used >= AUTH_MAX_FAILS) return { locked: true, attemptsLeft: 0 };
+  return { locked: false, attemptsLeft: AUTH_MAX_FAILS - used };
+}
+
+/** 성공하면 실패 기록을 지웁니다. */
+function clearAuthFails_(st) {
+  st.cache.remove(st.nameKey);
+  if (st.actorKey) st.cache.remove(st.actorKey);
+}
+
+/**
+ * 관리자 탭 F1:G10 의 설정값을 읽습니다. (기존 A~D 관리자 목록과 분리된 영역)
+ *  · F2:G2 '성가대코드' — 2단계 로그인 코드
+ *  · F3:G3 '세션버전'  — 세션 토큰 서명에 들어가는 값. 없으면 '1'
+ * @return {{choirCode:string, sessionVer:string}}
+ */
+function readAuthSettings_(ss) {
+  const out = { choirCode: '', sessionVer: AUTH_DEFAULT_SESSION_VER };
+  if (!ss) return out;
+  let sh = null;
+  try { sh = ss.getSheetByName(ADMIN_SHEET); } catch (e) { sh = null; }
+  if (!sh) return out;
+  let values = [];
+  try {
+    values = sh.getRange(1, ADMIN_SETTINGS_COL, ADMIN_SETTINGS_ROWS, 2).getValues();
+  } catch (e1) { return out; }
+  for (let i = 1; i < values.length; i++) {   // 1행은 머리글(F1:G1)
+    const key = text_(values[i][0]).trim();
+    if (!key) continue;
+    const val = text_(values[i][1]).trim();
+    if (key === ADMIN_SETTING_CHOIR_CODE) out.choirCode = val;
+    else if (key === ADMIN_SETTING_SESSION_VER) out.sessionVer = val || AUTH_DEFAULT_SESSION_VER;
+  }
+  return out;
+}
+
+/**
+ * 1단계 통과 토큰 서명: 'choir-step1' + name + key + exp 를 HMAC-SHA256 으로 서명합니다.
+ * 정식 세션 토큰 서명과 입력이 섞이지 않도록 별도 문구를 붙입니다.
+ */
+function signStep1_(name, key, exp) {
+  const payload = 'choir-step1\n' + name + '\n' + key + '\n' + exp;
+  const bytes = Utilities.computeHmacSha256Signature(
+    Utilities.newBlob(payload).getBytes(),
+    Utilities.newBlob(authSecret_()).getBytes());
+  return Utilities.base64EncodeWebSafe(bytes);
+}
+
+/** 1단계 통과 토큰 { step1:true, name, key, exp, sig } 를 만듭니다. (AUTH_STEP1_SECONDS = 10분) */
+function createStep1Token_(name, key) {
+  const exp = Date.now() + AUTH_STEP1_SECONDS * 1000;
+  const safeKey = String(key || '').replace(/[^0-9]/g, '');
+  const body = { step1: true, name: name, key: safeKey, exp: exp, sig: signStep1_(name, safeKey, exp) };
+  return Utilities.base64EncodeWebSafe(Utilities.newBlob(JSON.stringify(body)).getBytes());
+}
+
+/** 1단계 통과 토큰을 검증해 { name, key } 를 돌려줍니다. 만료·변조·형식 오류면 null. */
+function verifyStep1Token_(token) {
+  if (!token || typeof token !== 'string') return null;
+  try {
+    const json = Utilities.newBlob(Utilities.base64DecodeWebSafe(token)).getDataAsString('UTF-8');
+    const body = JSON.parse(json);
+    if (!body || body.step1 !== true) return null;
+    if (typeof body.name !== 'string' || !body.name) return null;
+    if (typeof body.exp !== 'number' || !isFinite(body.exp)) return null;
+    if (Date.now() > body.exp) return null;
+    if (typeof body.sig !== 'string' || !body.sig) return null;
+    const key = typeof body.key === 'string' ? body.key.replace(/[^0-9]/g, '') : '';
+    if (!key) return null;
+    if (signStep1_(body.name, key, body.exp) !== body.sig) return null;
+    return { name: body.name, key: key };
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * 1단계 로그인 확인: 이름 + 휴대폰 뒤 4자리 + 생년월일이 전체_주소록의 활동 단원과 맞으면
+ * 짧은 만료시간(10분)의 step1Token 을 돌려줍니다. (2단계 성가대 코드 입력에 사용)
+ *  · 생년월일은 6자리(YYMMDD) 또는 8자리(YYYYMMDD) 숫자를 허용합니다.
+ *  · 잘못된 입력은 AUTH_INVALID_INPUT, 불일치는 AUTH_FAILED, 5회 연속 실패 시 AUTH_LOCKED.
  * @param {string} name  단원 이름
  * @param {string|number} last4  휴대폰 번호 뒤 4자리
- * @return {Object} 수첩 데이터(ok:true) 또는 { ok:false, error:{ code, detail } }
+ * @param {string|number} birth  생년월일 6자리(YYMMDD) 또는 8자리(YYYYMMDD)
+ * @return {Object} { ok:true, step1Token } 또는 { ok:false, error:{ code, detail } }
  */
-function loginChoir(name, last4) {
+function verifyChoirStep1(name, last4, birth) {
   try {
     const cleanName = String(name === null || name === undefined ? '' : name).trim();
-    const clean4 = String(last4 === null || last4 === undefined ? '' : last4).replace(/[^0-9]/g, '');
+    const clean4 = digitsOf_(last4);
+    const cleanBirth = digitsOf_(birth);
 
     if (!cleanName) {
-      return { ok: false, error: { code: 'AUTH_INVALID_INPUT', detail: '이름을 입력해 주세요.' } };
+      return authInvalidInput_('이름을 입력해 주세요.');
     }
     if (clean4.length !== 4) {
-      return { ok: false, error: { code: 'AUTH_INVALID_INPUT', detail: '휴대폰 뒤 4자리 숫자를 입력해 주세요.' } };
+      return authInvalidInput_('휴대폰 뒤 4자리 숫자를 입력해 주세요.');
+    }
+    if (cleanBirth.length !== 6 && cleanBirth.length !== 8) {
+      return authInvalidInput_('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
     }
 
-    const cache = CacheService.getScriptCache();
-    const nameKey = failKeyName_(cleanName);
-    const actor = actorKey_();
-    const actorKey = actor ? 'choir_fail_actor_' + actor : '';
-
-    const nameFails = Number(cache.get(nameKey) || 0);
-    const actorFails = actorKey ? Number(cache.get(actorKey) || 0) : 0;
-
-    // 이미 잠겨 있으면 맞는 정보여도 잠금 안내를 돌려줍니다.
-    if (nameFails >= AUTH_MAX_FAILS || actorFails >= AUTH_MAX_FAILS) {
+    const st = authFailState_(cleanName);
+    if (st.locked) {
       return { ok: false, error: lockError_() };
     }
 
     const ss = getSpreadsheet_();
-    const found = findActiveMember_(ss, cleanName, clean4);
+    const found = findActiveMember_(ss, cleanName, clean4, cleanBirth);
 
     if (!found) {
-      const n = nameFails + 1;
-      const a = actorFails + 1;
-      cache.put(nameKey, String(n), AUTH_LOCK_SECONDS);
-      if (actorKey) cache.put(actorKey, String(a), AUTH_LOCK_SECONDS);
-
-      if (n >= AUTH_MAX_FAILS || (actorKey && a >= AUTH_MAX_FAILS)) {
-        return { ok: false, error: lockError_() };
-      }
+      const f = recordAuthFail_(st);
+      if (f.locked) return { ok: false, error: lockError_() };
       return {
         ok: false,
-        error: { code: 'AUTH_FAILED', detail: '이름 또는 휴대폰 뒤 4자리가 일치하지 않습니다.' },
-        attemptsLeft: AUTH_MAX_FAILS - Math.max(n, actorKey ? a : n)
+        error: { code: 'AUTH_FAILED', detail: '이름, 휴대폰 뒤 4자리 또는 생년월일이 일치하지 않습니다.' },
+        attemptsLeft: f.attemptsLeft
       };
     }
 
-    // 성공 → 실패 기록 초기화
-    cache.remove(nameKey);
-    if (actorKey) cache.remove(actorKey);
+    clearAuthFails_(st);
+    return { ok: true, step1Token: createStep1Token_(found.name, found.key) };
+  } catch (err) {
+    return { ok: false, error: describeError_(err) };
+  }
+}
+
+/**
+ * 2단계 로그인: 1단계 정보(이름·휴대폰 뒤 4자리·생년월일) 또는 유효한 step1Token 으로
+ * 활동 단원을 재확인하고, 관리자 시트 F2:G10 의 '성가대코드' 와 choirCode 가 맞을 때만
+ * 정식 세션 토큰을 발급합니다.
+ *  · 공백/미입력 코드 · 코드 미설정 → AUTH_INVALID_INPUT
+ *  · 1단계 불일치 · 코드 불일치 → 실패 카운트 증가(AUTH_MAX_FAILS 회에 10분 잠금) 후 AUTH_FAILED
+ *  · 통과 → createToken_(name, key, 세션버전) + buildChoirPayload_
+ * @param {string} name
+ * @param {string|number} last4
+ * @param {string|number} birth
+ * @param {string|number} choirCode
+ * @param {string} [step1Token]  verifyChoirStep1 이 돌려준 토큰(선택)
+ * @return {Object} 수첩 데이터(ok:true) 또는 { ok:false, error:{ code, detail } }
+ */
+function loginChoir(name, last4, birth, choirCode, step1Token) {
+  try {
+    const ss = getSpreadsheet_();
+    const settings = readAuthSettings_(ss);
+
+    const cleanCode = String(choirCode === null || choirCode === undefined ? '' : choirCode).trim();
+    if (!cleanCode) {
+      return authInvalidInput_('성가대 코드를 입력해 주세요.');
+    }
+    if (!settings.choirCode) {
+      return authInvalidInput_('성가대 코드가 설정되지 않았습니다. 관리자에게 문의해 주세요.');
+    }
+
+    let cleanName = String(name === null || name === undefined ? '' : name).trim();
+    let clean4 = digitsOf_(last4);
+    let cleanBirth = digitsOf_(birth);
+
+    let s1 = null;
+    if (step1Token) {
+      s1 = verifyStep1Token_(step1Token);
+      if (s1) {
+        if (!cleanName) cleanName = s1.name;
+        if (!clean4 && s1.key) clean4 = String(s1.key).slice(-4);
+      }
+    }
+
+    if (!cleanName) {
+      return authInvalidInput_('이름을 입력해 주세요.');
+    }
+    if (clean4.length !== 4) {
+      return authInvalidInput_('휴대폰 뒤 4자리 숫자를 입력해 주세요.');
+    }
+    if (cleanBirth && cleanBirth.length !== 6 && cleanBirth.length !== 8) {
+      return authInvalidInput_('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+    }
+    if (!cleanBirth && !s1) {
+      return authInvalidInput_('생년월일 6자리 또는 8자리 숫자를 입력해 주세요.');
+    }
+
+    const st = authFailState_(cleanName);
+    if (st.locked) {
+      return { ok: false, error: lockError_() };
+    }
+
+    // 1단계 재검증: 입력값이 있으면 findActiveMember_ 로, 유효한 step1Token 만 있으면 토큰의 name+key 로 확인합니다.
+    let found = null;
+    if (cleanBirth) {
+      found = findActiveMember_(ss, cleanName, clean4, cleanBirth);
+      if (found && s1 && (s1.name !== found.name || s1.key !== found.key)) found = null;
+    } else {
+      found = findActiveMemberByKey_(ss, s1.name, s1.key);
+    }
+
+    if (!found) {
+      const f = recordAuthFail_(st);
+      if (f.locked) return { ok: false, error: lockError_() };
+      return {
+        ok: false,
+        error: { code: 'AUTH_FAILED', detail: '이름, 휴대폰 뒤 4자리 또는 생년월일이 일치하지 않습니다.' },
+        attemptsLeft: f.attemptsLeft
+      };
+    }
+
+    // 2단계 성가대 코드 대조 (앞뒤 공백 무시)
+    if (cleanCode !== settings.choirCode) {
+      const f = recordAuthFail_(st);
+      if (f.locked) return { ok: false, error: lockError_() };
+      return {
+        ok: false,
+        error: { code: 'AUTH_FAILED', detail: '성가대 코드가 일치하지 않습니다.' },
+        attemptsLeft: f.attemptsLeft
+      };
+    }
+
+    clearAuthFails_(st);
 
     const memberName = found.name;
-    const token = createToken_(memberName, found.key);
+    const token = createToken_(memberName, found.key, settings.sessionVer);
     return buildChoirPayload_(ss, memberName, token, found.key);
   } catch (err) {
     return { ok: false, error: describeError_(err) };
@@ -575,13 +794,14 @@ function authSecret_() {
 }
 
 /**
- * name + exp (+ key) 를 HMAC-SHA256 으로 서명해 돌려줍니다.
- *  · key 가 있으면 서명에 함께 넣어 토큰의 단원 식별자를 보호합니다.
- *  · key 가 없으면 예전 토큰과 같은 서명(name + exp)이라 예전 토큰도 계속 검증됩니다.
+ * name + exp + key + ver(세션버전) 를 HMAC-SHA256 으로 서명해 돌려줍니다.
+ *  · key : 단원 휴대폰 숫자 (동명이인 식별자, 없으면 빈 문자열)
+ *  · ver : 관리자 시트 '세션버전' — 이 값이 바뀌면 예전 토큰은 모두 무효가 됩니다.
  */
-function signAuth_(name, exp, key) {
+function signAuth_(name, exp, key, ver) {
   // 한글 이름이 '?' 로 뭉개지지 않도록 입력과 비밀값을 모두 UTF-8 바이트로 넣습니다.
-  const payload = key ? (name + '\n' + exp + '\n' + key) : (name + '\n' + exp);
+  const payload = String(name) + '\n' + exp + '\n' + (key ? String(key) : '') + '\n' +
+    String(ver === null || ver === undefined ? '' : ver);
   const bytes = Utilities.computeHmacSha256Signature(
     Utilities.newBlob(payload).getBytes(),
     Utilities.newBlob(authSecret_()).getBytes());
@@ -589,23 +809,29 @@ function signAuth_(name, exp, key) {
 }
 
 /**
- * { name, exp, key, sig } 를 base64 로 묶어 세션 토큰을 만듭니다.
+ * { name, exp, key, ver, sig } 를 base64 로 묶어 세션 토큰을 만듭니다.
  * key = 단원 휴대폰 숫자만 (동명이인 중 본인을 가리키는 식별자).
+ * sessionVer 를 생략하면 지금 관리자 시트의 '세션버전'을 읽어 넣습니다.
  */
-function createToken_(name, key) {
+function createToken_(name, key, sessionVer) {
+  let ver = (sessionVer === undefined || sessionVer === null) ? '' : String(sessionVer).trim();
+  if (!ver) {
+    try { ver = readAuthSettings_(getSpreadsheet_()).sessionVer; } catch (e) { ver = AUTH_DEFAULT_SESSION_VER; }
+  }
   const exp = Date.now() + AUTH_TOKEN_DAYS * 24 * 60 * 60 * 1000;
   const safeKey = key ? String(key).replace(/[^0-9]/g, '') : '';
-  const body = { name: name, exp: exp, key: safeKey, sig: signAuth_(name, exp, safeKey) };
+  const body = { name: name, exp: exp, key: safeKey, ver: ver, sig: signAuth_(name, exp, safeKey, ver) };
   // JSON 문자열을 UTF-8 바이트로 바꿔 base64 로 묶습니다.
   // (문자열을 그대로 base64EncodeWebSafe 하면 한글이 '?' 로 깨져서 토큰의 이름이 사라집니다.)
   return Utilities.base64EncodeWebSafe(Utilities.newBlob(JSON.stringify(body)).getBytes());
 }
 
 /**
- * 토큰을 풀어 서명·만료를 확인하고 { name, key } 를 돌려줍니다. 틀리면 null.
- *  · 예전 토큰(key 없음)은 key:'' 로 돌려줍니다. (읽기는 되고 수정은 다시 로그인 필요)
+ * 토큰을 풀어 서명·만료·세션버전을 확인하고 { name, key, ver } 를 돌려줍니다. 틀리면 null.
+ *  · 토큰의 ver 이 지금 관리자 시트의 '세션버전'과 다르면(ver 없는 구버전 토큰 포함) 즉시 null →
+ *    호출부가 AUTH_REQUIRED 로 응답해 강제 로그아웃됩니다.
  */
-function verifyToken_(token) {
+function verifyToken_(token, ss) {
   if (!token || typeof token !== 'string') return null;
   try {
     const json = Utilities.newBlob(Utilities.base64DecodeWebSafe(token)).getDataAsString('UTF-8');
@@ -615,8 +841,12 @@ function verifyToken_(token) {
     if (typeof body.sig !== 'string' || !body.sig) return null;
     if (Date.now() > body.exp) return null;
     const key = typeof body.key === 'string' ? body.key.replace(/[^0-9]/g, '') : '';
-    if (signAuth_(body.name, body.exp, key) !== body.sig) return null;
-    return { name: body.name, key: key };
+    const ver = (typeof body.ver === 'string' || typeof body.ver === 'number') ? String(body.ver).trim() : '';
+    if (!ver) return null;   // 세션버전 도입 전 구버전 토큰 → 강제 로그아웃
+    const currentVer = readAuthSettings_(ss || getSpreadsheet_()).sessionVer;
+    if (ver !== currentVer) return null;
+    if (signAuth_(body.name, body.exp, key, ver) !== body.sig) return null;
+    return { name: body.name, key: key, ver: ver };
   } catch (e) {
     return null;
   }
@@ -637,11 +867,40 @@ function digitsOf_(v) {
   return text_(v).replace(/[^0-9]/g, '');
 }
 
+/** 생년월일 칸 값에서 YYYYMMDD 8자리를 뽑습니다. ("1963-01-25(음)" → "19630125") */
+function birthYmd_(v) {
+  const s = text_(v);
+  const m = s.match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);
+  if (m) {
+    const mm = Number(m[2]), dd = Number(m[3]);
+    if (mm >= 1 && mm <= 12 && dd >= 1 && dd <= 31) {
+      return m[1] + pad2_(mm) + pad2_(dd);
+    }
+  }
+  const d = digitsOf_(v);
+  return d.length >= 8 ? d.slice(0, 8) : '';
+}
+
 /**
- * 전체_주소록에서 제적되지 않은 단원 중 이름과 휴대폰 뒤 4자리가 맞는 사람을 찾습니다.
+ * 입력한 생년월일이 칸의 생년월일과 맞는지 봅니다.
+ *  · 칸 값에서 숫자만 추출한 8자리(YYYYMMDD)와 뒤 6자리(YYMMDD)를 모두 허용합니다.
+ */
+function birthMatches_(cellValue, inputDigits) {
+  const ymd = birthYmd_(cellValue);
+  if (!ymd) return false;
+  if (inputDigits.length === 8) return inputDigits === ymd;
+  if (inputDigits.length === 6) return inputDigits === ymd.slice(2);
+  return false;
+}
+
+/**
+ * 전체_주소록에서 제적되지 않은 단원 중 이름·휴대폰 뒤 4자리·생년월일이 모두 맞는 사람을 찾습니다.
+ * @param {string|number} birth  생년월일 6자리(YYMMDD) 또는 8자리(YYYYMMDD)
  * @return {{name:string, key:string}|null} 맞는 단원 이름과 휴대폰 숫자(key), 없으면 null
  */
-function findActiveMember_(ss, name, last4) {
+function findActiveMember_(ss, name, last4, birth) {
+  const birthDigits = digitsOf_(birth);
+  if (birthDigits.length !== 6 && birthDigits.length !== 8) return null;
   const values = readMasterRows_(ss);
   for (let i = 0; i < values.length; i++) {
     const row = values[i];
@@ -651,7 +910,27 @@ function findActiveMember_(ss, name, last4) {
     if (rowName !== name) continue;
     const phone = digitsOf_(row[8]);
     if (phone.length < 4) continue;
-    if (phone.slice(-4) === last4) return { name: rowName, key: phone };
+    if (phone.slice(-4) !== last4) continue;
+    if (!birthMatches_(row[6], birthDigits)) continue;
+    return { name: rowName, key: phone };
+  }
+  return null;
+}
+
+/** 이름과 휴대폰 전체 숫자(key)가 맞는 활동 단원을 찾습니다. (유효한 step1Token 재검증용) */
+function findActiveMemberByKey_(ss, name, key) {
+  const want = digitsOf_(key);
+  if (!name || !want) return null;
+  const values = readMasterRows_(ss);
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const rowName = text_(row[2]);
+    const status = text_(row[14]);
+    if (!rowName || status === '제적') continue;
+    if (rowName !== name) continue;
+    const phone = digitsOf_(row[8]);
+    if (phone.length < 4 || phone !== want) continue;
+    return { name: rowName, key: phone };
   }
   return null;
 }
@@ -1483,7 +1762,7 @@ function withReactionLock_(fn) {
 
 /** 쓰기 요청 공통 확인: 토큰·활동 단원. 통과하면 이름, 아니면 null */
 function reactionMember_(ss, token) {
-  const auth = verifyToken_(token);
+  const auth = verifyToken_(token, ss);
   if (!auth || !auth.name) return null;
   if (!hasActiveMember_(ss, auth.name)) return null;
   return auth.name;
@@ -1724,7 +2003,8 @@ function ensureEditedHeader_(sh) {
  */
 function updateMyProfile(token, fields, photoDataUrl) {
   try {
-    const auth = verifyToken_(token);
+    const ss = getSpreadsheet_();
+    const auth = verifyToken_(token, ss);
     if (!auth || !auth.name) return authRequired_();
     if (!auth.key) {
       return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '다시 로그인해 주세요.' } };
@@ -1740,7 +2020,6 @@ function updateMyProfile(token, fields, photoDataUrl) {
     const hasPhoto = !!photo;
     if (!hasFields && !hasPhoto) return invalidInput_('수정할 내용이 없습니다.');
 
-    const ss = getSpreadsheet_();
     return withScriptLock_(function () {
       const sh = ss.getSheetByName(MASTER_SHEET);
       if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
@@ -1794,7 +2073,7 @@ function updateMyProfile(token, fields, photoDataUrl) {
       const newKey = cleaned.values.phone !== undefined
         ? cleaned.values.phone.replace(/[^0-9]/g, '') : auth.key;
       const phoneChanged = newKey !== auth.key;
-      const outToken = phoneChanged ? createToken_(auth.name, newKey) : token;
+      const outToken = phoneChanged ? createToken_(auth.name, newKey, auth.ver) : token;
 
       const me = buildMe_(ss, auth.name, newKey);
       const res = { ok: true, me: me, updatedAt: now, token: outToken, phoneChanged: phoneChanged };
@@ -1881,7 +2160,7 @@ function isAdmin_(ss, viewer) {
  * 통과하면 { ok:true, admin, auth }, 아니면 오류 객체.
  */
 function adminAuth_(ss, token, adminPassword) {
-  const auth = verifyToken_(token);
+  const auth = verifyToken_(token, ss);
   if (!auth || !auth.name) return authRequired_();
   const admin = findAdminRow_(ss, { name: auth.name, key: auth.key });
   if (!admin) {

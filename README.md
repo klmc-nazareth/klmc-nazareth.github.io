@@ -11,7 +11,7 @@
 | `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 우측 상단 햄버거(`≡`) 메뉴 + 📊 통계 페이지(성가대원·찬양) + 관리자 페이지(단원·찬양 관리) + 홈 화면 설치(PWA) 안내 |
 | `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `source/Code.gs` | Google Apps Script 서버 코드 — 자체 인증(이름+휴대폰 뒤 4자리)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doPost` JSON API(`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
+| `source/Code.gs` | Google Apps Script 서버 코드 — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
 | `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 루트 `index.html` 하나뿐**이라 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
 
 ## 설정 한곳에 모으기 (`APP_CONFIG` · `CONFIG`)
@@ -43,14 +43,17 @@
    - `/exec` 주소로 직접 들어와도 이 `Index.html`이 `https://klmc-nazareth.github.io/`로 안내·이동시킵니다. **화면 수정은 `index.html`만 고쳐 push하면 GitHub Pages에 반영**되고, Apps Script 재배포는 `source/Code.gs`를 바꿀 때만 하면 됩니다.
 
 > 실행을 **나**로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다. 접속한 사람은 구글 로그인 없이 열 수 있고,
-> 대신 아래 **자체 인증(이름 + 휴대폰 뒤 4자리)** 으로 성가대 단원인지 확인합니다.
+> 대신 아래 **자체 인증(2단계: 이름·휴대폰 뒤 4자리·생년월일 → 성가대 코드)** 으로 성가대 단원인지 확인합니다.
 
-## 자체 인증 (이름 + 휴대폰 뒤 4자리)
+## 자체 인증 (2단계: 이름·휴대폰 뒤 4자리·생년월일 → 성가대 코드)
 
-- 웹앱을 열면 먼저 **로그인 화면**이 나옵니다. 이름과 휴대폰 뒤 4자리가 `전체_주소록`의 활동 단원(제적 제외)과 맞아야만 수첩이 열립니다.
+- 웹앱을 열면 먼저 **로그인 화면(1단계 · 본인 확인)** 이 나옵니다.
+  - **1단계** — 성가대에 등록된 **이름**, **휴대폰 뒤 4자리**, **생년월일**을 입력하고 **다음**을 누릅니다(`verifyChoirStep1`). 생년월일은 `전체_주소록` G열 값에서 숫자만 추출한 **8자리(`YYYYMMDD`, 예 `19940609`)** 또는 **뒤 6자리(`YYMMDD`, 예 `940609`)** 중 어느 쪽으로 입력해도 일치하면 통과합니다. 6·8자리 숫자가 아니면 `AUTH_INVALID_INPUT`, 정보가 맞지 않으면 `AUTH_FAILED` 입니다. 통과하면 서버가 10분 유효한 `step1Token`(`name + key + exp` HMAC 서명)을 돌려줍니다.
+  - **2단계** — `2단계 · 성가대 코드` 화면에서 **성가대 코드**(`관리자` 시트 `F2:G2` 의 `성가대코드`)를 입력하고 **로그인**을 누릅니다(`loginChoir(name, last4, birth, choirCode, step1Token)`). `← 이전` 으로 1단계로 돌아갈 수 있습니다.
+- 2단계에서도 1단계 정보(또는 유효한 `step1Token` + 활동 단원 확인)를 다시 확인합니다. 성가대 코드가 비었거나 시트에 설정이 없으면 `AUTH_INVALID_INPUT`, 코드가 틀리면 `AUTH_FAILED` 입니다.
 - 로그인 전에는 명단·연혁·규범 데이터를 서버가 전혀 내려보내지 않습니다.
-- 로그인에 성공하면 HMAC 서명이 들어간 세션 토큰(`{ name, exp, key, sig }`)을 돌려주고, 브라우저 `localStorage` 에 저장해 만료일까지 자동 로그인됩니다. `key` 는 그 단원의 휴대폰 숫자만 남긴 값으로, 같은 이름(동명이인) 중 본인을 가리키는 식별자입니다. 서명은 `name + exp (+ key)` 전체를 덮습니다.
-- **예전 토큰 호환**: `key` 가 없는 예전 토큰(`{ name, exp, sig }`)도 읽기(`getChoirData`)는 계속 동작합니다. 다만 동명이인을 가릴 수 없으므로 `me` 는 `null`, `needRelogin: true` 로 내려가고 `내 정보 수정` 화면에서는 "다시 로그인해 주세요" 안내가 뜹니다. 다시 로그인하면 새 토큰(key 포함)을 받아 수정할 수 있습니다.
+- 로그인에 성공하면 HMAC 서명이 들어간 세션 토큰(`{ name, exp, key, ver, sig }`)을 돌려주고, 브라우저 `localStorage` 에 저장해 만료일까지 자동 로그인됩니다. `key` 는 그 단원의 휴대폰 숫자만 남긴 값으로, 같은 이름(동명이인) 중 본인을 가리키는 식별자입니다. 서명은 `name + exp + key + ver` 전체를 덮습니다.
+- **세션버전 · 강제 로그아웃**: 토큰의 `ver` 은 `관리자` 시트 `F3:G3` 의 `세션버전`(없으면 `1`)과 같아야 합니다. 다르면(구버전 토큰 포함) `verifyToken_` 이 즉시 `null` 을 돌려 `AUTH_REQUIRED` 로 처리되고, 브라우저는 저장된 토큰을 지우고 로그인 화면으로 돌아갑니다. 시트의 `세션버전` 숫자만 올리면(예 `1` → `2`) 모든 단원이 다음 요청에서 곧바로 로그아웃됩니다. 이 기능 배포 시 `ver` 이 없던 기존 로그인자는 1회 모두 로그아웃됩니다.
 - 헤더의 **로그아웃** 을 누르면 저장된 토큰을 지우고 로그인 화면으로 돌아갑니다.
 - 서버는 토큰이 유효해도 현재 `전체_주소록` 에서 활동 중인지 다시 확인합니다. 중도에 제적되면 즉시 차단됩니다.
 
@@ -67,8 +70,9 @@ const CONFIG_DEFAULTS = {
 ```
 
 - 실패 횟수는 `CacheService` 에 이름별 키와 접속자별 키(`Session.getTemporaryActiveUserKey()`)로 기록해,
-  같은 접속자가 여러 이름으로 시도하는 것도 막습니다. 5회를 연속으로 틀리면 10분간 잠깁니다.
+  같은 접속자가 여러 이름으로 시도하는 것도 막습니다. **1단계와 2단계가 같은 실패 카운트를 공유**해, 이름/뒤 4자리/생년월일 불일치·생년월일 형식 오류·성가대 코드 불일치가 연속 5회가 되면 10분간 잠깁니다.
 - 서명 비밀값은 스크립트 속성 `CHOIR_AUTH_SECRET` 에 최초 1회 자동 생성해 둡니다.
+- 1단계 통과 토큰 유효시간은 `source/Code.gs` 의 `AUTH_STEP1_SECONDS`(기본 600초 = 10분)입니다.
 - 값을 바꾼 뒤에는 Apps Script에서 **배포 → 배포 관리 → 새 버전** 으로 다시 배포해야 반영됩니다.
 
 ## 주소 표시 설정 (`ADDRESS_MODE`)
@@ -198,7 +202,7 @@ const CONFIG_DEFAULTS = {
   - **단원 관리**: 검색창(이름·그룹·상태 등) + 상태 필터 칩(`전체`/`활동`/`비활동`/`제적`) + `+ 단원 추가`. 단원을 누르면 편집 폼이 열려 그룹·이름·직분·파트·직책·생년월일·입단일·휴대폰·자택전화·주소·가족·이메일·사진 바꾸기·**상태 select(`활동`/`비활동`/`제적`)** 를 고칩니다. `저장` + 빨간 `완전 삭제`(시트 행을 `deleteRow`로 완전히 삭제, 2단계 확인).
   - **찬양·공지 관리**: 검색창 + `+ 찬양 추가`. 찬양을 누르면 편집 폼이 열려 날짜 · 구분(`주일오전`/`주일오후`/`특별찬양`) · 연습 링크 · **곡명** · **작곡가** · **출처** · **원본일자** · **원문 제목 (참고)** · 실황 링크 · 공지를 고칩니다. 곡명을 비워 두고 원문 제목이 있으면 저장할 때 자동으로 나눠 채우고(사용자가 적은 값 우선), 원문 제목을 비우고 유튜브 링크를 넣으면 oEmbed로 제목을 가져와 채운 뒤 곡명을 자동 분리합니다. 목록 카드에는 곡명과 그 아래 `작곡가 · 출처` 줄이 보입니다. `저장` + 빨간 `삭제`(2단계 확인 후 `deleteRow`). 새 찬양은 날짜 내림차순이 유지되는 위치에 자동 삽입됩니다.
   - 저장·삭제 응답에 최신 `members`·`worships`(각 행 `rowIndex` 포함)가 함께 와서 목록이 바로 갱신되고, 변경이 있으면 관리자 화면을 나갈 때 일반 목록(`getChoirData`)도 자동으로 새로고침됩니다.
-- **`관리자` 시트 탭** (A~D 4열, 기존 탭들 맨 뒤):
+- **`관리자` 시트 탭** (A~D 관리자 목록 + F~G 설정, 기존 탭들 맨 뒤):
 
 | 열 | 내용 |
 | --- | --- |
@@ -206,6 +210,12 @@ const CONFIG_DEFAULTS = {
 | B | 휴대폰(선택) — 비어 있으면 이름만으로 매칭, 적혀 있으면 이름+휴대폰 숫자로 동명이인 구분 |
 | C | 비밀번호 — 이 행의 비밀번호와 요청의 `adminPassword` 가 같아야 관리자 동작 허용 (빈 값이면 관리자 아님) |
 | D | 비고 |
+| F | 설정항목 (`F1` 머리글) — `F2` `성가대코드`, `F3` `세션버전` |
+| G | 값 (`G1` 머리글) — `G2` 2단계 로그인 **성가대 코드**(문자열, RAW 입력), `G3` **세션버전**(기본 `1`) |
+
+- **설정 영역(`F1:G10`)**: A~D 관리자 목록과 분리되어 있어 `readAdminRows_` 파싱에 영향을 주지 않습니다. 서버 `readAuthSettings_` 가 2~10행에서 `성가대코드`·`세션버전` 을 읽습니다.
+  - **성가대 코드 바꾸기**: `G2` 값만 고치면 다음 로그인부터 바로 적용됩니다.
+  - **전원 강제 로그아웃**: `G3` `세션버전` 숫자를 올리면(예 `1` → `2`) 기존 세션 토큰이 모두 즉시 무효가 되어 전원이 다시 로그인해야 합니다.
 
 - **보안**: `관리자` 탭의 비밀번호·목록은 일반 `getChoirData` 응답에 절대 담지 않습니다(`isAdmin: true/false` 만). 모든 `admin*` action 은 a) 세션 토큰(이름+key, key 없는 예전 토큰 불가) b) `관리자` 탭 대조(`isAdmin_`) c) `adminPassword` 대조를 모두 통과해야 동작합니다. 권한 없으면 `ADMIN_FORBIDDEN`, 비밀번호 불일치·누락은 `ADMIN_AUTH_FAILED`. 쓰기(`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`)는 `LockService` 5초 대기 잠금을 씁니다. 수정·삭제는 행 위치(`rowIndex >= 2`)와 원래 이름/제목(`origName`·`origTitle` 등)이 일치할 때만 적용해 다른 작업과 어긋난 행을 건드리지 않습니다.
 
@@ -221,7 +231,7 @@ const CONFIG_DEFAULTS = {
 | `찬양_반응` | 찬양 좋아요·댓글 (A~F 6열, 첫 쓰기 때 자동 생성) |
 | `나사렛_연혁` | 연혁 |
 | `나사렛_규범` | 규범 |
-| `관리자` | 관리자 명단·비밀번호 (A~D 4열, 웹앱 관리자 페이지 전용) |
+| `관리자` | 관리자 명단·비밀번호 (A~D 4열) + 인증 설정 (F1:G3 — `성가대코드`·`세션버전`) |
 
 ## 검색과 동일인 중복 제거
 
