@@ -2804,39 +2804,10 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('🎼 성가대 관리')
     .addItem('➕ 신규 대원 등록', 'registerMember')
-    .addItem('📷 사진 파일 업로드 (D16)', 'openPhotoUploader')
     .addItem('🧹 입력칸 초기화', 'clearForm')
     .addSeparator()
     .addItem('🎵 빈 찬양제목 채우기', 'fillEmptyWorshipTitles')
     .addToUi();
-}
-
-function openPhotoUploader() {
-  const html = HtmlService.createHtmlOutputFromFile('PhotoUpload')
-    .setWidth(380)
-    .setHeight(320);
-  SpreadsheetApp.getUi().showModalDialog(html, '📷 단원 사진 업로드');
-}
-
-function uploadMemberPhoto(base64Data, mimeType, fileName) {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const form = ss.getSheetByName(FORM_SHEET);
-  if (!form) throw new Error('단원_관리 시트를 찾을 수 없습니다.');
-
-  const memberName = String(form.getRange(5, FORM_VALUE_COL).getValue()).trim();
-  const safeName = memberName ? memberName + '_' + fileName : fileName;
-  const folderName = '성가대_단원_사진';
-  const folders = DriveApp.getFoldersByName(folderName);
-  const folder = folders.hasNext() ? folders.next() : DriveApp.createFolder(folderName);
-
-  const bytes = Utilities.base64Decode(base64Data);
-  const blob = Utilities.newBlob(bytes, mimeType, safeName);
-  const file = folder.createFile(blob);
-  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-
-  const url = 'https://lh3.googleusercontent.com/d/' + file.getId();
-  form.getRange(16, FORM_VALUE_COL).setValue(url);
-  return url;
 }
 
 /**
