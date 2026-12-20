@@ -22,7 +22,7 @@
 | `frontend/scripts/` | 화면 동작(JS) 11개 파일 — 빌드 없이 그대로 여는 일반 스크립트 |
 | `frontend/manifest.webmanifest` · `frontend/sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·CSS·JS·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `frontend/assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `backend/Code.gs` | Google Apps Script 서버 코드 — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
+| `backend/*.gs` | Google Apps Script 서버 코드 9개 파일(아래 [백엔드 파일 구성](#백엔드-파일-구성) 참고) — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
 | `backend/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 `frontend/`**이므로 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
 
 ## 프론트엔드 파일 구성
@@ -56,13 +56,32 @@
 - **CSS·JS를 고쳐 배포할 때**: `index.html`의 `?v=` 값(전부)과 `sw.js`의 `ASSET_VERSION`을 같은 새 값으로 올립니다. 예전 파일과 새 파일이 섞이는 것을 막아 줍니다.
 - **파일을 추가할 때**: `index.html`의 연결 목록과 `sw.js`의 `STYLES`/`SCRIPTS`에 함께 넣습니다.
 
+## 백엔드 파일 구성
+
+`backend/`의 `.gs` 파일입니다. Apps Script는 모든 `.gs` 파일이 전역 변수·함수를 함께 쓰므로 `import` 없이 서로 부릅니다.
+
+| 파일 | 내용 |
+| --- | --- |
+| `00_config.gs` | `CONFIG_DEFAULTS`·`getConfig_()`·`CONFIG`, 시트 이름·열 번호·길이 제한 등 상수 |
+| `01_auth.gs` | 2단계 로그인, 세션 토큰 발급·검증, 실패 잠금, 세션버전 |
+| `02_members.gs` | 단원 찾기·명단 읽기·본인 정보(`me`)·통계 집계(`stats.members`) |
+| `03_worship.gs` | 찬양·공지 읽기, 유튜브 제목 처리, 좋아요·댓글 |
+| `04_profile.gs` | 내 정보 수정, 프로필 사진 저장 |
+| `05_admin.gs` | 관리자 인증, 단원·찬양 추가·수정·삭제 |
+| `06_content.gs` | 연혁·규범 읽기 |
+| `07_sheet_menu.gs` | 시트 상단 메뉴, 신규 단원 등록 |
+| `99_api.gs` | `doGet`·`doPost` 요청 처리, `getChoirData` 응답 조립, 공통 함수(주소 정리·값 정리·잠금·오류 안내) |
+
+- 파일이 읽히는 순서에 기대지 않도록, 다른 파일의 값을 쓰는 최상위 `const`는 `00_config.gs`에만 둡니다.
+- 같은 이름의 함수·상수를 두 파일에 만들지 않습니다.
+
 ## 설정 한곳에 모으기 (`APP_CONFIG` · `CONFIG`)
 
 - **화면(`frontend/scripts/config.js`)** — 최상단 `var APP_CONFIG = { ... }` 한 곳에 브랜드·외부 주소를 모았습니다.
   - `apiExecUrl`(Apps Script V1 `/exec` JSON API) · `siteUrl`(`https://klmc-nazareth.github.io/`) · `churchName`(`광림교회`) · `choirName`(`나사렛성가대`) · `choirEngName`(`KLMC · NAZARETH CHOIR`) · `appTitle`(`광림교회 나사렛성가대 수첩`) · `sharePrefix`(`[광림교회 나사렛성가대]`) · `historyTitle` · `historySub` · `rulesTitle` · `rulesSubDefault` · `adminGroups`(관리자 폼의 14개 그룹)
   - 로그인·헤더의 브랜드 문구, 연혁·규범 제목, 찬양 공유 문구, 관리자 그룹 선택지가 모두 이 값에서 렌더링됩니다.
   - `<head>`의 정적 `<title>`·OG/트위터 메타태그는 카카오톡 크롤러가 JS를 실행하지 않으므로 그대로 둡니다. GA4 측정 ID `G-DCDQTQLKR7`도 `<head>`의 gtag 스니펫에 그대로 있습니다(주석으로 표시).
-- **서버(`backend/Code.gs`)** — 위쪽 `CONFIG_DEFAULTS`가 기본값이고, `getConfig_()`가 `PropertiesService.getScriptProperties()`에 같은 이름의 값이 있으면 그것을 우선 적용해 최종 `CONFIG` 객체를 만듭니다. (없거나 비면 기본값)
+- **서버(`backend/00_config.gs`)** — 위쪽 `CONFIG_DEFAULTS`가 기본값이고, `getConfig_()`가 `PropertiesService.getScriptProperties()`에 같은 이름의 값이 있으면 그것을 우선 적용해 최종 `CONFIG` 객체를 만듭니다. (없거나 비면 기본값)
   - 스크립트 속성으로 덮어쓸 수 있는 키: `SHEET_ID` · `WEB_APP_URL` · `WEBAPP_TITLE` · `TIMEZONE` · `MASTER_SHEET` · `FORM_SHEET` · `HISTORY_SHEET` · `RULES_SHEET` · `WORSHIP_SHEET` · `ADMIN_SHEET` · `WORSHIP_REACTION_SHEET` · `ADDRESS_MODE` · `AUTH_MAX_FAILS` · `AUTH_LOCK_SECONDS` · `AUTH_TOKEN_DAYS` · `PROFILE_PHOTO_FOLDER` · `STATS_YEAR`
   - Apps Script **프로젝트 설정 → 스크립트 속성**에 예 `SHEET_ID` = 새 시트 ID, `ADDRESS_MODE` = `district` 처럼 넣으면 코드를 고치지 않고 바꿀 수 있습니다(속성 변경은 다음 실행부터 바로 반영).
   - 기존 코드·테스트 호환을 위해 `SHEET_ID`·`MASTER_SHEET`·`WORSHIP_SHEET` 같은 상수명은 `CONFIG` 값을 가리키는 별칭으로 그대로 남겨 두었습니다.
@@ -77,14 +96,14 @@
 처음 설치할 때의 순서입니다. 설치한 뒤 서버 코드를 배포할 때는 [GitHub 버튼 배포](docs/apps-script-deploy.md)를 씁니다.
 
 1. 스프레드시트에서 **확장 프로그램 → Apps Script**(또는 script.google.com 에서 새 프로젝트)를 엽니다.
-2. `Code.gs` 내용을 전부 지우고 `backend/Code.gs` 내용 전체를 붙여넣습니다.
+2. `backend/`의 `.gs` 파일마다 **+ → 스크립트**로 같은 이름의 파일을 만들어 내용을 붙여넣고, 처음부터 있던 `Code.gs`는 지웁니다.
 3. 왼쪽 **+ → HTML** 로 파일을 추가하고 이름을 **`Index`** 로 만든 뒤, `backend/Index.html` 내용(가벼운 리다이렉트 페이지)을 붙여넣습니다.
 4. **배포 → 새 배포 → 유형: 웹 앱**
    - 다음 사용자 인증 정보로 실행: **나 (hanseung0609@gmail.com)**
    - 액세스 권한이 있는 사용자: **모든 사용자**
 5. 배포 후 나오는 웹 앱 URL을 안내합니다.
    - 버튼 배포를 쓸 수 없을 때는 **배포 관리 → 연필(수정) → 새 버전 → 배포** 를 누르면 주소가 바뀌지 않습니다.
-   - `/exec` 주소로 직접 들어와도 이 `Index.html`이 `https://klmc-nazareth.github.io/`로 안내·이동시킵니다. **화면 수정은 `frontend/`만 고쳐 push하면 GitHub Pages에 반영**되고, Apps Script 재배포는 `backend/Code.gs`를 바꿀 때만 하면 됩니다.
+   - `/exec` 주소로 직접 들어와도 이 `Index.html`이 `https://klmc-nazareth.github.io/`로 안내·이동시킵니다. **화면 수정은 `frontend/`만 고쳐 push하면 GitHub Pages에 반영**되고, Apps Script 재배포는 `backend/`를 바꿀 때만 하면 됩니다.
 
 > 실행을 **나**로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다. 접속한 사람은 구글 로그인 없이 열 수 있고,
 > 대신 아래 **자체 인증(2단계: 이름·휴대폰 뒤 4자리·생년월일 → 성가대 코드)** 으로 성가대 단원인지 확인합니다.
@@ -101,7 +120,7 @@
 - 헤더의 **로그아웃** 을 누르면 저장된 토큰을 지우고 로그인 화면으로 돌아갑니다.
 - 서버는 토큰이 유효해도 현재 `전체_주소록` 에서 활동 중인지 다시 확인합니다. 중도에 제적되면 즉시 차단됩니다.
 
-`backend/Code.gs` 위쪽 `CONFIG_DEFAULTS`(또는 Apps Script 스크립트 속성의 같은 이름)로 조정합니다.
+`backend/00_config.gs` 위쪽 `CONFIG_DEFAULTS`(또는 Apps Script 스크립트 속성의 같은 이름)로 조정합니다.
 
 ```javascript
 const CONFIG_DEFAULTS = {
@@ -116,15 +135,15 @@ const CONFIG_DEFAULTS = {
 - 실패 횟수는 `CacheService` 에 이름별 키와 접속자별 키(`Session.getTemporaryActiveUserKey()`)로 기록해,
   같은 접속자가 여러 이름으로 시도하는 것도 막습니다. **1단계와 2단계가 같은 실패 카운트를 공유**해, 이름/뒤 4자리/생년월일 불일치·생년월일 형식 오류·성가대 코드 불일치가 연속 5회가 되면 10분간 잠깁니다.
 - 서명 비밀값은 스크립트 속성 `CHOIR_AUTH_SECRET` 에 최초 1회 자동 생성해 둡니다.
-- 1단계 통과 토큰 유효시간은 `backend/Code.gs` 의 `AUTH_STEP1_SECONDS`(기본 600초 = 10분)입니다.
+- 1단계 통과 토큰 유효시간은 `backend/00_config.gs` 의 `AUTH_STEP1_SECONDS`(기본 600초 = 10분)입니다.
 - 값을 바꾼 뒤에는 Apps Script에서 **배포 → 배포 관리 → 새 버전** 으로 다시 배포해야 반영됩니다.
 
 ## 주소 표시 설정 (`ADDRESS_MODE`)
 
-개인 주소는 민감하므로 **서버(`Code.gs`)에서** 시트의 주소를 잘라 화면으로 내려보냅니다.
+개인 주소는 민감하므로 **서버에서** 시트의 주소를 잘라 화면으로 내려보냅니다.
 브라우저가 받는 네트워크 응답에도 도로명·동호수 같은 상세 주소가 남지 않습니다.
 
-`backend/Code.gs` 위쪽 `CONFIG_DEFAULTS.ADDRESS_MODE` 기본값을 바꾸거나, Apps Script 스크립트 속성에 `ADDRESS_MODE`를 넣으면 됩니다(속성이 우선).
+`backend/00_config.gs` 위쪽 `CONFIG_DEFAULTS.ADDRESS_MODE` 기본값을 바꾸거나, Apps Script 스크립트 속성에 `ADDRESS_MODE`를 넣으면 됩니다(속성이 우선).
 
 ```javascript
 const CONFIG_DEFAULTS = {
@@ -163,7 +182,7 @@ const CONFIG_DEFAULTS = {
 | I | 출처 — 예: `나사렛성가대`, `중앙아트 · 중앙성가 14집 21` |
 | J | 원본일자 — 자유 문자열(예: `2025.12.21`, 정규화하지 않고 그대로 보관·표시) |
 
-- **C(찬양제목)가 비어 있고 D(연습) 또는 F(실황)에 유튜브 링크가 있으면** 서버(`Code.gs`)가 YouTube oEmbed에서 제목을 가져와
+- **C(찬양제목)가 비어 있고 D(연습) 또는 F(실황)에 유튜브 링크가 있으면** 서버(`03_worship.gs`)가 YouTube oEmbed에서 제목을 가져와
   캐시에 담고 시트 C칸에도 채워 줍니다(연습 영상이 있으면 연습 영상으로 먼저 조회). 가져오지 못하면 `찬양 영상` 으로 표시됩니다.
 - 유효 행 조건: `날짜 · 제목 · 연습 링크 · 실황 링크 · 곡명(G)` 중 하나라도 있으면 내려보내고, 응답에는 `song`/`composer`/`source`/`originDate`(G~J열)와 `url`/`videoId`(연습), `liveUrl`/`liveVideoId`(실황)가 함께 담깁니다.
 - **곡명 분리(G~J열)**: 카드·모달·관리자 목록에는 `G열 곡명(song)`이 크게 보이고, 그 아래 `작곡가 · 출처` 보조 줄이 붙습니다(`song`이 비면 `C열 원문 제목`으로 대체). 상세 모달의 보조 줄에는 `원본 2025.12.21` 같은 원본일자도 이어집니다. 검색은 `곡명 · 작곡가 · 출처 · 원문 제목 · 날짜 · 공지`를 모두 대상으로 합니다.
@@ -215,7 +234,7 @@ const CONFIG_DEFAULTS = {
 
 - **화면**: 맨 위 `마지막 수정: 2026-12-19 14:30` (기록이 없으면 `아직 수정 기록이 없어요`) · 읽기 전용 요약(사진/이니셜 · 이름 · 그룹 · 직분 · 파트 · 직책 · 입단일, "그룹·직분·파트·직책·입단일은 관리자가 시트에서 수정해요" 안내) · 입력 폼.
 - **수정 가능 항목**: 생년월일(G) · 휴대폰(I) · 자택전화(J) · 주소(K, 상세 주소 원문) · 가족(L) · 이메일(M) · 사진(N).
-- **생년월일 양력/음력**: 생년월일 입력칸 옆 `양력` | `음력` 세그먼트 토글로 구분합니다. 시트 값은 `YYYY-MM-DD(양)` · `YYYY-MM-DD(음)` 형식으로, 불러올 때 `(음)`이 있으면 음력, `(양)`이거나 괄호가 없으면 양력(기본)을 고르고 입력칸에는 괄호를 뗀 날짜만 보여 줍니다. 저장할 때 날짜가 비어 있으면 `""` 그대로(괄호 없음), 값이 있으면 `날짜(양)`/`날짜(음)`으로 조립해 전달합니다. `backend/Code.gs` 변경은 필요 없고(`birth` 20자 상한 유지, 로그인 비교 `birthYmd_`는 괄호를 무시), 관리자 단원 폼(`#adm-f-birth`)도 같은 토글을 씁니다.
+- **생년월일 양력/음력**: 생년월일 입력칸 옆 `양력` | `음력` 세그먼트 토글로 구분합니다. 시트 값은 `YYYY-MM-DD(양)` · `YYYY-MM-DD(음)` 형식으로, 불러올 때 `(음)`이 있으면 음력, `(양)`이거나 괄호가 없으면 양력(기본)을 고르고 입력칸에는 괄호를 뗀 날짜만 보여 줍니다. 저장할 때 날짜가 비어 있으면 `""` 그대로(괄호 없음), 값이 있으면 `날짜(양)`/`날짜(음)`으로 조립해 전달합니다. `backend/` 변경은 필요 없고(`birth` 20자 상한 유지, 로그인 비교 `birthYmd_`는 괄호를 무시), 관리자 단원 폼(`#adm-f-birth`)도 같은 토글을 씁니다.
 - **읽기 전용(관리자가 시트에서 수정)**: 이름 · 그룹 · 직분 · 파트 · 직책 · 입단일(요청에 있어도 서버가 무시).
 - **사진**: 휴대폰에서 사진을 고르면(`input type=file accept=image/*`) 브라우저 캔버스로 최대 480px JPEG(품질 0.82)로 줄여 미리보기를 띄우고, `저장`을 누르면 `photoDataUrl`로 함께 보냅니다. 서버는 드라이브 `성가대_단원_사진` 폴더에 `{이름}_{시각}.jpg`로 올리고(`ANYONE_WITH_LINK` 보기) `https://lh3.googleusercontent.com/d/{fileId}` 를 N열 사진URL 에 적습니다.
 - **저장**: `updateMyProfile` 호출 → 성공하면 응답의 `me` 로 로컬 `DATA.me`·`DATA.tabs` 를 바로 갱신(다른 탭·상세 모달에도 즉시 반영)하고 `저장했어요` 토스트·`마지막 수정` 갱신. 실패하면 폼 입력값을 유지한 채 오류 메시지를 보여 줍니다. 요청 중에는 버튼을 비활성(`저장 중…`)으로 두어 중복 클릭을 막습니다.
