@@ -8,15 +8,48 @@
 
 | 경로 | 설명 |
 | --- | --- |
-| `index.html` | GitHub Pages 통합 프론트 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 우측 상단 햄버거(`≡`) 메뉴 + 📊 통계 페이지(성가대원·찬양) + 관리자 페이지(단원·찬양 관리) + 홈 화면 설치(PWA) 안내 |
-| `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
+| `index.html` | GitHub Pages 통합 프론트의 HTML 마크업과 CSS·JS 연결 — 로그인 화면 + 모바일 수첩 화면(연혁·규범·찬양·공지·단원 상세 모달) + 우측 상단 햄버거(`≡`) 메뉴 + 📊 통계 페이지(성가대원·찬양) + 관리자 페이지(단원·찬양 관리) + 홈 화면 설치(PWA) 안내 |
+| `styles/` | 화면 스타일(CSS) 7개 파일 — 아래 [프론트엔드 파일 구성](#프론트엔드-파일-구성) 참고 |
+| `scripts/` | 화면 동작(JS) 11개 파일 — 빌드 없이 그대로 여는 일반 스크립트 |
+| `manifest.webmanifest` · `sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·CSS·JS·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
 | `source/Code.gs` | Google Apps Script 서버 코드 — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
-| `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 루트 `index.html` 하나뿐**이라 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
+| `source/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 루트 `index.html`과 `styles/`·`scripts/`**이므로 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
+
+## 프론트엔드 파일 구성
+
+빌드 도구 없이 `index.html`이 아래 파일을 **적힌 순서대로** 불러옵니다. JS는 ES Modules가 아닌 일반 `<script defer>`라서 모든 파일이 전역 변수·함수를 함께 씁니다.
+
+| 순서 | `styles/` | 내용 |
+| --- | --- | --- |
+| 1 | `edit.css` | 내 정보 수정(관리자 폼도 일부 공유). `base.css`의 `.err`가 `.edit-msg`를 덮어써야 하므로 맨 앞에 둡니다 |
+| 2 | `base.css` | 색상 변수·상단 바·로그인·로딩/오류·토스트·햄버거 메뉴 |
+| 3 | `directory.css` | 단원 카드·소그룹 칩·연혁·규범 |
+| 4 | `worship.css` | 찬양·공지 카드·필터 |
+| 5 | `modals.css` | 단원 상세·사진 확대·찬양 상세 모달, PWA 설치 안내 |
+| 6 | `admin.css` | 관리자 비밀번호 모달·관리자 화면 |
+| 7 | `stats.css` | 통계 화면 |
+
+| 순서 | `scripts/` | 내용 |
+| --- | --- | --- |
+| 1 | `config.js` | `APP_CONFIG`와 브랜드 문구 반영 |
+| 2 | `state.js` | 공용 상태·DOM 참조·공통 도우미 |
+| 3 | `api.js` | Apps Script API 호출·토큰 보관·불러오기/새로고침 |
+| 4 | `auth.js` | 2단계 로그인·로그아웃·화면 전환 |
+| 5 | `directory.js` | 명단·검색·연혁·규범·단원 상세 모달·사진 확대 |
+| 6 | `family.js` | 가족 관계 파싱·관계 그래프 |
+| 7 | `worship.js` | 찬양·공지 목록과 상세 모달·좋아요/댓글 |
+| 8 | `edit.js` | 내 정보 수정 |
+| 9 | `stats.js` | 통계 화면 |
+| 10 | `admin.js` | 단원·찬양 관리자 화면 |
+| 11 | `main.js` | 화면 그리기·이벤트 연결·앱 시작·PWA 안내 (반드시 마지막) |
+
+- **CSS·JS를 고쳐 배포할 때**: `index.html`의 `?v=` 값(전부)과 `sw.js`의 `ASSET_VERSION`을 같은 새 값으로 올립니다. 예전 파일과 새 파일이 섞이는 것을 막아 줍니다.
+- **파일을 추가할 때**: `index.html`의 연결 목록과 `sw.js`의 `STYLES`/`SCRIPTS`에 함께 넣습니다.
 
 ## 설정 한곳에 모으기 (`APP_CONFIG` · `CONFIG`)
 
-- **화면(`index.html`)** — 메인 `<script>` 최상단 `var APP_CONFIG = { ... }` 한 곳에 브랜드·외부 주소를 모았습니다.
+- **화면(`scripts/config.js`)** — 최상단 `var APP_CONFIG = { ... }` 한 곳에 브랜드·외부 주소를 모았습니다.
   - `apiExecUrl`(Apps Script V1 `/exec` JSON API) · `siteUrl`(`https://klmc-nazareth.github.io/`) · `churchName`(`광림교회`) · `choirName`(`나사렛성가대`) · `choirEngName`(`KLMC · NAZARETH CHOIR`) · `appTitle`(`광림교회 나사렛성가대 수첩`) · `sharePrefix`(`[광림교회 나사렛성가대]`) · `historyTitle` · `historySub` · `rulesTitle` · `rulesSubDefault` · `adminGroups`(관리자 폼의 14개 그룹)
   - 로그인·헤더의 브랜드 문구, 연혁·규범 제목, 찬양 공유 문구, 관리자 그룹 선택지가 모두 이 값에서 렌더링됩니다.
   - `<head>`의 정적 `<title>`·OG/트위터 메타태그는 카카오톡 크롤러가 JS를 실행하지 않으므로 그대로 둡니다. GA4 측정 ID `G-DCDQTQLKR7`도 `<head>`의 gtag 스니펫에 그대로 있습니다(주석으로 표시).
@@ -40,7 +73,7 @@
    - 액세스 권한이 있는 사용자: **모든 사용자**
 5. 배포 후 나오는 웹 앱 URL을 안내합니다.
    - 수정 후 다시 배포할 때는 **배포 관리 → 연필(수정) → 새 버전 → 배포** 를 누르면 주소가 바뀌지 않습니다.
-   - `/exec` 주소로 직접 들어와도 이 `Index.html`이 `https://klmc-nazareth.github.io/`로 안내·이동시킵니다. **화면 수정은 `index.html`만 고쳐 push하면 GitHub Pages에 반영**되고, Apps Script 재배포는 `source/Code.gs`를 바꿀 때만 하면 됩니다.
+   - `/exec` 주소로 직접 들어와도 이 `Index.html`이 `https://klmc-nazareth.github.io/`로 안내·이동시킵니다. **화면 수정은 `index.html`·`styles/`·`scripts/`만 고쳐 push하면 GitHub Pages에 반영**되고, Apps Script 재배포는 `source/Code.gs`를 바꿀 때만 하면 됩니다.
 
 > 실행을 **나**로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다. 접속한 사람은 구글 로그인 없이 열 수 있고,
 > 대신 아래 **자체 인증(2단계: 이름·휴대폰 뒤 4자리·생년월일 → 성가대 코드)** 으로 성가대 단원인지 확인합니다.
@@ -270,7 +303,7 @@ const CONFIG_DEFAULTS = {
 `klmc-nazareth.github.io` 루트 `index.html` 에만 적용됩니다(Apps Script iframe 안에서는 PWA 설치가 안 됨).
 
 - `manifest.webmanifest`: `광림교회 나사렛성가대 수첩` / `나사렛수첩`, `standalone`, `theme_color #1F3A5F`, 아이콘 `assets/favicon-192.png`·`assets/icon-512.png`(any·maskable).
-- `sw.js`: 같은 출처의 정적 셸만 캐시합니다. `script.google.com` API 응답(단원 개인정보)·YouTube 등 외부 요청과 모든 POST 요청은 가로채지 않습니다.
+- `sw.js`: 같은 출처의 정적 셸(HTML·`styles/`·`scripts/`·아이콘·매니페스트)만 캐시합니다. HTML·CSS·JS는 네트워크 우선이라 온라인이면 항상 최신 파일을 씁니다. `script.google.com` API 응답(단원 개인정보)·YouTube 등 외부 요청과 모든 POST 요청은 가로채지 않습니다.
 - **설치 안내 바텀시트**: 처음 열고 약 1.5초 뒤 기기에 맞게 안내합니다.
   - 카카오톡·네이버·인스타그램·라인·페이스북 등 인앱브라우저 → `오른쪽 메뉴(⋮) → 다른 브라우저(크롬/사파리)로 열기` 안내
   - 안드로이드 Chrome → `beforeinstallprompt` 가 잡히면 `홈 화면에 앱 설치하기` 원터치 버튼, 아니면 `⋮ 메뉴 → 홈 화면에 추가` 안내
