@@ -505,6 +505,11 @@ function saveAdminMemberForm() {
     renderAdmin(true);
     return;
   }
+  if (f.birth && !/^\d{4}-\d{2}-\d{2}\([양음]\)$/.test(f.birth)) {
+    adminState.error = '생년월일은 8자리 숫자로 입력해 주세요. (예: 19900101)';
+    renderAdmin(true);
+    return;
+  }
   adminState.error = '';
   setAdminSaving(true);
   var payload = { action: 'adminSaveMember', token: getSavedToken(), adminPassword: adminState.password, rowIndex: f.rowIndex || null, member: f };
@@ -739,6 +744,7 @@ function onAdminClick(e) {
 }
 function onAdminInput(e) {
   var t = e.target;
+  if (t) autoHyphenField(t);
   if (!t || t.id !== 'adm-q') return;
   adminState.q = String(t.value || '');
   var list = document.getElementById('adm-list');

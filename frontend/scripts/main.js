@@ -279,6 +279,11 @@ elBody.addEventListener('change', function (e) {
   }
 });
 
+// 생년월일·전화번호 입력칸: 숫자만 쳐도 하이픈이 저절로 붙게 합니다.
+elBody.addEventListener('input', function (e) {
+  if (e.target) autoHyphenField(e.target);
+});
+
 elBody.addEventListener('keydown', function (e) {
   if (e.key !== 'Enter' && e.key !== ' ') return;
   var card = e.target.closest ? e.target.closest('.card[data-mid]') : null;

@@ -134,6 +134,60 @@ function birthKindLunar(inputId) {
   return !!(on && on.getAttribute('data-birth-kind') === 'lunar');
 }
 
+/* ── 입력칸 자동 하이픈 ────────────────────────────────────────
+   숫자만 입력해도 생년월일·입단일은 YYYY-MM-DD, 전화번호는
+   010-1234-5678 꼴로 보이게 합니다. (값도 그대로 그 꼴로 저장) */
+function formatDateHyphen(s) {
+  var d = digits(s).slice(0, 8);
+  if (d.length <= 4) return d;
+  if (d.length <= 6) return d.slice(0, 4) + '-' + d.slice(4);
+  return d.slice(0, 4) + '-' + d.slice(4, 6) + '-' + d.slice(6);
+}
+function formatPhoneHyphen(s) {
+  var d = digits(s).slice(0, 11);
+  if (!d) return '';
+  if (d.indexOf('02') === 0) {
+    if (d.length <= 2) return d;
+    if (d.length <= 5) return d.slice(0, 2) + '-' + d.slice(2);
+    if (d.length <= 9) return d.slice(0, 2) + '-' + d.slice(2, 5) + '-' + d.slice(5);
+    return d.slice(0, 2) + '-' + d.slice(2, 6) + '-' + d.slice(6);
+  }
+  if (d.indexOf('01') === 0) {
+    if (d.length <= 3) return d;
+    if (d.length <= 7) return d.slice(0, 3) + '-' + d.slice(3);
+    return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+  }
+  if (d.length <= 3) return d;
+  if (d.length <= 7) return d.slice(0, 3) + '-' + d.slice(3);
+  if (d.length <= 10) return d.slice(0, 3) + '-' + d.slice(3, 6) + '-' + d.slice(6);
+  return d.slice(0, 3) + '-' + d.slice(3, 7) + '-' + d.slice(7);
+}
+/* 자동 하이픈을 넣을 입력칸 (내 정보 수정·관리자 단원 폼) */
+var HYPHEN_FIELD_KIND = {
+  'edit-birth': 'date', 'adm-f-birth': 'date', 'adm-f-joined': 'date',
+  'edit-phone': 'phone', 'edit-home': 'phone', 'adm-f-phone': 'phone', 'adm-f-home': 'phone'
+};
+function autoHyphenField(input) {
+  if (!input || !input.id) return;
+  var kind = HYPHEN_FIELD_KIND[input.id];
+  if (!kind) return;
+  var old = String(input.value || '');
+  var next = kind === 'date' ? formatDateHyphen(old) : formatPhoneHyphen(old);
+  if (next === old) return;
+  var pos = null;
+  try { pos = input.selectionStart; } catch (e) { pos = null; }
+  input.value = next;
+  if (pos === null || pos < 0 || pos > old.length) return;
+  // 커서 앞에 있던 숫자 개수를 세어, 새 문자열에서 같은 숫자 뒤로 커서를 옮깁니다.
+  var want = digits(old.slice(0, pos)).length;
+  var i = 0, n = 0;
+  while (i < next.length && n < want) {
+    if (next.charAt(i) >= '0' && next.charAt(i) <= '9') n++;
+    i++;
+  }
+  try { input.setSelectionRange(i, i); } catch (e) {}
+}
+
 // 구글 드라이브 사진은 =w600 같은 크기 파라미터가 붙습니다. 목록용으로 작게 받습니다.
 function thumbUrl(u) {
   if (!u) return '';

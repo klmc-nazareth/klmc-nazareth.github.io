@@ -283,6 +283,11 @@ function handleEditPhoto(file) {
 function submitEdit() {
   if (editState.saving || !DATA || !DATA.me) return;
   var fields = collectEditFields();
+  if (fields.birth && !/^\d{4}-\d{2}-\d{2}\([양음]\)$/.test(fields.birth)) {
+    editState.error = '생년월일은 8자리 숫자로 입력해 주세요. (예: 19900101)';
+    setEditMsg('err', editState.error);
+    return;
+  }
   var payload = { action: 'updateMyProfile', token: getSavedToken(), fields: fields };
   if (editState.photoData) payload.photoDataUrl = editState.photoData;
   editState.error = '';
