@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# source/ 의 .gs·.html 을 Apps Script 프로젝트에 올리고 기존 웹앱 배포를 새 버전으로 갱신합니다.
+# backend/ 의 .gs·.html 을 Apps Script 프로젝트에 올리고 기존 웹앱 배포를 새 버전으로 갱신합니다.
 #
 # clasp push 는 온라인 프로젝트 전체를 교체하므로, 먼저 현재 프로젝트를 내려받고 그 위에
-# source/ 를 덮어씁니다. 저장소에 없는 HTML(PhotoUpload 등)과 appsscript.json 은 그대로 남습니다.
+# backend/ 를 덮어씁니다. 저장소에 없는 HTML(PhotoUpload 등)과 appsscript.json 은 그대로 남습니다.
 #
 # 로그는 공개됩니다. 온라인 코드의 내용은 출력하지 말고 파일 이름과 줄 수만 출력하세요.
 set -euo pipefail
@@ -23,9 +23,7 @@ say()  { echo "$*"; if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then echo "$*" >> "$GI
 [[ "${SCRIPT_ID:-}" =~ ^[A-Za-z0-9_-]+$ ]] || fail "APPS_SCRIPT_ID 시크릿이 없거나 형식이 다릅니다."
 
 # 배포 ID 는 화면이 실제로 부르는 APP_CONFIG.apiExecUrl 에서 읽습니다.
-fronts=(index.html)
-if [ -f scripts/config.js ]; then fronts+=(scripts/config.js); fi
-ids="$(grep -hoE 'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec' "${fronts[@]}" | sort -u || true)"
+ids="$(grep -hoE 'https://script\.google\.com/macros/s/[A-Za-z0-9_-]+/exec' frontend/scripts/config.js | sort -u || true)"
 [ "$(printf '%s' "$ids" | grep -c .)" = 1 ] || fail "apiExecUrl 을 하나로 정할 수 없습니다."
 EXEC_URL="$ids"
 DEPLOYMENT_ID="$(printf '%s' "$ids" | sed -E 's#.*/s/([^/]+)/exec#\1#')"
@@ -49,30 +47,30 @@ manifest="$(tr -d '[:space:]' < "$WORK/remote/src/appsscript.json")"
 [[ "$manifest" == *'"executeAs":"USER_DEPLOYING"'* && "$manifest" == *'"access":"ANYONE_ANONYMOUS"'* ]] ||
   fail "appsscript.json 에 웹앱 설정(executeAs: USER_DEPLOYING, access: ANYONE_ANONYMOUS)이 없어 멈췄습니다. docs/apps-script-deploy.md 의 '웹앱 설정' 을 봐 주세요."
 
-# ── 3. source/ 를 덮어써 올릴 내용 만들기 ─────────────────────
+# ── 3. backend/ 를 덮어써 올릴 내용 만들기 ─────────────────────
 new_project "$WORK/next"
 cp -R "$WORK/remote/src/." "$WORK/next/src/"
 read -r -a removes <<< "$REMOVE_FILES"
 for f in ${removes[@]+"${removes[@]}"}; do
   [[ "$f" != */* && "$f" == *.gs ]] || fail "지울 파일은 .gs 이름만 적을 수 있습니다: $f"
-  [ ! -f "$REPO/source/$f" ] || fail "$f 는 source/ 에 있어 지울 수 없습니다."
+  [ ! -f "$REPO/backend/$f" ] || fail "$f 는 backend/ 에 있어 지울 수 없습니다."
   [ -f "$WORK/next/src/$f" ] || fail "온라인 프로젝트에 $f 가 없습니다."
   rm "$WORK/next/src/$f"
 done
 
 shopt -s nullglob
-sources=("$REPO"/source/*.gs "$REPO"/source/*.html)
+sources=("$REPO"/backend/*.gs "$REPO"/backend/*.html)
 shopt -u nullglob
-ls "$REPO"/source/*.gs > /dev/null 2>&1 || fail "source/ 에 .gs 파일이 없습니다."
+ls "$REPO"/backend/*.gs > /dev/null 2>&1 || fail "backend/ 에 .gs 파일이 없습니다."
 cp "${sources[@]}" "$WORK/next/src/"
 
 # 저장소에 없는 온라인 코드가 남으면 같은 const·함수가 두 번 선언될 수 있어 멈춥니다.
 extra=''
 while IFS= read -r f; do
   rel="${f#"$WORK/next/src/"}"
-  if [ ! -f "$REPO/source/$rel" ]; then extra="$extra $rel"; fi
+  if [ ! -f "$REPO/backend/$rel" ]; then extra="$extra $rel"; fi
 done < <(find "$WORK/next/src" -type f -name '*.gs' | sort)
-[ -z "$extra" ] || fail "저장소에 없는 코드가 온라인에 있습니다:$extra — 필요한 코드면 source/ 에 추가하고, 지워도 되면 remove_files 에 적어 주세요."
+[ -z "$extra" ] || fail "저장소에 없는 코드가 온라인에 있습니다:$extra — 필요한 코드면 backend/ 에 추가하고, 지워도 되면 remove_files 에 적어 주세요."
 
 # ── 4. 무엇이 바뀌는지 보여 주기 ──────────────────────────────
 changed=0

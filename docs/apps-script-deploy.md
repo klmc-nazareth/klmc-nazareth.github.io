@@ -1,6 +1,6 @@
 # Apps Script 자동 배포 (GitHub Actions)
 
-`source/`의 서버 코드를 GitHub에서 버튼으로 배포합니다. 화면은 `main`에 올리면 GitHub Pages가 배포하므로 이 작업이 필요 없습니다.
+`backend/`의 서버 코드를 GitHub에서 버튼으로 배포합니다. 화면(`frontend/`)은 `main`에 올리면 자동으로 배포되므로 이 작업이 필요 없습니다.
 
 ## 처음 한 번 설정하기
 
@@ -41,7 +41,7 @@ Apps Script 편집기 **프로젝트 설정**에서 `appsscript.json` 표시를 
 2. 예상과 맞으면 `deploy`로 실행합니다. `/exec` 주소는 그대로이고 새 버전만 만들어집니다.
 
 - 저장소에 없는 HTML(`PhotoUpload` 등)과 `appsscript.json`은 온라인 것을 그대로 둡니다.
-- Apps Script 편집기에서 직접 고친 코드는 `source/` 내용으로 덮어써집니다. 급하게 편집기에서 고쳤다면 `source/`에도 반영하세요.
+- Apps Script 편집기에서 직접 고친 코드는 `backend/` 내용으로 덮어써집니다. 급하게 편집기에서 고쳤다면 `backend/`에도 반영하세요.
 - 저장소에 없는 `.gs`가 온라인에 있으면 멈춥니다. 지워도 되는 파일이면 `remove_files`에 이름을 적습니다.
 - 배포 뒤 `?action=ping`에 응답하지 않으면 웹앱을 이전 버전으로 되돌립니다. 이때 편집기의 코드는 새 코드로 남고, 시트 메뉴도 새 코드로 동작합니다. 응답 확인은 서버가 켜지는지만 보므로, 배포 뒤 로그인은 직접 한 번 확인하세요.
 

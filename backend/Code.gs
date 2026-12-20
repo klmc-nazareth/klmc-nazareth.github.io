@@ -31,7 +31,7 @@
  *      F1:G1 머리글(설정항목/값) · F2:G2 '성가대코드' · F3:G3 '세션버전'
  *
  * [구조]
- *  · 화면(프론트): https://klmc-nazareth.github.io/ (GitHub Pages, index.html)
+ *  · 화면(프론트): https://klmc-nazareth.github.io/ (GitHub Pages, frontend/)
  *  · 데이터(API)  : 이 Apps Script 웹앱의 doGet/doPost(e) JSON API
  *      - action:'verifyChoirStep1' → verifyChoirStep1(name, last4, birth)
  *      - action:'login' → loginChoir(name, last4, birth, choirCode, step1Token)
@@ -47,14 +47,14 @@
  * [넣는 방법]
  *  1) 모바일 크롬에서 script.google.com → 프로젝트 → 이 파일 내용을 Code.gs 에 붙여넣기
  *     (시트 안 [확장 프로그램] → [Apps Script] 로 열어도 그대로 동작합니다.)
- *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 source/Index.html 내용을 붙여넣기
+ *  2) 왼쪽 + → HTML 파일 → 이름을 반드시 "Index" 로 만들고 backend/Index.html 내용을 붙여넣기
  *     (가벼운 리다이렉트 페이지입니다. /exec 로 직접 들어오면 화면은
- *      https://klmc-nazareth.github.io/ 로 이동합니다. 화면 원본은 루트 index.html 하나뿐입니다.)
+ *      https://klmc-nazareth.github.io/ 로 이동합니다. 화면 원본은 frontend/ 폴더에 있습니다.)
  *  3) [배포] → [배포 관리] → 수정 → 버전 "새 버전" → "배포"
  *       · 설명: 나사렛성가대 수첩
  *       · 다음 사용자로 실행: "나" (hanseung0609@gmail.com)
  *       · 액세스 권한: "모든 사용자"
- *  4) 배포 후 나오는 웹 앱 URL은 GitHub Pages(index.html)의 APP_CONFIG.apiExecUrl 과 같아야 합니다.
+ *  4) 배포 후 나오는 웹 앱 URL은 GitHub Pages(frontend/scripts/config.js)의 APP_CONFIG.apiExecUrl 과 같아야 합니다.
  *
  * ※ 실행을 "나"로 두면 이 스크립트 소유자의 권한으로 시트를 읽습니다.
  *    그래서 접속한 사람은 구글 로그인 없이도 열 수 있고, 대신 위 자체 인증으로
