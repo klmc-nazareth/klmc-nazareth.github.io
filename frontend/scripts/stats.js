@@ -350,6 +350,10 @@ function openStatsDrill(opt) {
 function hideStatsDrill() {
   if (!elStatsDrill) return;
   if (statsDrillHideTimer) { clearTimeout(statsDrillHideTimer); statsDrillHideTimer = null; }
+  if (sdDragResetTimer) { clearTimeout(sdDragResetTimer); sdDragResetTimer = null; }
+  sdDrag = null;
+  if (sdSheet) { sdSheet.style.transition = ''; sdSheet.style.transform = ''; }
+  if (sdBackEl) sdBackEl.style.opacity = '';
   elStatsDrill.classList.remove('open');
   elStatsDrill.setAttribute('aria-hidden', 'true');
   statsDrillState.open = false;
@@ -693,10 +697,114 @@ function renderStatsWorship() {
   return hero + kindCard + songCard + compCard + yearCard + srcCard;
 }
 
+/* ── 통계 명단 시트 아래로 끌어 내리기 (pull-to-dismiss) ──
+   단원 상세(mmSheet)·찬양 상세(wmSheet)와 같은 방식입니다.
+   본문(#sd-scroll)이 최상단(scrollTop <= 0)이거나 핸들·헤더에서 시작할 때만 아래로 당겨 닫습니다. */
+var sdSheet = elStatsDrill ? elStatsDrill.querySelector('.sd-sheet') : null;
+var sdBackEl = elStatsDrill ? elStatsDrill.querySelector('.sd-back') : null;
+var sdDrag = null;
+var sdDragResetTimer = null;
+var sdDragIgnoreClick = 0;
+var SD_DRAG_START = 6;      // 이만큼 움직여야 드래그로 인정 (px)
+var SD_DISMISS_PX = 80;     // 이 이상 내리면 닫기
+var SD_FLICK_PX = 45;       // 짧은 시간에 이 이상 내리면 빠른 플릭으로 닫기
+var SD_FLICK_MS = 260;      // 플릭으로 보는 최대 시간 (ms)
+var SD_FLICK_V = 0.55;      // 플릭 속도 기준 (px/ms)
+
+function sdDragStart(e) {
+  if (!sdSheet || !elStatsDrill || elStatsDrill.hidden || !elStatsDrill.classList.contains('open')) return;
+  if (!e.touches || e.touches.length !== 1) { sdDrag = null; return; }
+  var t = e.touches[0];
+  var scrollTop = elStatsDrillScroll ? elStatsDrillScroll.scrollTop : 0;
+  var target = e.target;
+  // 상단 핸들·헤더에서 시작한 터치는 스크롤 위치와 상관없이 끌어 내리기 허용
+  var fromHeader = !!(target && target.closest && target.closest('.sd-grab, .sd-head'));
+  if (scrollTop > 0 && !fromHeader) return;
+  sdDrag = {
+    id: t.identifier === undefined ? null : t.identifier,
+    startX: t.clientX, startY: t.clientY,
+    lastY: t.clientY, startT: Date.now(),
+    fromHeader: fromHeader,
+    active: false
+  };
+}
+
+function sdDragMove(e) {
+  if (!sdDrag) return;
+  var t = e.touches && e.touches[0];
+  if (!t) return;
+  if (sdDrag.id !== null && t.identifier !== undefined && t.identifier !== sdDrag.id) return;
+  var dx = t.clientX - sdDrag.startX;
+  var dy = t.clientY - sdDrag.startY;
+  if (!sdDrag.active) {
+    // 가로 제스처는 무시 (안쪽 가로 스크롤·스와이프에 맡김)
+    if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > SD_DRAG_START) { sdDrag = null; return; }
+    // 위로 미는 동작은 일반 내부 스크롤에 맡김
+    if (dy < -SD_DRAG_START) { sdDrag = null; return; }
+    if (dy < SD_DRAG_START) return;
+    if (!sdDrag.fromHeader && elStatsDrillScroll && elStatsDrillScroll.scrollTop > 0) { sdDrag = null; return; }
+    sdDrag.active = true;
+    sdDragIgnoreClick = Date.now() + 500;
+    if (sdSheet) sdSheet.style.transition = 'none';
+  }
+  if (e.cancelable) e.preventDefault();
+  var d = Math.max(0, dy);
+  sdDrag.lastY = t.clientY;
+  if (sdSheet) sdSheet.style.transform = 'translateY(' + d + 'px)';
+  if (sdBackEl) sdBackEl.style.opacity = String(Math.max(0, 1 - d / 480));
+}
+
+function sdDragFinish(e, cancelled) {
+  if (!sdDrag) return;
+  var d = sdDrag;
+  sdDrag = null;
+  if (!d.active) return;
+  var t = (e && e.changedTouches && e.changedTouches[0]) || null;
+  var endY = t ? t.clientY : d.lastY;
+  var dy = Math.max(0, endY - d.startY);
+  var dt = Math.max(1, Date.now() - d.startT);
+  var v = dy / dt;
+  var shouldClose = !cancelled && (
+    dy >= SD_DISMISS_PX ||
+    (dy >= SD_FLICK_PX && (dt <= SD_FLICK_MS || v >= SD_FLICK_V))
+  );
+  if (sdSheet) {
+    sdSheet.style.transition = '';
+    if (shouldClose) {
+      sdSheet.style.transform = '';
+      if (sdBackEl) sdBackEl.style.opacity = '';
+    } else {
+      sdSheet.style.transform = 'translateY(0)';
+      if (sdBackEl) sdBackEl.style.opacity = '1';
+    }
+  }
+  if (shouldClose) {
+    closeStatsDrill();
+    return;
+  }
+  if (sdDragResetTimer) clearTimeout(sdDragResetTimer);
+  sdDragResetTimer = setTimeout(function () {
+    sdDragResetTimer = null;
+    if (!sdDrag && sdSheet && elStatsDrill && elStatsDrill.classList.contains('open')) {
+      sdSheet.style.transition = '';
+      sdSheet.style.transform = '';
+      if (sdBackEl) sdBackEl.style.opacity = '';
+    }
+  }, 320);
+}
+
+if (sdSheet) {
+  sdSheet.addEventListener('touchstart', sdDragStart, { passive: true });
+  sdSheet.addEventListener('touchmove', sdDragMove, { passive: false });
+  sdSheet.addEventListener('touchend', function (e) { sdDragFinish(e, false); }, { passive: true });
+  sdSheet.addEventListener('touchcancel', function (e) { sdDragFinish(e, true); }, { passive: true });
+}
+
 /* ── 드릴다운 이벤트 ───────────────────────────── */
 (function bindStatsDrillEvents() {
   if (!elStatsDrill) return;
   elStatsDrill.addEventListener('click', function (e) {
+    if (Date.now() < sdDragIgnoreClick) return;
     if (e.target.closest && e.target.closest('[data-sd-close]')) { closeStatsDrill(); return; }
     var item = e.target.closest ? e.target.closest('[data-sd-mid]') : null;
     if (item) {
