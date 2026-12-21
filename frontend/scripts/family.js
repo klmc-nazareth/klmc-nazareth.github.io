@@ -78,11 +78,11 @@ function parseRelationWord(word) {
 // 파트 힌트 → 파트 코드. 한글 파트명·영문 약어(SOP/ALTO/ALT/TEN/BASS/ORCH)와
 // 옛 수첩 표기 '이름직분(파트약어)'의 한 글자 괄호 약어(S/A/T/B/O)를 모두 받습니다.
 var PART_HINT_CODE = {
-  '소프라노': 'SOP', '앨토': 'ALTO', '알토': 'ALTO', '테너': 'TEN', '베이스': 'BASS', '오케스트라': 'ORCH', '관현악': 'ORCH',
+  '소프라노': 'SOP', '엘토': 'ALTO', '앨토': 'ALTO', '알토': 'ALTO', '테너': 'TEN', '베이스': 'BASS', '오케스트라': 'ORCH', '관현악': 'ORCH',
   'SOP': 'SOP', 'ALTO': 'ALTO', 'ALT': 'ALTO', 'TEN': 'TEN', 'BASS': 'BASS', 'ORCH': 'ORCH',
   'S': 'SOP', 'A': 'ALTO', 'T': 'TEN', 'B': 'BASS', 'O': 'ORCH'
 };
-var PART_GROUP_WORDS = { 'SOP': ['소프라노'], 'ALTO': ['앨토', '알토'], 'TEN': ['테너'], 'BASS': ['베이스'], 'ORCH': ['오케스트라', '관현악'] };
+var PART_GROUP_WORDS = { 'SOP': ['소프라노'], 'ALTO': ['엘토', '앨토', '알토'], 'TEN': ['테너'], 'BASS': ['베이스'], 'ORCH': ['오케스트라', '관현악'] };
 function partHintCode(hint) {
   hint = String(hint || '').trim();
   if (!hint) return '';

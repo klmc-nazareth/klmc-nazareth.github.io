@@ -82,7 +82,7 @@ var ORCH_PART_SECTIONS = [
   { code: 'Tim', label: '팀파니' }
 ];
 var ORCH_VOCAL_CODES = { SOP: true, ALTO: true, ALT: true, TEN: true, BASS: true };
-var ORCH_VOCAL_WORDS = ['소프라노', '앨토', '알토', '테너', '베이스'];
+var ORCH_VOCAL_WORDS = ['소프라노', '엘토', '앨토', '알토', '테너', '베이스'];
 
 function orchPartSectionLabel(m) {
   var raw = String(m && m.part || '').trim();

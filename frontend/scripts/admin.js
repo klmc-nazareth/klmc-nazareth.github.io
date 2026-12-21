@@ -176,11 +176,6 @@ function adminStatusBadge(st) {
   var cls = st === '제적' ? 'out' : (st === '비활동' ? 'inact' : 'act');
   return '<span class="adm-badge ' + cls + '">' + esc(st) + '</span>';
 }
-function adminGenderBadge(g) {
-  if (g === '남') return '<span class="adm-badge male">남</span>';
-  if (g === '여') return '<span class="adm-badge female">여</span>';
-  return '<span class="adm-badge unset">미지정</span>';
-}
 function adminTodayStr() {
   var d = new Date();
   var p = function (n) { return n < 10 ? '0' + n : String(n); };
@@ -204,7 +199,7 @@ function renderAdmin(keepScroll) {
 
 /* 단원 관리 목록 */
 function adminMemberHay(m) {
-  return [m.name, m.group, adminStatusOf(m), m.gender, m.part, m.duty, m.pos, m.phone, m.email].join(' ').toLowerCase();
+  return [m.name, m.group, adminStatusOf(m), m.part, m.duty, m.pos, m.phone, m.email].join(' ').toLowerCase();
 }
 function filterAdminMembers() {
   var q = String(adminState.q || '').replace(/^\s+|\s+$/g, '').toLowerCase();
@@ -227,7 +222,7 @@ function adminMemberListHTML() {
     var sub = [m.group, m.part, m.phone].filter(Boolean).join(' · ');
     html += '<button class="adm-item" type="button" data-adm-member="' + m.rowIndex + '">' +
       '<span class="adm-item-ava" aria-hidden="true">' + (photo ? '<img src="' + esc(photo) + '" alt="" loading="lazy">' : esc(initial(m.name))) + '</span>' +
-      '<span class="adm-item-main"><span class="adm-item-nm">' + esc(m.name || '(이름 없음)') + adminStatusBadge(adminStatusOf(m)) + adminGenderBadge(m.gender) + '</span>' +
+      '<span class="adm-item-main"><span class="adm-item-nm">' + esc(m.name || '(이름 없음)') + adminStatusBadge(adminStatusOf(m)) + '</span>' +
       '<span class="adm-item-sub">' + esc(sub || '—') + '</span></span>' +
       '<span class="adm-item-no">' + esc(m.no ? ('#' + m.no) : '') + '</span>' +
     '</button>';

@@ -63,9 +63,6 @@
 .adm-badge.act{background:var(--teal-bg);color:#0F6B62;}
 .adm-badge.inact{background:#FFF5E6;color:#9A6A1E;}
 .adm-badge.out{background:#FDF1F1;color:#A53B3B;}
-.adm-badge.male{background:#E8F1FD;color:#1F5FA8;}
-.adm-badge.female{background:#FDEBEF;color:#C2456A;}
-.adm-badge.unset{background:#EEF1F5;color:#7B8AA0;}
 .adm-empty{padding:26px 12px;text-align:center;font-size:13.5px;color:#7B8AA0;line-height:1.6;border:1px dashed #CBD8E8;border-radius:14px;background:#F7FAFD;}
 /* 찬양·공지 관리: 모바일 카드형 + 날짜 구분선 */
 .adm-body,.adm-wrap{min-width:0;overflow-x:hidden;}

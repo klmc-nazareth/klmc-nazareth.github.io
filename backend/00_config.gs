@@ -226,7 +226,7 @@ const PROFILE_FIELDS = {
 };
 
 const GROUPS = ['임원', '상임위원', '전공자위원', '운영위원',
-  '소프라노1', '소프라노2', '앨토1', '앨토2',
+  '소프라노1', '소프라노2', '엘토1', '엘토2',
   '테너1', '테너2', '베이스1', '베이스2',
   '오케스트라 임원', '오케스트라'];
 
@@ -234,8 +234,8 @@ const GROUPS = ['임원', '상임위원', '전공자위원', '운영위원',
  * 생년월일 등 개인정보 원문은 내려보내지 않고, 집계값만 getChoirData 응답의 stats.members 로 내려보냅니다.
  * 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 휴대폰 숫자(없으면 이름+생년월일)로 묶어 고유 인원을 셉니다. */
 // STATS_YEAR 는 위 CONFIG(CONFIG_DEFAULTS.STATS_YEAR)에서 옵니다.
-const STATS_VOCAL_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2'];
-const STATS_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라'];
+const STATS_VOCAL_SECTIONS = ['소프라노1', '소프라노2', '엘토1', '엘토2', '테너1', '테너2', '베이스1', '베이스2'];
+const STATS_SECTIONS = ['소프라노1', '소프라노2', '엘토1', '엘토2', '테너1', '테너2', '베이스1', '베이스2', '오케스트라'];
 const STATS_ORCH_GROUPS = ['오케스트라', '오케스트라 임원'];
 const STATS_FEMALE_PARTS = ['SOP', 'ALTO'];
 const STATS_MALE_PARTS = ['TEN', 'BASS'];
@@ -258,7 +258,7 @@ const STATS_JOINED_LABELS = ['5년 미만', '5~10년', '10~15년', '15~20년', '
 const WEB_TABS = [
   { key: 'exec', label: '임원', groups: ['임원', '상임위원', '전공자위원', '운영위원'] },
   { key: 'sop', label: '소프라노', groups: ['소프라노1', '소프라노2'] },
-  { key: 'alto', label: '앨토', groups: ['앨토1', '앨토2'] },
+  { key: 'alto', label: '엘토', groups: ['엘토1', '엘토2'] },
   { key: 'ten', label: '테너', groups: ['테너1', '테너2'] },
   { key: 'bass', label: '베이스', groups: ['베이스1', '베이스2'] },
   { key: 'orch', label: '오케스트라', groups: ['오케스트라 임원', '오케스트라'] }
