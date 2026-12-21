@@ -10,6 +10,7 @@ function cardHTML(m, showGroup, groupLabel) {
   if (m.home) rows += '<div class="rw"><span class="k">자택</span><span class="v">' + esc(m.home) + '</span></div>';
   // 서버(Code.gs)의 ADDRESS_MODE 가 'district' 면 시/구까지만 내려오므로 '지역'으로 표시합니다.
   if (m.addr) rows += '<div class="rw"><span class="k">' + ((DATA && DATA.addressMode === 'district') ? '지역' : '주소') + '</span><span class="v">' + esc(m.addr) + '</span></div>';
+  if (m.birth) rows += '<div class="rw"><span class="k">생년월일</span><span class="v">' + esc(m.birth) + '</span></div>';
 
   var tel = m.phone
     ? '<a class="tel" href="tel:' + esc(telHref(m.phone)) + '"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>' + esc(m.phone) + '</a>'
@@ -300,6 +301,7 @@ function memberModalHTML(m) {
   if (m.addr) rows += '<div class="mm-row"><span class="k">' + ((DATA && DATA.addressMode === 'district') ? '지역' : '주소') + '</span><span class="v">' + esc(m.addr) + '</span></div>';
   var ji = joinedInfo(m.joined);
   if (ji) rows += '<div class="mm-row"><span class="k">입단일</span><span class="v">' + esc(ji.label) + (ji.tenure ? '<small>' + esc(ji.tenure) + '</small>' : '') + '</span></div>';
+  if (m.birth) rows += '<div class="mm-row"><span class="k">생년월일</span><span class="v">' + esc(m.birth) + '</span></div>';
 
   var photoAttr = photo ? ' data-mm-photo role="button" tabindex="0" aria-label="' + esc(m.name) + ' 사진 크게 보기"' : '';
   return '<div class="mm-head">' +

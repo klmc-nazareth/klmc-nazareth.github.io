@@ -158,6 +158,7 @@ function buildMe_(ss, name, key) {
 
 /**
  * 전체_주소록에서 제적되지 않은 단원을 읽습니다.
+ *  · 인증을 통과한 단원에게만 내려가는 목록이라, 카드·상세 모달 표시용으로 생년월일(G열)도 birth 로 담습니다.
  * @param {Spreadsheet} ss
  * @return {Array<Object>} 단원 목록 (시트 순서 그대로)
  */
@@ -185,6 +186,7 @@ function readMembers_(ss) {
       duty: text_(row[3]),            // 직분 (장로·권사·집사·성도)
       part: text_(row[4]),            // 파트 (SOP·ALTO·TEN·BASS …)
       pos: text_(row[5]),             // 직책 (대장·총무 …)
+      birth: text_(row[6]),           // 생년월일 (YYYY-MM-DD(양)/(음))
       joined: text_(row[7]),          // 입단일 (YYYY-MM-DD 또는 YYYY-MM)
       phone: text_(row[8]),           // 휴대폰
       home: text_(row[9]),            // 자택전화
