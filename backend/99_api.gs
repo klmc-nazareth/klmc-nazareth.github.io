@@ -186,9 +186,10 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
   }
 
   // 단원 통계 (집계값만 — 생년월일·전화번호 원문은 담지 않습니다).
+  // year 는 나이대·입단 연차의 기준 연도(STATS_YEAR)로, 화면이 같은 기준을 쓰도록 함께 내려보냅니다.
   let stats = null;
   try {
-    stats = { members: buildMemberStats_(ss) };
+    stats = { year: STATS_YEAR, members: buildMemberStats_(ss) };
   } catch (e) {
     warnings.push('단원 통계를 계산하지 못했습니다 (' + errText_(e) + ')');
   }

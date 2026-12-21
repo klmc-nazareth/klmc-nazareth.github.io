@@ -22,7 +22,7 @@
 | `frontend/scripts/` | 화면 동작(JS) 11개 파일 — 빌드 없이 그대로 여는 일반 스크립트 |
 | `frontend/manifest.webmanifest` · `frontend/sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·CSS·JS·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `frontend/assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `backend/*.gs` | Google Apps Script 서버 코드 9개 파일(아래 [백엔드 파일 구성](#백엔드-파일-구성) 참고) — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
+| `backend/*.gs` | Google Apps Script 서버 코드 9개 파일(아래 [백엔드 파일 구성](#백엔드-파일-구성) 참고) — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.year`·`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
 | `backend/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 `frontend/`**이므로 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
 
 ## 프론트엔드 파일 구성
@@ -37,7 +37,7 @@
 | 4 | `worship.css` | 찬양·공지 카드·필터 |
 | 5 | `modals.css` | 단원 상세·사진 확대·찬양 상세 모달, PWA 설치 안내 |
 | 6 | `admin.css` | 관리자 비밀번호 모달·관리자 화면 |
-| 7 | `stats.css` | 통계 화면 |
+| 7 | `stats.css` | 통계 화면·항목별 단원 명단 드릴다운 |
 
 | 순서 | `scripts/` | 내용 |
 | --- | --- | --- |
@@ -49,7 +49,7 @@
 | 6 | `family.js` | 가족 관계 파싱·관계 그래프 |
 | 7 | `worship.js` | 찬양·공지 목록과 상세 모달·좋아요/댓글 |
 | 8 | `edit.js` | 내 정보 수정 |
-| 9 | `stats.js` | 통계 화면 |
+| 9 | `stats.js` | 통계 화면·항목별 단원 명단 드릴다운 |
 | 10 | `admin.js` | 단원·찬양 관리자 화면 |
 | 11 | `main.js` | 화면 그리기·이벤트 연결·앱 시작·PWA 안내 (반드시 마지막) |
 
@@ -250,20 +250,23 @@ const CONFIG_DEFAULTS = {
   - `updateMyPhoto { token, photoDataUrl }` → 사진만 바꿀 때의 `updateMyProfile` 별칭.
   - `getChoirData` 응답에 `me: { name, groups:[…], duty, part, pos, birth, joined, phone, home, addr(전체 주소), addrShort(시·구 축약), family, email, photo, updatedAt } | null` 과 `needRelogin` 이 추가됩니다. `me` 는 토큰에 `key` 가 있는 본인에게만 내려가고, 다른 단원 목록(`tabs`)의 주소 마스킹(`ADDRESS_MODE`)은 그대로입니다.
   - `key` 가 없는 예전 토큰 → `AUTH_REQUIRED` (`다시 로그인해 주세요.`). 사진은 `data:image/jpeg|png|webp;base64,…` 만 받고 디코드 후 1.5MB 를 넘으면 `INVALID_INPUT`. 잘못된 입력·빈 수정 요청도 `INVALID_INPUT`.
-- `readMembers_` 의 각 단원에도 `updatedAt: text_(row[15])` (P열)이 포함됩니다.
+- `readMembers_` 의 각 단원에도 `updatedAt: text_(row[15])` (P열)과 `gender: text_(row[16])` (Q열 `남`/`여`, 빈칸 가능)이 포함됩니다.
 
 ## 📊 성가대 통계 (햄버거 `≡` 메뉴 · `stats.members`)
 
 모든 로그인 단원이 햄버거(`≡`) 메뉴의 `통계`로 여는 전체 화면 통계입니다. 상단 헤더 `📊 성가대 통계` + `나가기` 버튼, 서브탭 `성가대원` | `찬양`(기본 `성가대원`). 열 때 `history.pushState({ nasaretStats: true })` 한 칸을 쌓아 스마트폰 뒤로가기·`나가기` 모두 원래 보던 탭으로 돌아옵니다(앱이 꺼지지 않음). 열 때 GA4 `tab_view`(`stats` / `통계`)를 보냅니다.
 
 - **상단 `총 N명` 배지**: `getChoirData` 응답 `total` 은 명부 행 수가 아니라 **고유 인원**(`stats.members.total`, 임원·파트·운영위원 겸임 행을 합친 수)입니다. 통계 계산이 실패하면 명부 행 수로 폴백합니다.
-- **서버 집계 `buildMemberStats_(ss)`** (`getChoirData` 응답 `stats.members`): `전체_주소록` A~Q 전체를 제적 포함해 집계하되, 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 **휴대폰 숫자로 고유 인원을 하나로 셉니다**(휴대폰이 없으면 이름+생년월일). 생년월일·전화번호 원문은 내려보내지 않고 집계 숫자만 담습니다.
+- **서버 집계 `buildMemberStats_(ss)`** (`getChoirData` 응답 `stats: { year, members }`): `전체_주소록` A~Q 전체를 제적 포함해 집계하되, 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 **휴대폰 숫자로 고유 인원을 하나로 셉니다**(휴대폰이 없으면 이름+생년월일). 생년월일·전화번호 원문은 내려보내지 않고 집계 숫자만 담습니다. `stats.year` 는 나이대·입단 연차의 기준 연도(`STATS_YEAR`, 기본 2026)이며 화면은 이 값으로 `2026년 기준`과 나이·연차를 계산합니다(없는 예전 서버 응답이면 2026으로 폴백).
   - **범위 `scopes: { all, choir, orchestra }`**: 사람마다 `choir`(성가대 = 보컬 8파트 + 반주자 오르간·피아노) 또는 `orchestra`(오케스트라 = 보컬 파트가 없고 `오케스트라`·`오케스트라 임원` 그룹이거나 악기·지휘 파트 `Vn1`·`Vn2`·`Va`·`Vc`·`Db`·`Fl`·`Ob`·`Cl`·`Hn`·`Tp`·`Tb`·`Tim`·`LEAD`) 중 하나로 나눕니다. 두 범위는 겹치지 않으며 합이 전체와 같습니다(보컬이면서 오케스트라 임원인 단원은 성가대로 셉니다).
-  - 각 범위는 `total`(고유 인원) · `rows`(명부 행 수) · `status`(첫 행 대표 상태) · `sections` · `gender` · `ages`(2026 기준 20대~70대 이상) · `joined`(2026 기준 5년 미만~20년 이상·미상)을 가집니다.
+  - 각 범위는 `total`(고유 인원) · `rows`(명부 행 수) · `status`(첫 행 대표 상태) · `sections` · `gender` · `ages`(기준 연도 20대~70대 이상) · `joined`(기준 연도 5년 미만~20년 이상·미상)을 가집니다.
   - **섹션**: `all.sections` = 보컬 8개 파트 + `오케스트라` · `choir.sections` = 보컬 8개 파트 + `오르간`·`피아노`(있을 때) · `orchestra.sections` = `제1바이올린` `제2바이올린` `비올라` `첼로` `더블베이스` `플루트` `오보에` `클라리넷` `호른` `트럼펫` `트롬본` `팀파니` `지휘`(영문 코드 → 한글명 매핑은 `00_config.gs`의 `STATS_ORCH_PART_LABELS`).
   - **성별**: Q열(`성별`, `남`/`여`)을 우선 사용하고 비어 있으면 파트(`SOP`·`ALTO`→`female`, `TEN`·`BASS`→`male`)로 보완하며, 그래도 모르면 `unknown`(`미지정`)으로 셉니다.
   - 최상위 `total`·`rows`·`status`·`sections`·`gender`·`ages`·`joined` 는 `all` 값과 같습니다(하위 호환).
 - **`성가대원` 탭**: 맨 위 범위 전환 버튼 **`전체` | `성가대` | `오케스트라`** 로 선택한 범위에 맞춰 히어로 `N명`(상태별 pill) · **파트별(오케스트라는 악기별) 인원** 가로 막대 · **남녀 비율**(여성/남성, 미지정 있으면 추가) 스택 막대 + 범례(명·%) · **나이대** 막대 · **입단 연차** 막대가 모두 바뀝니다. 예전 서버 응답(`scopes` 없음)이면 두 버튼을 비활성화하고 `전체`만 보여 줍니다.
+- **항목별 명단 드릴다운(`#stats-drill`)**: 파트/악기별 인원 행, 남녀 비율의 `여성`·`남성`·`미지정`, 나이대·입단 연차의 각 행이 `›` 힌트가 있는 버튼이 되고, 0명 항목은 비활성(`disabled`, `›` 숨김)입니다. 누르면 통계 화면 위에 바텀시트(z-index 68 — 통계 65, 단원 상세 모달 70)가 열려 `전체 · 남성 (72명)` 같은 제목과 함께 해당 단원 명단(작은 사진/이니셜 · 이름 · 그룹·파트·직분·직책 · 나이·입단연도)을 보여 줍니다.
+  - 명단은 `DATA.tabs`(제적 제외)에서 고유 인원(`휴대폰 숫자`, 없으면 `이름+생년월일`)을 다시 묶어 `buildMemberStats_` 와 같은 기준(범위 `전체`/`성가대`/`오케스트라`, 섹션 키, 성별 Q열→파트 보완→미지정, 나이대, 입단 연차)으로 거릅니다. 제목의 `(N명)` 은 통계 숫자이고, 현재 범위 통계에 제적 단원이 포함되어 명단과 차이가 나면 `통계에는 제적 단원 N명이 포함되어 있어 명단에는 표시되지 않아요.` 한 줄을 보여 줍니다.
+  - 명단의 단원을 누르면 그 위에 기존 단원 상세 모달(`openMemberModal`)이 열립니다. 열 때 `history.pushState({ nasaretStatsDrill: true })` 한 칸을 쌓고, 뒤로가기·`×`·배경 클릭·Esc 는 히스토리 단계대로 `상세 모달 → 드릴다운 → 통계 → 원래 탭` 순서로 하나씩만 닫습니다.
 - **`찬양` 탭**: `DATA.worships` 로 화면에서 직접 계산합니다(숫자 하드코딩 없음). 요약(총 곡 기록 · 고유곡(곡명 기준) · 주일오전/주일오후/특별찬양) · **가장 많이 부른 곡 TOP 10**(곡명+작곡가 기준, 작곡가 없으면 곡명만) · **작곡가 TOP 10**(소문자+글자·숫자만 남긴 정규화 키로 `Mary Mcdonald`/`Mary McDonald`, `Joseph.M.Martin`/`Joseph M. Martin` 같은 표기 흔들림을 묶고 대표 표기는 가장 많이 쓰인 원문) · **연도별** 2019~2026 막대 + `~2018` 합계 · **출처** 막대(나사렛성가대·중앙아트 등 + 그 외).
 - 차트는 외부 라이브러리 없이 CSS 가로 막대(`width %`)로 그립니다. 모바일 390px 기준 가로 넘침 없이 표시됩니다.
 

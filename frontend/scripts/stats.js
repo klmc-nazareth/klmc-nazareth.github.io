@@ -5,6 +5,31 @@
    햄버거 메뉴 '통계'로 여는 전체 화면 오버레이. DATA.stats.members(서버 집계)와
    DATA.worships(찬양_공지)로 화면에서 바로 계산합니다. 숫자는 하드코딩하지 않습니다. */
 var statsSkipPop = 0;   // 나가기 버튼 등으로 직접 닫으며 부른 history.back()의 popstate 무시
+var statsDrillSkipPop = 0;   // 드릴다운 닫기 버튼 등으로 직접 닫으며 부른 history.back()의 popstate 무시
+var statsDrillHideTimer = null;
+var statsDrillState = { open: false, kind: '', scope: 'all', key: '', label: '', count: 0 };
+var statsPeopleCache = { data: null, list: null };
+
+/* 통계 항목별 명단 드릴다운용 상수 — backend/00_config.gs 의 STATS_* 와 같은 기준 */
+var STATS_DRILL_VOCAL = ['소프라노1', '소프라노2', '엘토1', '엘토2', '테너1', '테너2', '베이스1', '베이스2'];
+var STATS_DRILL_ORCH_GROUPS = ['오케스트라', '오케스트라 임원'];
+var STATS_DRILL_FEMALE_PARTS = ['SOP', 'ALTO'];
+var STATS_DRILL_MALE_PARTS = ['TEN', 'BASS'];
+var STATS_DRILL_ORCH_CODES = ['LEAD', 'Vn1', 'Vn2', 'Va', 'Vc', 'Db', 'Fl', 'Ob', 'Cl', 'Hn', 'Tp', 'Tb', 'Tim'];
+var STATS_DRILL_ACCOMP_CODES = ['ORGAN', 'PIANO'];
+
+function statsYearValue() {
+  var y = DATA && DATA.stats && Number(DATA.stats.year);
+  return (y && y > 1900) ? y : 2026;
+}
+
+function statsDrillStateIsDrill() {
+  try { return !!(window.history && history.state && history.state.nasaretStatsDrill); } catch (e) { return false; }
+}
+
+function statsDrillIsOpen() {
+  return !!(elStatsDrill && !elStatsDrill.hidden && statsDrillState.open);
+}
 
 function statsStateIsStats() {
   try { return !!(window.history && history.state && history.state.nasaretStats); } catch (e) { return false; }
@@ -30,6 +55,7 @@ function openStatsView() {
 // 통계 오버레이 UI만 닫습니다. (히스토리는 건드리지 않음)
 function hideStatsModal() {
   if (!elStats) return;
+  if (statsDrillIsOpen() || statsDrillState.open) hideStatsDrill();
   elStats.hidden = true;
   elStats.setAttribute('aria-hidden', 'true');
   if (!elAdm || elAdm.hidden) {
@@ -62,6 +88,291 @@ function switchStatsScope(key) {
   elStatsBody.innerHTML = renderStatsMembers();
 }
 
+/* ── 통계 항목별 단원 명단 드릴다운 ───────────────
+   DATA.tabs(제적 제외)에서 고유 인원을 뽑아, backend/02_members.gs 의 buildMemberStats_ 와
+   같은 기준(휴대폰 숫자, 없으면 이름+생년월일)으로 묶고 범위·섹션·성별·나이대·입단 연차를 거릅니다. */
+function statsScopeMeta(scopeKey) {
+  var m = DATA && DATA.stats && DATA.stats.members;
+  var scopes = (m && m.scopes) || {};
+  var ready = !!(scopes.choir && scopes.orchestra);
+  var scope = (scopeKey === 'choir' || scopeKey === 'orchestra') && ready ? scopeKey : 'all';
+  var sc = (scope !== 'all' && scopes[scope]) ? scopes[scope] : ((m && scopes.all) || m || {});
+  var label = scope === 'orchestra' ? '오케스트라' : (scope === 'choir' ? '성가대' : '전체');
+  return { scope: scope, sc: sc, label: label };
+}
+
+function statsYearOfText(v) {
+  var m = String(v === null || v === undefined ? '' : v).match(/(?:19|20)\d{2}/);
+  return m ? Number(m[0]) : 0;
+}
+
+function statsPartCodeKey(part) {
+  var up = String(part || '').trim().toUpperCase();
+  if (!up) return '';
+  var all = STATS_DRILL_ORCH_CODES.concat(STATS_DRILL_ACCOMP_CODES);
+  for (var i = 0; i < all.length; i++) {
+    if (all[i].toUpperCase() === up) return all[i];
+  }
+  return '';
+}
+
+function statsPeopleList() {
+  if (statsPeopleCache.data === DATA && statsPeopleCache.list) return statsPeopleCache.list;
+  var year = statsYearValue();
+  var byKey = {};
+  var groups = [];
+  var tabs = (DATA && DATA.tabs) || [];
+  for (var ti = 0; ti < tabs.length; ti++) {
+    var secs = tabs[ti].sections || [];
+    for (var si = 0; si < secs.length; si++) {
+      var mems = secs[si].members || [];
+      for (var mi = 0; mi < mems.length; mi++) {
+        var m = mems[mi];
+        if (!m) continue;
+        var ph = digits(m.phone);
+        var key = ph ? ('p:' + ph) : ('n:' + String(m.name || '') + '|' + String(m.birth || ''));
+        if (!byKey[key]) {
+          byKey[key] = { key: key, rows: [] };
+          groups.push(byKey[key]);
+        }
+        byKey[key].rows.push(m);
+      }
+    }
+  }
+
+  var list = groups.map(function (grp) {
+    var rows = grp.rows;
+    var first = rows[0];
+
+    // 성별: Q열(gender) 우선 → 비어 있으면 파트로 보완 → 그래도 없으면 unknown
+    var gender = '';
+    for (var i = 0; i < rows.length; i++) {
+      var gv = String(rows[i].gender || '').trim();
+      if (gv === '남') { gender = 'male'; break; }
+      if (gv === '여') { gender = 'female'; break; }
+    }
+    if (!gender) {
+      for (var i2 = 0; i2 < rows.length; i2++) {
+        var pu0 = String(rows[i2].part || '').trim().toUpperCase();
+        if (STATS_DRILL_FEMALE_PARTS.indexOf(pu0) >= 0) { gender = 'female'; break; }
+        if (STATS_DRILL_MALE_PARTS.indexOf(pu0) >= 0) { gender = 'male'; break; }
+      }
+    }
+    if (!gender) gender = 'unknown';
+
+    // 소속·섹션 판정 (buildMemberStats_ 와 동일)
+    var vocalSection = '';
+    var hasVocalPart = false;
+    var hasOrchGroup = false;
+    var orchPartKey = '';
+    var accompPartKey = '';
+    var allOrch = false;
+    for (var i3 = 0; i3 < rows.length; i3++) {
+      var g = String(rows[i3].group || '').trim();
+      var p = String(rows[i3].part || '').trim();
+      var pu = p.toUpperCase();
+      if (g && STATS_DRILL_VOCAL.indexOf(g) >= 0 && !vocalSection) vocalSection = g;
+      if (STATS_DRILL_FEMALE_PARTS.indexOf(pu) >= 0 || STATS_DRILL_MALE_PARTS.indexOf(pu) >= 0) hasVocalPart = true;
+      if (STATS_DRILL_ORCH_GROUPS.indexOf(g) >= 0) { hasOrchGroup = true; allOrch = true; }
+      if (p && STATS_DRILL_FEMALE_PARTS.indexOf(pu) < 0 && STATS_DRILL_MALE_PARTS.indexOf(pu) < 0) allOrch = true;
+      var pk = statsPartCodeKey(p);
+      if (pk) {
+        if (STATS_DRILL_ORCH_CODES.indexOf(pk) >= 0) { if (!orchPartKey) orchPartKey = pk; }
+        else if (STATS_DRILL_ACCOMP_CODES.indexOf(pk) >= 0) { if (!accompPartKey) accompPartKey = pk; }
+      }
+    }
+    var allSection = vocalSection;
+    if (!allSection) allSection = allOrch ? '오케스트라' : '기타';
+    var isOrch = !hasVocalPart && (hasOrchGroup || !!orchPartKey);
+    var choirSectionKey = '';
+    var orchSectionKey = '';
+    if (isOrch) orchSectionKey = orchPartKey || '기타';
+    else if (vocalSection) choirSectionKey = vocalSection;
+    else if (accompPartKey) choirSectionKey = accompPartKey;
+    else choirSectionKey = '기타';
+
+    // 나이대: 첫 생년월일(연도) 기준
+    var birthYear = 0;
+    for (var i4 = 0; i4 < rows.length && !birthYear; i4++) birthYear = statsYearOfText(rows[i4].birth);
+    var age = null;
+    var ageLabel;
+    if (!birthYear) {
+      ageLabel = '미상';
+    } else {
+      age = year - birthYear;
+      if (age >= 70) ageLabel = '70대 이상';
+      else if (age >= 60) ageLabel = '60대';
+      else if (age >= 50) ageLabel = '50대';
+      else if (age >= 40) ageLabel = '40대';
+      else if (age >= 30) ageLabel = '30대';
+      else if (age >= 20) ageLabel = '20대';
+      else ageLabel = '20대 미만';
+    }
+
+    // 입단 연차: 첫 입단일(연도) 기준
+    var joinYear = 0;
+    for (var i5 = 0; i5 < rows.length && !joinYear; i5++) joinYear = statsYearOfText(rows[i5].joined);
+    var joinLabel;
+    if (!joinYear) {
+      joinLabel = '미상';
+    } else {
+      var yrs = year - joinYear;
+      if (yrs < 5) joinLabel = '5년 미만';
+      else if (yrs < 10) joinLabel = '5~10년';
+      else if (yrs < 15) joinLabel = '10~15년';
+      else if (yrs < 20) joinLabel = '15~20년';
+      else joinLabel = '20년 이상';
+    }
+
+    // 표시용 보조 정보: 그룹·파트·직분·직책 (중복 제거)
+    var bits = [];
+    function addBit(v) {
+      v = String(v || '').trim();
+      if (v && bits.indexOf(v) < 0) bits.push(v);
+    }
+    rows.forEach(function (r) { addBit(r.group); });
+    rows.forEach(function (r) { addBit(r.part); });
+    rows.forEach(function (r) { addBit(r.duty); });
+    rows.forEach(function (r) { addBit(r.pos); });
+
+    var photo = '';
+    for (var i6 = 0; i6 < rows.length; i6++) {
+      if (rows[i6].photo) { photo = rows[i6].photo; break; }
+    }
+
+    return {
+      key: grp.key,
+      id: first._id || '',
+      name: String(first.name || '').trim(),
+      photo: photo,
+      sub: bits.join(' · '),
+      gender: gender,
+      isOrch: isOrch,
+      allSection: allSection,
+      choirSectionKey: choirSectionKey,
+      orchSectionKey: orchSectionKey,
+      age: age,
+      ageLabel: ageLabel,
+      joinYear: joinYear,
+      joinLabel: joinLabel
+    };
+  });
+
+  statsPeopleCache = { data: DATA, list: list };
+  return list;
+}
+
+function statsDrillMatch(p, st) {
+  if (!p) return false;
+  if (st.scope === 'orchestra' && !p.isOrch) return false;
+  if (st.scope === 'choir' && p.isOrch) return false;
+  if (st.kind === 'section') {
+    if (st.scope === 'orchestra') return p.orchSectionKey === st.key;
+    if (st.scope === 'choir') return p.choirSectionKey === st.key;
+    return p.allSection === st.key;
+  }
+  if (st.kind === 'gender') return p.gender === st.key;
+  if (st.kind === 'age') return p.ageLabel === st.key;
+  if (st.kind === 'joined') return p.joinLabel === st.key;
+  return false;
+}
+
+function statsDrillListHTML() {
+  var st = statsDrillState;
+  var hits = statsPeopleList().filter(function (p) { return statsDrillMatch(p, st); });
+  hits.sort(function (a, b) { return String(a.name).localeCompare(String(b.name), 'ko'); });
+  if (!hits.length) return '<div class="sd-empty">조건에 맞는 단원이 없어요.</div>';
+  return hits.map(function (p) {
+    var meta = '';
+    if (p.age !== null && p.age >= 0) meta += '<span>' + esc(p.age) + '세</span>';
+    if (p.joinYear) meta += '<span>' + esc(p.joinYear) + '년 입단</span>';
+    return '<button type="button" class="sd-item" data-sd-mid="' + esc(p.id) + '">' +
+        '<span class="sd-ava"><span class="ini" aria-hidden="true">' + esc(initial(p.name)) + '</span>' +
+          (p.photo ? '<img src="' + esc(thumbUrl(p.photo)) + '" alt="" loading="lazy" decoding="async">' : '') + '</span>' +
+        '<span class="sd-main">' +
+          '<span class="sd-nm">' + esc(p.name) + '</span>' +
+          (p.sub ? '<span class="sd-sub">' + esc(p.sub) + '</span>' : '') +
+        '</span>' +
+        (meta ? '<span class="sd-meta">' + meta + '</span>' : '') +
+        '<span class="sd-go" aria-hidden="true">›</span>' +
+      '</button>';
+  }).join('');
+}
+
+function openStatsDrill(opt) {
+  if (!elStatsDrill || !elStatsDrillList || !DATA) return;
+  var kind = (opt && opt.kind) || '';
+  if (kind !== 'section' && kind !== 'gender' && kind !== 'age' && kind !== 'joined') return;
+  var meta = statsScopeMeta(opt && opt.scope);
+  var key = String((opt && opt.key) || '');
+  var label = String((opt && opt.label) || key);
+  var count = Number(opt && opt.count) || 0;
+  statsDrillState = { open: true, kind: kind, scope: meta.scope, key: key, label: label, count: count };
+  if (statsDrillHideTimer) { clearTimeout(statsDrillHideTimer); statsDrillHideTimer = null; }
+
+  var kindLabel = kind === 'section'
+    ? (meta.scope === 'orchestra' ? '악기별 인원' : (meta.scope === 'choir' ? '파트별 인원' : '그룹별 인원'))
+    : (kind === 'gender' ? '남녀 비율' : (kind === 'age' ? '나이대' : '입단 연차'));
+  if (elStatsDrillKind) elStatsDrillKind.textContent = kindLabel;
+  if (elStatsDrillTitle) elStatsDrillTitle.textContent = meta.label + ' · ' + label + ' (' + count + '명)';
+
+  if (elStatsDrillNote) {
+    var activeInScope = statsPeopleList().filter(function (p) {
+      if (meta.scope === 'orchestra') return p.isOrch;
+      if (meta.scope === 'choir') return !p.isOrch;
+      return true;
+    }).length;
+    var diff = (Number(meta.sc && meta.sc.total) || 0) - activeInScope;
+    var note = diff > 0 ? ('통계에는 제적 단원 ' + diff + '명이 포함되어 있어 명단에는 표시되지 않아요.') : '';
+    elStatsDrillNote.textContent = note;
+    elStatsDrillNote.hidden = !note;
+  }
+
+  if (elStatsDrillList) elStatsDrillList.innerHTML = statsDrillListHTML();
+  if (elStatsDrillScroll) elStatsDrillScroll.scrollTop = 0;
+
+  elStatsDrill.hidden = false;
+  elStatsDrill.setAttribute('aria-hidden', 'false');
+  requestAnimationFrame(function () {
+    if (elStatsDrill) elStatsDrill.classList.add('open');
+  });
+  try {
+    var x = elStatsDrill.querySelector('.sd-x');
+    if (x && x.focus) x.focus({ preventScroll: true });
+  } catch (e0) { /* 무시 */ }
+
+  if (!statsDrillStateIsDrill()) {
+    try { history.pushState({ nasaretStatsDrill: true }, ''); } catch (e1) { /* 무시 */ }
+  }
+}
+
+// 드릴다운 UI만 닫습니다. (히스토리는 건드리지 않음)
+function hideStatsDrill() {
+  if (!elStatsDrill) return;
+  if (statsDrillHideTimer) { clearTimeout(statsDrillHideTimer); statsDrillHideTimer = null; }
+  elStatsDrill.classList.remove('open');
+  elStatsDrill.setAttribute('aria-hidden', 'true');
+  statsDrillState.open = false;
+  statsDrillHideTimer = setTimeout(function () {
+    statsDrillHideTimer = null;
+    if (elStatsDrill && !elStatsDrill.classList.contains('open')) {
+      elStatsDrill.hidden = true;
+      if (elStatsDrillList) elStatsDrillList.innerHTML = '';
+    }
+  }, 260);
+}
+
+// keepHistory=true: popstate로 이미 뒤로 간 상태
+function closeStatsDrill(keepHistory) {
+  if (!statsDrillIsOpen() && !statsDrillState.open) return;
+  hideStatsDrill();
+  if (!keepHistory && statsDrillStateIsDrill()) {
+    statsDrillSkipPop++;
+    try { history.back(); } catch (e) { statsDrillSkipPop = Math.max(0, statsDrillSkipPop - 1); }
+  }
+}
+
+
 function renderStats() {
   if (!elStats) return;
   var tabBtns = elStats.querySelectorAll('[data-stats-tab]');
@@ -89,6 +400,7 @@ function renderStatsMembers() {
   var scope = (statsState.scope === 'choir' || statsState.scope === 'orchestra') && scopesReady ? statsState.scope : 'all';
   var sc = (scope !== 'all' && scopes[scope]) ? scopes[scope] : (scopes.all || m);
   var total = Number(sc.total) || 0;
+  var statsYear = statsYearValue();
 
   var scopeDefs = [['all', '전체'], ['choir', '성가대'], ['orchestra', '오케스트라']];
   var scopeBar = '<div class="st-scopes" role="tablist" aria-label="통계 범위">' + scopeDefs.map(function (d) {
@@ -124,12 +436,17 @@ function renderStatsMembers() {
   var secMax = 0;
   secs.forEach(function (s) { if (s.count > secMax) secMax = s.count; });
   var secRows = secs.map(function (s) {
-    var cls = 'st-row st-sec-row' + (s.count === secMax && secMax > 0 ? ' top' : '') + (s.count === 0 ? ' zero' : '');
-    return '<div class="' + cls + '" data-st-section="' + esc(s.key) + '">' +
+    var zero = !(s.count > 0);
+    var cls = 'st-row st-sec-row st-pick' + (s.count === secMax && secMax > 0 ? ' top' : '') + (zero ? ' zero' : '');
+    return '<button type="button" class="' + cls + '"' + (zero ? ' disabled' : '') +
+        ' data-st-drill="section" data-st-dscope="' + scope + '" data-st-key="' + esc(s.key) + '"' +
+        ' data-st-label="' + esc(s.label) + '" data-st-count="' + s.count + '"' +
+        ' data-st-section="' + esc(s.key) + '" aria-label="' + esc(s.label + ' ' + s.count + '명 명단 보기') + '">' +
         '<span class="st-l">' + esc(s.label) + '</span>' +
         '<span class="st-b"><i style="width:' + statsPct(s.count, secMax) + '%"></i></span>' +
         '<span class="st-n">' + s.count + '</span>' +
-      '</div>';
+        '<span class="st-chev" aria-hidden="true">›</span>' +
+      '</button>';
   }).join('');
   var secTitle = scope === 'orchestra' ? '악기별 인원' : '파트별 인원';
   var secSub = scope === 'orchestra' ? '악기 파트 기준' : (scope === 'choir' ? '보컬 8파트 · 반주' : '그룹 기준');
@@ -148,30 +465,41 @@ function renderStatsMembers() {
         (gu ? '<i class="gu" style="width:' + gp(gu) + '%"></i>' : '') +
       '</div>' +
       '<div class="st-legend">' +
-        '<div class="st-leg st-gender-female" data-st-gender="female"><span class="dot gf"></span><span>여성</span><b>' + gf + '</b><span class="pct">' + gp(gf) + '%</span></div>' +
-        '<div class="st-leg st-gender-male" data-st-gender="male"><span class="dot gm"></span><span>남성</span><b>' + gm + '</b><span class="pct">' + gp(gm) + '%</span></div>' +
-        (gu ? '<div class="st-leg st-gender-unknown" data-st-gender="unknown"><span class="dot gu"></span><span>미지정</span><b>' + gu + '</b><span class="pct">' + gp(gu) + '%</span></div>' : '') +
+        '<button type="button" class="st-leg st-gender-female st-pick-leg"' + (gf > 0 ? '' : ' disabled') +
+          ' data-st-drill="gender" data-st-dscope="' + scope + '" data-st-key="female" data-st-label="여성" data-st-count="' + gf + '" data-st-gender="female"' +
+          ' aria-label="여성 ' + gf + '명 명단 보기"><span class="dot gf"></span><span>여성</span><b>' + gf + '</b><span class="pct">' + gp(gf) + '%</span><span class="st-chev" aria-hidden="true">›</span></button>' +
+        '<button type="button" class="st-leg st-gender-male st-pick-leg"' + (gm > 0 ? '' : ' disabled') +
+          ' data-st-drill="gender" data-st-dscope="' + scope + '" data-st-key="male" data-st-label="남성" data-st-count="' + gm + '" data-st-gender="male"' +
+          ' aria-label="남성 ' + gm + '명 명단 보기"><span class="dot gm"></span><span>남성</span><b>' + gm + '</b><span class="pct">' + gp(gm) + '%</span><span class="st-chev" aria-hidden="true">›</span></button>' +
+        (gu ? '<button type="button" class="st-leg st-gender-unknown st-pick-leg"' + (gu > 0 ? '' : ' disabled') +
+          ' data-st-drill="gender" data-st-dscope="' + scope + '" data-st-key="unknown" data-st-label="미지정" data-st-count="' + gu + '" data-st-gender="unknown"' +
+          ' aria-label="미지정 ' + gu + '명 명단 보기"><span class="dot gu"></span><span>미지정</span><b>' + gu + '</b><span class="pct">' + gp(gu) + '%</span><span class="st-chev" aria-hidden="true">›</span></button>' : '') +
       '</div>' +
     '</div>';
 
-  function barCard(id, title, sub, items, rowCls, attr) {
+  function barCard(id, title, sub, items, rowCls, kind, scopeKey) {
     var arr = items || [];
     var max = 0;
     arr.forEach(function (x) { if (x.count > max) max = x.count; });
     var rows = arr.map(function (x) {
-      var cls = 'st-row ' + rowCls + (x.count === max && max > 0 ? ' top' : '') + (x.count === 0 ? ' zero' : '');
-      return '<div class="' + cls + '" ' + attr + '="' + esc(x.label) + '">' +
+      var zero = !(x.count > 0);
+      var cls = 'st-row st-pick ' + rowCls + (x.count === max && max > 0 ? ' top' : '') + (zero ? ' zero' : '');
+      return '<button type="button" class="' + cls + '"' + (zero ? ' disabled' : '') +
+          ' data-st-drill="' + kind + '" data-st-dscope="' + scopeKey + '" data-st-key="' + esc(x.label) + '"' +
+          ' data-st-label="' + esc(x.label) + '" data-st-count="' + x.count + '"' +
+          ' aria-label="' + esc(x.label + ' ' + x.count + '명 명단 보기') + '">' +
           '<span class="st-l">' + esc(x.label) + '</span>' +
           '<span class="st-b"><i style="width:' + statsPct(x.count, max) + '%"></i></span>' +
           '<span class="st-n">' + x.count + '</span>' +
-        '</div>';
+          '<span class="st-chev" aria-hidden="true">›</span>' +
+        '</button>';
     }).join('');
     return '<div class="st-card" id="' + id + '"><div class="st-card-h"><h3>' + esc(title) + '</h3><small>' + esc(sub) + '</small></div>' +
       '<div class="st-rows">' + rows + '</div></div>';
   }
 
-  var ageCard = barCard('st-ages', '나이대', '2026년 기준', sc.ages, 'st-age-row', 'data-st-label');
-  var joinCard = barCard('st-joined', '입단 연차', '2026년 기준', sc.joined, 'st-join-row', 'data-st-label');
+  var ageCard = barCard('st-ages', '나이대', statsYear + '년 기준', sc.ages, 'st-age-row', 'age', scope);
+  var joinCard = barCard('st-joined', '입단 연차', statsYear + '년 기준', sc.joined, 'st-join-row', 'joined', scope);
 
   return scopeBar + hero + secCard + genderCard + ageCard + joinCard;
 }
@@ -364,3 +692,22 @@ function renderStatsWorship() {
 
   return hero + kindCard + songCard + compCard + yearCard + srcCard;
 }
+
+/* ── 드릴다운 이벤트 ───────────────────────────── */
+(function bindStatsDrillEvents() {
+  if (!elStatsDrill) return;
+  elStatsDrill.addEventListener('click', function (e) {
+    if (e.target.closest && e.target.closest('[data-sd-close]')) { closeStatsDrill(); return; }
+    var item = e.target.closest ? e.target.closest('[data-sd-mid]') : null;
+    if (item) {
+      var mid = item.getAttribute('data-sd-mid');
+      if (mid && typeof openMemberModal === 'function') openMemberModal(mid);
+    }
+  });
+  elStatsDrill.addEventListener('error', function (e) {
+    var img = e.target;
+    if (img && img.tagName === 'IMG' && img.parentNode && img.parentNode.classList && img.parentNode.classList.contains('sd-ava')) {
+      img.parentNode.removeChild(img);
+    }
+  }, true);
+})();

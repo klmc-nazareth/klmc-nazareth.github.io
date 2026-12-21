@@ -194,7 +194,8 @@ function readMembers_(ss) {
       family: text_(row[11]),         // 가족
       photo: photoUrl_(row[13]),      // 사진 URL
       updatedAt: text_(row[15]),      // 마지막 수정 시각 (P열)
-      status: status || '활동'
+      status: status || '활동',
+      gender: text_(row[16])          // 성별 (Q열: '남'/'여', 빈칸 가능)
     });
   }
   return members;

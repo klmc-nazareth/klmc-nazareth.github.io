@@ -786,6 +786,9 @@ function bindAdminEvents() {
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
     if (elHMenu && !elHMenu.hidden) { closeHMenu(); return; }
+    if (elMM && !elMM.hidden) return;   // 단원 상세 모달이 먼저 닫힘 (main.js 핸들러)
+    if (pvOpen()) return;               // 사진 확대가 먼저 닫힘
+    if (statsDrillIsOpen()) { closeStatsDrill(); return; }
     if (statsState.open) { closeStatsView(); return; }
     if (elAdmPass && !elAdmPass.hidden) { closeAdminPassModal(); return; }
     if (adminState.open) adminEscape();
@@ -807,6 +810,17 @@ function bindAdminEvents() {
       if (st) { switchStatsTab(st.getAttribute('data-stats-tab')); return; }
       var sc = e.target.closest ? e.target.closest('[data-st-scope]') : null;
       if (sc && !sc.disabled) { switchStatsScope(sc.getAttribute('data-st-scope')); return; }
+      var pick = e.target.closest ? e.target.closest('[data-st-drill]') : null;
+      if (pick && !pick.disabled) {
+        openStatsDrill({
+          kind: pick.getAttribute('data-st-drill'),
+          scope: pick.getAttribute('data-st-dscope') || statsState.scope,
+          key: pick.getAttribute('data-st-key'),
+          label: pick.getAttribute('data-st-label'),
+          count: pick.getAttribute('data-st-count')
+        });
+        return;
+      }
     });
   }
 }

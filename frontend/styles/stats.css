@@ -57,3 +57,52 @@
 .st-top-n{flex:0 0 auto;min-width:20px;text-align:right;font-size:14px;font-weight:800;color:#12233C;font-variant-numeric:tabular-nums;line-height:1.45;}
 #st-sources .st-row{grid-template-columns:114px minmax(0,1fr) 36px;}
 .st-empty{padding:26px 12px;text-align:center;font-size:13.5px;color:#7B8AA0;line-height:1.6;border:1px dashed #CBD8E8;border-radius:14px;background:#F7FAFD;}
+
+/* ── 통계 항목 클릭(드릴다운) ──────────────────── */
+button.st-row,button.st-leg{-webkit-appearance:none;appearance:none;width:100%;margin:0;border:0;background:transparent;padding:0;font-family:inherit;color:inherit;text-align:left;cursor:pointer;}
+.st-row.st-pick{grid-template-columns:74px minmax(0,1fr) 36px 10px;}
+.st-chev{font-size:16px;font-weight:700;line-height:1;color:#B4C2D4;text-align:center;}
+.st-pick:disabled{cursor:default;}
+.st-pick:disabled .st-chev{visibility:hidden;}
+.st-pick:disabled .st-l,.st-pick:disabled .st-n{opacity:.5;}
+.st-pick:active:not(:disabled) .st-l,.st-pick:active:not(:disabled) .st-n{color:#1F3A5F;}
+.st-pick:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;border-radius:8px;}
+.st-pick-leg{width:100%;border-radius:8px;padding:3px 2px;margin:0;}
+.st-pick-leg:active:not(:disabled){background:#F3F7FC;}
+.st-pick-leg:disabled{cursor:default;}
+.st-pick-leg:disabled .st-chev{visibility:hidden;}
+.st-leg .st-chev{margin-left:1px;}
+
+/* ── 항목별 단원 명단 드릴다운 (통계 65 < 드릴 68 < 단원 상세 70) ── */
+html.sd-lock,body.sd-lock{overflow:hidden;}
+.sd{position:fixed;inset:0;z-index:68;display:flex;align-items:flex-end;justify-content:center;}
+.sd-back{position:absolute;inset:0;background:rgba(12,23,42,.42);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);opacity:0;transition:opacity .2s ease;}
+.sd-sheet{position:relative;width:100%;max-width:520px;max-height:82vh;max-height:82dvh;background:#fff;border-radius:22px 22px 0 0;box-shadow:0 -18px 50px -20px rgba(10,25,50,.55);display:flex;flex-direction:column;transform:translateY(100%);transition:transform .28s cubic-bezier(.22,1,.36,1);padding-bottom:env(safe-area-inset-bottom);}
+.sd.open .sd-back{opacity:1;}
+.sd.open .sd-sheet{transform:translateY(0);}
+.sd-grab{width:38px;height:4px;border-radius:4px;background:#DCE4EF;margin:8px auto 0;flex:0 0 auto;}
+.sd-x{position:absolute;right:12px;top:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #E2E8F1;background:rgba(255,255,255,.92);color:#4B607D;display:grid;place-items:center;padding:0;box-shadow:0 2px 6px rgba(20,45,80,.1);cursor:pointer;}
+.sd-x:active{background:#EEF2F8;}
+.sd-x .ic{width:15px;height:15px;}
+.sd-x:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
+.sd-head{padding:12px 50px 10px 18px;border-bottom:1px solid #EDF1F7;flex:0 0 auto;}
+.sd-eyebrow{font-size:11px;font-weight:800;letter-spacing:.08em;color:#8C9AB0;}
+.sd-title{margin:3px 0 0;font-size:18px;font-weight:800;color:#12233C;letter-spacing:-.35px;line-height:1.3;word-break:keep-all;}
+.sd-note{margin:0;padding:8px 18px;background:#F5F8FC;border-bottom:1px solid #EDF1F7;font-size:12px;font-weight:600;color:#7B8AA0;line-height:1.5;word-break:keep-all;flex:0 0 auto;}
+.sd-scroll{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 12px 14px;}
+.sd-list{display:grid;gap:4px;}
+.sd-item{display:flex;align-items:center;width:100%;min-width:0;border:0;border-radius:12px;background:transparent;padding:7px 6px;font-family:inherit;text-align:left;color:inherit;cursor:pointer;}
+.sd-item:active{background:#F1F6FC;}
+.sd-item:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:-2px;}
+.sd-ava{position:relative;flex:0 0 42px;width:42px;height:42px;border-radius:12px;overflow:hidden;background:linear-gradient(150deg,#E8EEF7,#D8E2F0);display:grid;place-items:center;font-size:17px;font-weight:800;color:#8CA3BF;}
+.sd-ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;background:#EDF2F9;}
+.sd-main{flex:1 1 auto;min-width:0;margin-left:9px;}
+.sd-nm{display:block;font-size:15.5px;font-weight:800;color:#12233C;letter-spacing:-.25px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sd-sub{display:block;margin-top:2px;font-size:12.5px;font-weight:600;color:#6B7A90;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.sd-meta{flex:0 0 auto;margin-left:8px;text-align:right;font-size:11.5px;font-weight:700;color:#7B8AA0;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap;}
+.sd-meta span{display:block;}
+.sd-go{flex:0 0 auto;margin-left:4px;font-size:18px;font-weight:700;color:#B4C2D4;line-height:1;}
+.sd-empty{padding:26px 12px;text-align:center;font-size:13.5px;color:#7B8AA0;line-height:1.6;}
+@media (max-width:370px){ .sd-title{font-size:17px;} .sd-meta{font-size:11px;} }
+@media (prefers-reduced-motion:reduce){ .sd-sheet,.sd-back{transition:none;} }
+

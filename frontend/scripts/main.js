@@ -8,6 +8,7 @@ window.addEventListener('popstate', function () {
   if (admSkipPop > 0) { admSkipPop--; return; }
   if (editSkipPop > 0) { editSkipPop--; return; }
   if (statsSkipPop > 0) { statsSkipPop--; return; }
+  if (statsDrillSkipPop > 0) { statsDrillSkipPop--; return; }
   // 관리자: 편집 폼이 열려 있으면 폼만 닫고 관리자 목록은 그대로 둡니다. (삭제 확인창이면 확인창만 닫기)
   if (adminState.open && adminState.mode === 'form') {
     if (adminState.confirmDelete) {
@@ -24,15 +25,16 @@ window.addEventListener('popstate', function () {
   if (elAdmPass && !elAdmPass.hidden) { closeAdminPassModal(true); return; }
   // 관리자 화면(목록)이 열려 있으면 관리자 화면만 닫고 일반 앱은 그대로 둡니다.
   if (adminState.open) { hideAdminModal(true); return; }
-  // 성가대 통계 화면이 열려 있으면 통계 화면만 닫고 원래 보던 탭은 그대로 둡니다.
-  if (statsState.open) { hideStatsModal(); return; }
   // 뒤로가기 1번: 사진 라이트박스가 열려 있으면 라이트박스만 닫고 단원 상세 모달은 그대로 둡니다.
   if (pvOpen()) { hidePhotoView(); return; }
   // 찬양 상세 모달이 열려 있으면 모달만 닫습니다.
   if (wmOpen()) { wmHistoryPushed = false; hideWorshipModal(); return; }
-  // 뒤로가기: 페이지는 그대로 두고 모달만 닫습니다. 추가 history.back()은 부르지 않습니다.
-  mmHistoryPushed = false;
-  if (elMM && !elMM.hidden) hideMemberModal();
+  // 통계 명단 위에 단원 상세 모달이 열려 있으면 상세 모달만 닫고 명단은 그대로 둡니다.
+  if (elMM && !elMM.hidden) { mmHistoryPushed = false; hideMemberModal(); return; }
+  // 통계 화면 위에 명단 드릴다운이 열려 있으면 드릴다운만 닫습니다.
+  if (statsDrillIsOpen()) { hideStatsDrill(); return; }
+  // 성가대 통계 화면이 열려 있으면 통계 화면만 닫고 원래 보던 탭은 그대로 둡니다.
+  if (statsState.open) { hideStatsModal(); return; }
   // 내 정보 수정 화면이 열려 있으면 닫고 원래 보던 탭으로 돌아갑니다.
   if (state.tab === 'edit') { closeEditView(true); return; }
 });
@@ -346,8 +348,9 @@ if (elMM) {
   }, true);
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (pvOpen()) { closePhotoView(); return; }
-    if (elMM && !elMM.hidden) closeMemberModal();
+    if (pvOpen()) { e.stopImmediatePropagation(); closePhotoView(); return; }
+    if (elMM && !elMM.hidden) { e.stopImmediatePropagation(); closeMemberModal(); return; }
+    if (statsDrillIsOpen()) { e.stopImmediatePropagation(); closeStatsDrill(); }
   });
 }
 if (elPV) {
