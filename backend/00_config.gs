@@ -3,8 +3,9 @@
  * ------------------------------------------------------------------
  * 데이터는 스프레드시트에서 그대로 관리하고, 단원분들은 이 웹앱으로만 봅니다.
  *   · 전체_주소록  : 단원 명단 (A번호 B그룹 C이름 D직분 E파트 F직책 G생년월일 H입단일
- *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태 P수정일)
+ *                   I휴대폰 J자택전화 K주소 L가족 M이메일 N사진URL O상태 P수정일 Q성별)
  *                   P열(수정일)은 단원이 웹앱 '수정' 탭에서 내 정보를 저장할 때 자동으로 기록됩니다.
+ *                   Q열(성별)은 '남'/'여'이며, 비어 있으면 통계에서 파트로 대신 판단합니다.
  *   · 나사렛_연혁  : B열에 연혁 (날짜 줄 + 설명 줄)
  *   · 나사렛_규범  : B열에 규범 (제N장 / 제N조 / 본문)
  *   · 찬양_공지    : 찬양·공지 (A날짜 B구분 C찬양제목 D유튜브링크(연습) E공지내용 F실황링크)
@@ -179,7 +180,8 @@ const ADMIN_MEMBER_LIMITS = {
   family: { max: 300, label: '가족' },
   email:  { max: 100, label: '이메일' },
   photo:  { max: 500, label: '사진URL' },
-  status: { max: 10,  label: '상태' }
+  status: { max: 10,  label: '상태' },
+  gender: { max: 2,   label: '성별' }
 };
 
 const WORSHIP_REACTION_COLUMNS = 6;            // 찬양_반응 A~F
@@ -200,9 +202,12 @@ const AUTH_DEFAULT_SESSION_VER = '1';           // 세션버전이 없을 때 �
 
 const FORM_VALUE_COL = 4;             // 입력 칸이 있는 열 (D열)
 const MASTER_COLUMNS = 15;            // 전체_주소록 A~O (registerMember 가 쓰는 열 수)
-const MASTER_READ_COLUMNS = 16;       // 전체_주소록 A~P (P열 = 수정일)
+const MASTER_READ_COLUMNS = 17;       // 전체_주소록 A~Q (P열 = 수정일, Q열 = 성별)
 const EDITED_COL = 16;                // P열: 마지막 수정 시각 (yyyy-MM-dd HH:mm)
 const EDITED_HEADER = '수정일';
+const GENDER_COL = 17;                // Q열: 성별 ('남'/'여'/빈칸)
+const GENDER_HEADER = '성별';
+const GENDER_VALUES = ['남', '여'];
 const PROFILE_PHOTO_COL = 14;         // N열: 사진URL
 const PROFILE_PHOTO_MAX_BYTES = 1572864;   // 사진 dataURL 디코드 크기 상한 (1.5MB)
 const PROFILE_LOCK_MS = 5000;          // 정보 수정 잠금 대기(ms)
@@ -234,6 +239,17 @@ const STATS_SECTIONS = ['소프라노1', '소프라노2', '앨토1', '앨토2', 
 const STATS_ORCH_GROUPS = ['오케스트라', '오케스트라 임원'];
 const STATS_FEMALE_PARTS = ['SOP', 'ALTO'];
 const STATS_MALE_PARTS = ['TEN', 'BASS'];
+/* ── 오케스트라·반주 파트 코드 → 한글명 ──────────────────────────────
+ * 시트 E열에는 Vn1·Hn 같은 영어 코드가 들어 있습니다. 통계 화면에는 한글명으로 보여 줍니다. */
+const STATS_ORCH_PART_LABELS = {
+  Vn1: '제1바이올린', Vn2: '제2바이올린', Va: '비올라', Vc: '첼로', Db: '더블베이스',
+  Fl: '플루트', Ob: '오보에', Cl: '클라리넷', Hn: '호른', Tp: '트럼펫', Tb: '트롬본', Tim: '팀파니',
+  LEAD: '지휘', ORGAN: '오르간', PIANO: '피아노'
+};
+/* 오케스트라 통계 섹션 표시 순서 (악기 → 지휘) */
+const STATS_ORCH_SECTION_ORDER = ['Vn1', 'Vn2', 'Va', 'Vc', 'Db', 'Fl', 'Ob', 'Cl', 'Hn', 'Tp', 'Tb', 'Tim', 'LEAD'];
+/* 반주자(성가대 통계에 포함) 파트 표시 순서 */
+const STATS_ACCOMP_SECTION_ORDER = ['ORGAN', 'PIANO'];
 const STATS_STATUS_ORDER = ['활동', '비활동', '제적', '휴직'];
 const STATS_AGE_LABELS = ['20대', '30대', '40대', '50대', '60대', '70대 이상'];
 const STATS_JOINED_LABELS = ['5년 미만', '5~10년', '10~15년', '15~20년', '20년 이상'];

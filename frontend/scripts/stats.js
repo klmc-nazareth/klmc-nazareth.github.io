@@ -14,6 +14,7 @@ function openStatsView() {
   if (!DATA || !elStats) return;
   statsState.open = true;
   statsState.tab = 'members';
+  statsState.scope = 'all';
   elStats.hidden = false;
   elStats.setAttribute('aria-hidden', 'false');
   document.documentElement.classList.add('adm-lock');
@@ -54,6 +55,13 @@ function switchStatsTab(key) {
   if (elStats) { try { elStats.scrollTop = 0; } catch (e) { /* 무시 */ } }
 }
 
+/* 성가대원 통계 범위 전환: all(전체) | choir(성가대) | orchestra(오케스트라) */
+function switchStatsScope(key) {
+  statsState.scope = (key === 'choir' || key === 'orchestra') ? key : 'all';
+  if (!elStatsBody) return;
+  elStatsBody.innerHTML = renderStatsMembers();
+}
+
 function renderStats() {
   if (!elStats) return;
   var tabBtns = elStats.querySelectorAll('[data-stats-tab]');
@@ -75,9 +83,27 @@ function statsPct(count, max) {
 function renderStatsMembers() {
   var m = DATA && DATA.stats && DATA.stats.members;
   if (!m) return '<div class="st-empty">성가대원 통계를 불러오지 못했어요.<br>잠시 후 새로고침해 주세요.</div>';
-  var total = Number(m.total) || 0;
 
-  var st = m.status || {};
+  var scopes = m.scopes || {};
+  var scopesReady = !!(scopes.choir && scopes.orchestra);
+  var scope = (statsState.scope === 'choir' || statsState.scope === 'orchestra') && scopesReady ? statsState.scope : 'all';
+  var sc = (scope !== 'all' && scopes[scope]) ? scopes[scope] : (scopes.all || m);
+  var total = Number(sc.total) || 0;
+
+  var scopeDefs = [['all', '전체'], ['choir', '성가대'], ['orchestra', '오케스트라']];
+  var scopeBar = '<div class="st-scopes" role="tablist" aria-label="통계 범위">' + scopeDefs.map(function (d) {
+    var on = d[0] === scope;
+    var dis = d[0] !== 'all' && !scopesReady;
+    return '<button type="button" role="tab" class="st-scope' + (on ? ' on' : '') + '" data-st-scope="' + d[0] + '"' +
+      ' aria-selected="' + (on ? 'true' : 'false') + '"' + (dis ? ' disabled' : '') + '>' + d[1] + '</button>';
+  }).join('') + '</div>';
+
+  var heroK = scope === 'orchestra' ? '오케스트라' : (scope === 'choir' ? '성가대' : '전체 단원');
+  var heroNote = scope === 'orchestra'
+    ? '악기 파트·지휘 기준 고유 인원'
+    : (scope === 'choir' ? '보컬 8파트와 반주자를 합친 고유 인원' : '명부 ' + esc(sc.rows) + '행에서 겸임 중복을 합친 고유 인원');
+
+  var st = sc.status || {};
   var stOrder = ['활동', '비활동', '제적', '휴직'];
   var stParts = [];
   stOrder.forEach(function (k) { if (st[k]) stParts.push(k + ' ' + st[k]); });
@@ -85,16 +111,16 @@ function renderStatsMembers() {
     if (stOrder.indexOf(k) < 0 && st[k]) stParts.push(k + ' ' + st[k]);
   });
 
-  var hero = '<div class="st-hero" id="st-members-hero">' +
-      '<div class="st-hero-k">성가대원</div>' +
+  var hero = '<div class="st-hero" id="st-members-hero" data-st-scope-hero="' + scope + '">' +
+      '<div class="st-hero-k">' + heroK + '</div>' +
       '<div class="st-hero-n"><b class="st-hero-total" id="st-members-total">' + total + '</b><span>명</span></div>' +
       (stParts.length ? '<div class="st-hero-sub">' + stParts.map(function (x) {
         return '<span class="st-pill">' + esc(x) + '</span>';
       }).join('') + '</div>' : '') +
-      '<p class="st-hero-note">명부 ' + esc(m.rows) + '행에서 겸임 중복을 합친 고유 인원</p>' +
+      '<p class="st-hero-note">' + heroNote + '</p>' +
     '</div>';
 
-  var secs = (m.sections || []).filter(function (s) { return s && s.count !== undefined; });
+  var secs = (sc.sections || []).filter(function (s) { return s && s.count !== undefined; });
   var secMax = 0;
   secs.forEach(function (s) { if (s.count > secMax) secMax = s.count; });
   var secRows = secs.map(function (s) {
@@ -105,23 +131,26 @@ function renderStatsMembers() {
         '<span class="st-n">' + s.count + '</span>' +
       '</div>';
   }).join('');
-  var secCard = '<div class="st-card" id="st-sections"><div class="st-card-h"><h3>파트별 인원</h3><small>그룹 기준</small></div>' +
+  var secTitle = scope === 'orchestra' ? '악기별 인원' : '파트별 인원';
+  var secSub = scope === 'orchestra' ? '악기 파트 기준' : (scope === 'choir' ? '보컬 8파트 · 반주' : '그룹 기준');
+  var secCard = '<div class="st-card" id="st-sections"><div class="st-card-h"><h3>' + secTitle + '</h3><small>' + secSub + '</small></div>' +
     '<div class="st-rows">' + secRows + '</div></div>';
 
-  var g = m.gender || {};
-  var gf = Number(g.female) || 0, gm = Number(g.male) || 0, go = Number(g.orch) || 0;
-  var gsum = gf + gm + go || 1;
+  var g = sc.gender || {};
+  var gf = Number(g.female) || 0, gm = Number(g.male) || 0, gu = Number(g.unknown) || 0;
+  var gsum = gf + gm + gu || 1;
   function gp(n) { return Math.round(n / gsum * 1000) / 10; }
-  var genderCard = '<div class="st-card" id="st-gender"><div class="st-card-h"><h3>남녀 비율</h3><small>파트 기준</small></div>' +
-      '<div class="st-split" role="img" aria-label="여성부 ' + gf + '명, 남성부 ' + gm + '명, 오케스트라 ' + go + '명">' +
+  var genderAria = '여성 ' + gf + '명, 남성 ' + gm + '명' + (gu ? ', 미지정 ' + gu + '명' : '');
+  var genderCard = '<div class="st-card" id="st-gender"><div class="st-card-h"><h3>남녀 비율</h3><small>성별 기준</small></div>' +
+      '<div class="st-split" role="img" aria-label="' + esc(genderAria) + '">' +
         '<i class="gf" style="width:' + gp(gf) + '%"></i>' +
         '<i class="gm" style="width:' + gp(gm) + '%"></i>' +
-        '<i class="go" style="width:' + gp(go) + '%"></i>' +
+        (gu ? '<i class="gu" style="width:' + gp(gu) + '%"></i>' : '') +
       '</div>' +
       '<div class="st-legend">' +
-        '<div class="st-leg st-gender-female" data-st-gender="female"><span class="dot gf"></span><span>여성부</span><b>' + gf + '</b><span class="pct">' + gp(gf) + '%</span></div>' +
-        '<div class="st-leg st-gender-male" data-st-gender="male"><span class="dot gm"></span><span>남성부</span><b>' + gm + '</b><span class="pct">' + gp(gm) + '%</span></div>' +
-        '<div class="st-leg st-gender-orch" data-st-gender="orch"><span class="dot go"></span><span>오케스트라</span><b>' + go + '</b><span class="pct">' + gp(go) + '%</span></div>' +
+        '<div class="st-leg st-gender-female" data-st-gender="female"><span class="dot gf"></span><span>여성</span><b>' + gf + '</b><span class="pct">' + gp(gf) + '%</span></div>' +
+        '<div class="st-leg st-gender-male" data-st-gender="male"><span class="dot gm"></span><span>남성</span><b>' + gm + '</b><span class="pct">' + gp(gm) + '%</span></div>' +
+        (gu ? '<div class="st-leg st-gender-unknown" data-st-gender="unknown"><span class="dot gu"></span><span>미지정</span><b>' + gu + '</b><span class="pct">' + gp(gu) + '%</span></div>' : '') +
       '</div>' +
     '</div>';
 
@@ -141,10 +170,10 @@ function renderStatsMembers() {
       '<div class="st-rows">' + rows + '</div></div>';
   }
 
-  var ageCard = barCard('st-ages', '나이대', '2026년 기준', m.ages, 'st-age-row', 'data-st-label');
-  var joinCard = barCard('st-joined', '입단 연차', '2026년 기준', m.joined, 'st-join-row', 'data-st-label');
+  var ageCard = barCard('st-ages', '나이대', '2026년 기준', sc.ages, 'st-age-row', 'data-st-label');
+  var joinCard = barCard('st-joined', '입단 연차', '2026년 기준', sc.joined, 'st-join-row', 'data-st-label');
 
-  return hero + secCard + genderCard + ageCard + joinCard;
+  return scopeBar + hero + secCard + genderCard + ageCard + joinCard;
 }
 
 /* 작곡가·곡명 표기 흔들림을 묶는 정규화 키: 소문자 + 글자·숫자만 (한글·영문·숫자 유지, 공백·점·하이픈 제거) */

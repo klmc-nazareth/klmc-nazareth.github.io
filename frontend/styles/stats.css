@@ -2,6 +2,11 @@
 
 /* ── 📊 성가대 통계 화면 ───────────────────────── */
 .stats-body{padding-bottom:calc(30px + env(safe-area-inset-bottom));}
+.st-scopes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;background:#EAF0F8;border:1px solid #D8E3F0;border-radius:14px;padding:4px;margin-bottom:12px;}
+.st-scope{appearance:none;-webkit-appearance:none;border:0;background:transparent;border-radius:10px;height:38px;min-width:0;padding:0 4px;font-family:inherit;font-size:13.5px;font-weight:800;color:#54657D;letter-spacing:-.2px;white-space:nowrap;cursor:pointer;}
+.st-scope.on{background:#fff;color:#16365C;box-shadow:0 2px 8px -2px rgba(20,50,85,.28);}
+.st-scope:disabled{opacity:.42;cursor:default;}
+.st-scope:focus-visible{outline:2px solid #2B4C78;outline-offset:1px;}
 .st-hero{background:linear-gradient(155deg,#234469 0%,#1F3A5F 55%,#0F5F59 145%);border-radius:18px;padding:20px 18px 18px;color:#fff;margin-bottom:12px;box-shadow:0 16px 30px -20px rgba(20,50,85,.7);}
 .st-hero-k{font-size:12.5px;font-weight:800;letter-spacing:.06em;color:rgba(255,255,255,.72);}
 .st-hero-n{display:flex;align-items:baseline;gap:6px;margin-top:4px;font-variant-numeric:tabular-nums;}
@@ -27,12 +32,14 @@
 .st-split .gf{background:#2F7F78;}
 .st-split .gm{background:#2B4C78;}
 .st-split .go{background:#9DB1CB;}
+.st-split .gu{background:#C9D5E4;}
 .st-legend{display:grid;gap:7px;}
 .st-leg{display:flex;align-items:center;gap:7px;font-size:13px;color:#41536C;min-width:0;}
 .st-leg .dot{width:9px;height:9px;border-radius:50%;flex:0 0 auto;}
 .st-leg .dot.gf{background:#2F7F78;}
 .st-leg .dot.gm{background:#2B4C78;}
 .st-leg .dot.go{background:#9DB1CB;}
+.st-leg .dot.gu{background:#C9D5E4;}
 .st-leg b{margin-left:auto;font-weight:800;color:#12233C;font-variant-numeric:tabular-nums;}
 .st-leg .pct{flex:0 0 48px;text-align:right;color:#7B8AA0;font-weight:700;font-size:12.5px;font-variant-numeric:tabular-nums;}
 .st-break{display:flex;flex-wrap:wrap;gap:6px;}

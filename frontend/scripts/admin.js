@@ -257,6 +257,10 @@ function renderAdminMemberForm() {
     return '<option value="' + esc(g) + '"' + (f.group === g ? ' selected' : '') + '>' + esc(g) + '</option>';
   }).join('');
   if (f.group && ADMIN_GROUPS.indexOf(f.group) < 0) groupOpts += '<option value="' + esc(f.group) + '" selected>' + esc(f.group) + '</option>';
+  var genderVal = f.gender === '남' || f.gender === '여' ? f.gender : '';
+  var genderOpts = [['', '미지정'], ['남', '남'], ['여', '여']].map(function (x) {
+    return '<option value="' + x[0] + '"' + (genderVal === x[0] ? ' selected' : '') + '>' + x[1] + '</option>';
+  }).join('');
   var photoSrc = adminState.photoData || (f.photo ? thumbUrl(f.photo) : '');
   var birthInfo = parseBirthValue(f.birth);
   var photoHtml = '<div class="adm-photo-row">' +
@@ -282,6 +286,7 @@ function renderAdminMemberForm() {
       '<div class="edit-field"><label for="adm-f-group">그룹</label><select id="adm-f-group" class="adm-select">' + groupOpts + '</select></div>' +
       '<div class="edit-field"><label for="adm-f-duty">직분</label><input id="adm-f-duty" type="text" autocomplete="off" value="' + esc(f.duty || '') + '" placeholder="예: 장로 · 권사 · 집사 · 성도"></div>' +
       '<div class="edit-field"><label for="adm-f-part">파트</label><input id="adm-f-part" type="text" autocomplete="off" value="' + esc(f.part || '') + '" placeholder="예: SOP · ALTO · TEN · BASS"></div>' +
+      '<div class="edit-field"><label for="adm-f-gender">성별</label><select id="adm-f-gender" class="adm-select">' + genderOpts + '</select></div>' +
       '<div class="edit-field"><label for="adm-f-pos">직책</label><input id="adm-f-pos" type="text" autocomplete="off" value="' + esc(f.pos || '') + '" placeholder="예: 대장 · 총무"></div>' +
       '<div class="edit-field"><label for="adm-f-birth">생년월일</label><div class="birth-row"><input id="adm-f-birth" type="text" autocomplete="off" value="' + esc(birthInfo.date) + '" placeholder="예: 1990-01-01">' + birthSegHTML('adm', birthInfo.lunar) + '</div></div>' +
       '<div class="edit-field"><label for="adm-f-joined">입단일</label><input id="adm-f-joined" type="text" autocomplete="off" value="' + esc(f.joined || '') + '" placeholder="예: 2020-03-01"></div>' +
@@ -421,7 +426,7 @@ function renderAdminWorshipForm() {
 
 /* 관리자 편집 상태・요청 */
 function copyAdminMember(m) {
-  return { rowIndex: m.rowIndex, origName: m.name, no: m.no, group: m.group, name: m.name, duty: m.duty, part: m.part, pos: m.pos, birth: m.birth, joined: m.joined, phone: m.phone, home: m.home, addr: m.addr, family: m.family, email: m.email, photo: m.photo, status: adminStatusOf(m), updatedAt: m.updatedAt };
+  return { rowIndex: m.rowIndex, origName: m.name, no: m.no, group: m.group, name: m.name, duty: m.duty, part: m.part, pos: m.pos, birth: m.birth, joined: m.joined, phone: m.phone, home: m.home, addr: m.addr, family: m.family, email: m.email, photo: m.photo, status: adminStatusOf(m), gender: m.gender || '', updatedAt: m.updatedAt };
 }
 function copyAdminWorship(w) {
   return { rowIndex: w.rowIndex, origTitle: w.title || '', origDate: w.date || '', date: w.date, kind: w.kind || '주일오전', title: w.title || '', song: w.song || '', composer: w.composer || '', source: w.source || '', originDate: w.originDate || '', url: w.url || '', liveUrl: w.liveUrl || '', notice: w.notice || '' };
@@ -431,7 +436,7 @@ function collectAdminMemberForm(base) {
   var out = base || {};
   out.group = v('adm-f-group'); out.name = v('adm-f-name'); out.duty = v('adm-f-duty'); out.part = v('adm-f-part'); out.pos = v('adm-f-pos');
   out.birth = formatBirthValue(v('adm-f-birth'), birthKindLunar('adm-f-birth')); out.joined = v('adm-f-joined'); out.phone = v('adm-f-phone'); out.home = v('adm-f-home');
-  out.addr = v('adm-f-addr'); out.family = v('adm-f-family'); out.email = v('adm-f-email'); out.status = v('adm-f-status');
+  out.addr = v('adm-f-addr'); out.family = v('adm-f-family'); out.email = v('adm-f-email'); out.status = v('adm-f-status'); out.gender = v('adm-f-gender');
   return out;
 }
 function collectAdminWorshipForm(base) {
@@ -689,7 +694,7 @@ function onAdminClick(e) {
     adminState.mode = 'form';
     adminState.form = adminState.tab === 'worships'
       ? { date: adminTodayStr(), kind: '주일오전', title: '', url: '', liveUrl: '', notice: '' }
-      : { no: '', group: '', name: '', duty: '', part: '', pos: '', birth: '', joined: '', phone: '', home: '', addr: '', family: '', email: '', photo: '', status: '활동' };
+      : { no: '', group: '', name: '', duty: '', part: '', pos: '', birth: '', joined: '', phone: '', home: '', addr: '', family: '', email: '', photo: '', status: '활동', gender: '' };
     admPushFormState();
     renderAdmin();
     try {
@@ -800,6 +805,8 @@ function bindAdminEvents() {
       if (e.target.closest && e.target.closest('#stats-close')) { closeStatsView(); return; }
       var st = e.target.closest ? e.target.closest('[data-stats-tab]') : null;
       if (st) { switchStatsTab(st.getAttribute('data-stats-tab')); return; }
+      var sc = e.target.closest ? e.target.closest('[data-st-scope]') : null;
+      if (sc && !sc.disabled) { switchStatsScope(sc.getAttribute('data-st-scope')); return; }
     });
   }
 }

@@ -115,7 +115,8 @@ function adminMembersPayload_(ss) {
       email: text_(row[12]),
       photo: text_(row[13]),
       status: text_(row[14]) || '활동',
-      updatedAt: text_(row[15])
+      updatedAt: text_(row[15]),
+      gender: text_(row[16])            // Q열: 성별 ('남'/'여'/빈칸)
     };
     let any = false;
     for (let k = 0; k < MASTER_READ_COLUMNS; k++) {
@@ -230,6 +231,8 @@ function cleanAdminMember_(member) {
       if (s && !/^https?:\/\//i.test(s)) {
         return invalidInput_('사진 주소는 http로 시작하는 주소여야 해요.');
       }
+    } else if (k === 'gender' && s === '미지정') {
+      s = '';
     }
     if (s.length > ADMIN_MEMBER_LIMITS[k].max) {
       return invalidInput_(ADMIN_MEMBER_LIMITS[k].label + ' 항목은 ' + ADMIN_MEMBER_LIMITS[k].max + '자까지 입력할 수 있어요.');
@@ -244,7 +247,19 @@ function cleanAdminMember_(member) {
   if (ADMIN_STATUSES.indexOf(out.status) < 0) {
     return invalidInput_('상태는 활동·비활동·제적 중 하나여야 해요.');
   }
+  if (out.gender && GENDER_VALUES.indexOf(out.gender) < 0) {
+    return invalidInput_('성별은 남 또는 여로 골라 주세요.');
+  }
   return { ok: true, values: out };
+}
+
+/** 전체_주소록 Q1(성별) 헤더가 비어 있으면 채워 둡니다. */
+function ensureGenderHeader_(sh) {
+  try {
+    if (!text_(sh.getRange(1, GENDER_COL).getValue())) {
+      sh.getRange(1, GENDER_COL).setValue(GENDER_HEADER);
+    }
+  } catch (e) { /* 서식을 못 넣어도 동작에는 지장 없음 */ }
 }
 
 /** 관리자 사진 업로드: 드라이브 폴더에 저장하고 사진 주소를 돌려줍니다. */
@@ -289,6 +304,9 @@ function adminSaveMember(token, adminPassword, rowIndex, member, photoDataUrl) {
     }
     const origName = (member && typeof member === 'object' && member.origName !== undefined && member.origName !== null)
       ? text_(member.origName) : '';
+    // 예전 화면이 gender 를 보내지 않으면 기존 Q열 값을 그대로 둡니다.
+    const genderProvided = !!(member && typeof member === 'object' &&
+      Object.prototype.hasOwnProperty.call(member, 'gender') && member.gender !== undefined && member.gender !== null);
 
     return withScriptLock_(function () {
       const sh = ss.getSheetByName(MASTER_SHEET);
@@ -312,7 +330,9 @@ function adminSaveMember(token, adminPassword, rowIndex, member, photoDataUrl) {
         targetRow = idx;
         saved = 'updated';
         nextNo = text_(cur[0]);   // 번호(A열)는 기존 값 유지
+        if (!genderProvided) v.gender = text_(cur[16]);
         ensureEditedHeader_(sh);
+        ensureGenderHeader_(sh);
       } else {
         targetRow = lastRow + 1;
         saved = 'added';
@@ -325,24 +345,27 @@ function adminSaveMember(token, adminPassword, rowIndex, member, photoDataUrl) {
           }
         }
         nextNo = String(maxNo + 1);
+        ensureGenderHeader_(sh);
       }
 
       const record = [
         nextNo, v.group, v.name, v.duty, v.part, v.pos,
         v.birth, v.joined, v.phone, v.home, v.addr, v.family,
-        v.email, photoUrl, v.status, now
+        v.email, photoUrl, v.status, now, v.gender
       ];
       sh.getRange(targetRow, 1, 1, MASTER_READ_COLUMNS).setValues([record]);
       try {
         sh.getRange(targetRow, 7, 1, 8).setNumberFormat('@');   // G~N 글자 서식
         sh.getRange(targetRow, 16).setNumberFormat('@');        // P 수정일
+        sh.getRange(targetRow, 17).setNumberFormat('@');        // Q 성별
         sh.getRange(targetRow, 1).setNumberFormat('0');
       } catch (e) { /* 서식을 못 넣어도 저장에는 지장 없음 */ }
 
       const savedMember = {
         rowIndex: targetRow, no: nextNo, group: v.group, name: v.name, duty: v.duty, part: v.part,
         pos: v.pos, birth: v.birth, joined: v.joined, phone: v.phone, home: v.home, addr: v.addr,
-        family: v.family, email: v.email, photo: photoUrl, status: v.status, updatedAt: now
+        family: v.family, email: v.email, photo: photoUrl, status: v.status, updatedAt: now,
+        gender: v.gender
       };
       const res = {
         ok: true, saved: saved, rowIndex: targetRow, updatedAt: now, member: savedMember,

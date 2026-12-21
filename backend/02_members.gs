@@ -1,6 +1,6 @@
 /** 단원 찾기·명단 읽기·본인 정보(me)·단원 통계 집계 */
 
-/** 전체_주소록 2행~끝을 A~P(16열)로 읽어 돌려줍니다. */
+/** 전체_주소록 2행~끝을 A~Q(17열)로 읽어 돌려줍니다. */
 function readMasterRows_(ss) {
   const sh = ss.getSheetByName(MASTER_SHEET);
   if (!sh) throw new Error('SHEET_MISSING:' + MASTER_SHEET);
@@ -254,15 +254,47 @@ function statsYearOf_(v) {
 }
 
 /**
- * 전체_주소록 A~O 전체(제적 포함)를 사람 단위로 묶어 통계를 만듭니다.
+ * 파트 코드(대소문자 무관)를 STATS_ORCH_PART_LABELS 의 정규 키로 돌려줍니다.
+ * 해당하는 악기·지휘·반주 코드가 아니면 ''.
+ */
+function statsPartKey_(part) {
+  const up = text_(part).toUpperCase();
+  if (!up) return '';
+  const keys = Object.keys(STATS_ORCH_PART_LABELS);
+  for (let i = 0; i < keys.length; i++) {
+    if (keys[i].toUpperCase() === up) return keys[i];
+  }
+  return '';
+}
+
+/** 통계 범위 하나(전체·성가대·오케스트라)를 세는 그릇 */
+function statsNewScope_() {
+  return {
+    total: 0,
+    rows: 0,
+    status: {},
+    sections: {},
+    genders: { female: 0, male: 0, unknown: 0 },
+    ages: {},
+    joined: {}
+  };
+}
+
+/**
+ * 전체_주소록 A~Q 전체(제적 포함)를 사람 단위로 묶어 통계를 만듭니다.
  *  · 같은 사람이 여러 행(임원·운영위원·파트 등)에 있어도 휴대폰 숫자로 하나로 셉니다.
  *  · 휴대폰이 없으면 이름+생년월일로 묶습니다.
  *  · 반환값에는 집계 숫자만 담고 이름·생년월일·전화번호 원문은 넣지 않습니다.
+ *  · scopes: { all, choir, orchestra } — 각 범위마다 total·rows·status·sections·gender·ages·joined 를 계산합니다.
+ *      - choir(성가대): 보컬 8파트와 반주자(오르간·피아노)
+ *      - orchestra(오케스트라): 보컬 파트가 없고 `오케스트라`·`오케스트라 임원` 그룹이거나
+ *        악기·지휘 파트(Vn1…Tim, LEAD)인 사람. 두 범위는 서로 겹치지 않으며 합이 전체(total)와 같습니다.
+ *  · 최상위 total·rows·status·sections·gender·ages·joined 는 all 값입니다(하위 호환).
  * @param {Spreadsheet} ss
- * @return {Object} { total, rows, status:{활동,제적,…}, sections:[{key,label,count}], gender:{female,male,orch}, ages:[{label,count}], joined:[{label,count}] }
+ * @return {Object}
  */
 function buildMemberStats_(ss) {
-  const rows = readMasterRows_(ss);   // A~P 16열, 2행~
+  const rows = readMasterRows_(ss);   // A~Q 17열, 2행~
   const people = {};
   const order = [];
   let rowCount = 0;
@@ -278,15 +310,11 @@ function buildMemberStats_(ss) {
     people[key].push(row);
   });
 
-  const statusCounts = {};
-  const sectionCounts = {};
-  const genderCounts = { female: 0, male: 0, orch: 0 };
-  const ageCounts = {};
-  const joinedCounts = {};
-
-  STATS_SECTIONS.forEach(function (s) { sectionCounts[s] = 0; });
-  STATS_AGE_LABELS.forEach(function (l) { ageCounts[l] = 0; });
-  STATS_JOINED_LABELS.forEach(function (l) { joinedCounts[l] = 0; });
+  const scopes = {
+    all: statsNewScope_(),
+    choir: statsNewScope_(),
+    orchestra: statsNewScope_()
+  };
 
   order.forEach(function (key) {
     const mine = people[key];
@@ -294,110 +322,205 @@ function buildMemberStats_(ss) {
 
     // 1) 상태: 첫 행 대표값 (빈 값은 활동)
     const st = text_(first[14]) || '활동';
-    statusCounts[st] = (statusCounts[st] || 0) + 1;
 
-    // 2) 소속 섹션: 보컬 8개 파트(그룹 기준) 중 하나 → 그 파트, 아니면 오케스트라
-    let section = '';
-    for (let i = 0; i < mine.length; i++) {
-      const g = text_(mine[i][1]);
-      if (STATS_VOCAL_SECTIONS.indexOf(g) >= 0) { section = g; break; }
-    }
-    if (!section) {
-      let orch = false;
-      for (let i = 0; i < mine.length; i++) {
-        const g = text_(mine[i][1]);
-        const part = text_(mine[i][4]);
-        if (STATS_ORCH_GROUPS.indexOf(g) >= 0) orch = true;
-        if (part && STATS_FEMALE_PARTS.indexOf(part) < 0 && STATS_MALE_PARTS.indexOf(part) < 0) orch = true;
-      }
-      section = orch ? '오케스트라' : '기타';
-    }
-    sectionCounts[section] = (sectionCounts[section] || 0) + 1;
-
-    // 3) 남녀 구분: 파트 필드 기준 (SOP·ALTO = 여성부, TEN·BASS = 남성부, 그 외 = 오케스트라)
+    // 2) 성별: Q열(성별, '남'/'여') 우선 → 비어 있으면 파트로 보완 → 그래도 없으면 unknown
     let gender = '';
     for (let i = 0; i < mine.length; i++) {
-      const part = text_(mine[i][4]);
-      if (STATS_FEMALE_PARTS.indexOf(part) >= 0) { gender = 'female'; break; }
-      if (STATS_MALE_PARTS.indexOf(part) >= 0) { gender = 'male'; break; }
+      const g = text_(mine[i][16]);
+      if (g === '남') { gender = 'male'; break; }
+      if (g === '여') { gender = 'female'; break; }
     }
-    if (!gender) gender = 'orch';
-    genderCounts[gender]++;
+    if (!gender) {
+      for (let i = 0; i < mine.length; i++) {
+        const p = text_(mine[i][4]).toUpperCase();
+        if (STATS_FEMALE_PARTS.indexOf(p) >= 0) { gender = 'female'; break; }
+        if (STATS_MALE_PARTS.indexOf(p) >= 0) { gender = 'male'; break; }
+      }
+    }
+    if (!gender) gender = 'unknown';
+
+    // 3) 소속·섹션 판정
+    let vocalSection = '';
+    let hasVocalPart = false;
+    let hasOrchGroup = false;
+    let orchPartKey = '';
+    let accompPartKey = '';
+    let allOrch = false;   // 기존 전체 통계의 '오케스트라' 판정 (오케스트라 그룹 또는 보컬 외 파트)
+    for (let i = 0; i < mine.length; i++) {
+      const g = text_(mine[i][1]);
+      const p = text_(mine[i][4]);
+      const pu = p.toUpperCase();
+      if (g && STATS_VOCAL_SECTIONS.indexOf(g) >= 0 && !vocalSection) vocalSection = g;
+      if (STATS_FEMALE_PARTS.indexOf(pu) >= 0 || STATS_MALE_PARTS.indexOf(pu) >= 0) hasVocalPart = true;
+      if (STATS_ORCH_GROUPS.indexOf(g) >= 0) { hasOrchGroup = true; allOrch = true; }
+      if (p && STATS_FEMALE_PARTS.indexOf(pu) < 0 && STATS_MALE_PARTS.indexOf(pu) < 0) allOrch = true;
+      const pk = statsPartKey_(p);
+      if (pk) {
+        if (STATS_ORCH_SECTION_ORDER.indexOf(pk) >= 0) {
+          if (!orchPartKey) orchPartKey = pk;
+        } else if (STATS_ACCOMP_SECTION_ORDER.indexOf(pk) >= 0) {
+          if (!accompPartKey) accompPartKey = pk;
+        }
+      }
+    }
+
+    // 전체 통계 섹션: 기존처럼 보컬 8파트(그룹 기준) → 아니면 오케스트라 → 기타
+    let allSection = vocalSection;
+    if (!allSection) allSection = allOrch ? '오케스트라' : '기타';
+
+    // 오케스트라 소속: 보컬 파트가 없고, 오케스트라 그룹이거나 악기·지휘 파트인 사람
+    const isOrch = !hasVocalPart && (hasOrchGroup || !!orchPartKey);
+    let choirSectionKey = '';
+    let orchSectionKey = '';
+    if (isOrch) orchSectionKey = orchPartKey || '기타';
+    else if (vocalSection) choirSectionKey = vocalSection;
+    else if (accompPartKey) choirSectionKey = accompPartKey;   // ORGAN·PIANO
+    else choirSectionKey = '기타';
 
     // 4) 나이대: 첫 생년월일(연도) 기준
     let birthYear = 0;
     for (let i = 0; i < mine.length && !birthYear; i++) birthYear = statsYearOf_(mine[i][6]);
+    let ageLabel;
     if (!birthYear) {
-      ageCounts['미상'] = (ageCounts['미상'] || 0) + 1;
+      ageLabel = '미상';
     } else {
       const age = STATS_YEAR - birthYear;
-      let al;
-      if (age >= 70) al = '70대 이상';
-      else if (age >= 60) al = '60대';
-      else if (age >= 50) al = '50대';
-      else if (age >= 40) al = '40대';
-      else if (age >= 30) al = '30대';
-      else if (age >= 20) al = '20대';
-      else al = '20대 미만';
-      ageCounts[al] = (ageCounts[al] || 0) + 1;
+      if (age >= 70) ageLabel = '70대 이상';
+      else if (age >= 60) ageLabel = '60대';
+      else if (age >= 50) ageLabel = '50대';
+      else if (age >= 40) ageLabel = '40대';
+      else if (age >= 30) ageLabel = '30대';
+      else if (age >= 20) ageLabel = '20대';
+      else ageLabel = '20대 미만';
     }
 
     // 5) 입단 연차: 첫 입단일(연도) 기준
     let joinYear = 0;
     for (let i = 0; i < mine.length && !joinYear; i++) joinYear = statsYearOf_(mine[i][7]);
+    let joinLabel;
     if (!joinYear) {
-      joinedCounts['미상'] = (joinedCounts['미상'] || 0) + 1;
+      joinLabel = '미상';
     } else {
       const yrs = STATS_YEAR - joinYear;
-      let jl;
-      if (yrs < 5) jl = '5년 미만';
-      else if (yrs < 10) jl = '5~10년';
-      else if (yrs < 15) jl = '10~15년';
-      else if (yrs < 20) jl = '15~20년';
-      else jl = '20년 이상';
-      joinedCounts[jl] = (joinedCounts[jl] || 0) + 1;
+      if (yrs < 5) joinLabel = '5년 미만';
+      else if (yrs < 10) joinLabel = '5~10년';
+      else if (yrs < 15) joinLabel = '10~15년';
+      else if (yrs < 20) joinLabel = '15~20년';
+      else joinLabel = '20년 이상';
     }
-  });
 
-  // 상태: 활동·비활동·제적·휴직 순서, 0인 항목은 빼고, 정의 밖 상태는 뒤에
-  const status = {};
-  const statusSeen = {};
-  STATS_STATUS_ORDER.forEach(function (s) {
-    statusSeen[s] = true;
-    if (statusCounts[s]) status[s] = statusCounts[s];
-  });
-  Object.keys(statusCounts).forEach(function (s) {
-    if (!statusSeen[s] && statusCounts[s]) status[s] = statusCounts[s];
-  });
-
-  // 섹션: 고정 순서(보컬 8 + 오케스트라), 정의 밖(기타)은 있으면 뒤에
-  const sections = STATS_SECTIONS.map(function (s) {
-    return { key: s, label: s, count: sectionCounts[s] || 0 };
-  });
-  Object.keys(sectionCounts).forEach(function (s) {
-    if (STATS_SECTIONS.indexOf(s) < 0 && sectionCounts[s]) {
-      sections.push({ key: s, label: s, count: sectionCounts[s] });
+    function addToScope_(b, sectionKey) {
+      b.total++;
+      b.rows += mine.length;
+      b.status[st] = (b.status[st] || 0) + 1;
+      b.sections[sectionKey] = (b.sections[sectionKey] || 0) + 1;
+      b.genders[gender]++;
+      b.ages[ageLabel] = (b.ages[ageLabel] || 0) + 1;
+      b.joined[joinLabel] = (b.joined[joinLabel] || 0) + 1;
     }
+
+    addToScope_(scopes.all, allSection);
+    if (isOrch) addToScope_(scopes.orchestra, orchSectionKey);
+    else addToScope_(scopes.choir, choirSectionKey);
   });
 
-  // 나이대·입단 연차: 기본 항목은 0이어도 유지, 미상·20대 미만은 있을 때만
-  const ages = [];
-  if (ageCounts['20대 미만']) ages.push({ label: '20대 미만', count: ageCounts['20대 미만'] });
-  STATS_AGE_LABELS.forEach(function (l) { ages.push({ label: l, count: ageCounts[l] || 0 }); });
-  if (ageCounts['미상']) ages.push({ label: '미상', count: ageCounts['미상'] });
+  function statusOfCounts_(counts) {
+    // 상태: 활동·비활동·제적·휴직 순서, 0인 항목은 빼고, 정의 밖 상태는 뒤에
+    const status = {};
+    const seen = {};
+    STATS_STATUS_ORDER.forEach(function (s) {
+      seen[s] = true;
+      if (counts[s]) status[s] = counts[s];
+    });
+    Object.keys(counts).forEach(function (s) {
+      if (!seen[s] && counts[s]) status[s] = counts[s];
+    });
+    return status;
+  }
 
-  const joined = STATS_JOINED_LABELS.map(function (l) {
-    return { label: l, count: joinedCounts[l] || 0 };
-  });
-  if (joinedCounts['미상']) joined.push({ label: '미상', count: joinedCounts['미상'] });
+  function agesOfCounts_(counts) {
+    // 나이대: 기본 항목은 0이어도 유지, 20대 미만·미상은 있을 때만
+    const ages = [];
+    if (counts['20대 미만']) ages.push({ label: '20대 미만', count: counts['20대 미만'] });
+    STATS_AGE_LABELS.forEach(function (l) { ages.push({ label: l, count: counts[l] || 0 }); });
+    if (counts['미상']) ages.push({ label: '미상', count: counts['미상'] });
+    return ages;
+  }
+
+  function joinedOfCounts_(counts) {
+    const joined = STATS_JOINED_LABELS.map(function (l) {
+      return { label: l, count: counts[l] || 0 };
+    });
+    if (counts['미상']) joined.push({ label: '미상', count: counts['미상'] });
+    return joined;
+  }
+
+  function finalizeScope_(b, kind) {
+    let sections = [];
+    if (kind === 'all') {
+      sections = STATS_SECTIONS.map(function (s) {
+        return { key: s, label: s, count: b.sections[s] || 0 };
+      });
+      Object.keys(b.sections).forEach(function (s) {
+        if (STATS_SECTIONS.indexOf(s) < 0 && b.sections[s]) {
+          sections.push({ key: s, label: s, count: b.sections[s] });
+        }
+      });
+    } else if (kind === 'choir') {
+      sections = STATS_VOCAL_SECTIONS.map(function (s) {
+        return { key: s, label: s, count: b.sections[s] || 0 };
+      });
+      STATS_ACCOMP_SECTION_ORDER.forEach(function (code) {
+        if (b.sections[code]) {
+          sections.push({ key: code, label: STATS_ORCH_PART_LABELS[code], count: b.sections[code] });
+        }
+      });
+      Object.keys(b.sections).forEach(function (s) {
+        if (STATS_VOCAL_SECTIONS.indexOf(s) < 0 && STATS_ACCOMP_SECTION_ORDER.indexOf(s) < 0 && b.sections[s]) {
+          sections.push({ key: s, label: s, count: b.sections[s] });
+        }
+      });
+    } else {
+      sections = STATS_ORCH_SECTION_ORDER.map(function (code) {
+        return { key: code, label: STATS_ORCH_PART_LABELS[code], count: b.sections[code] || 0 };
+      });
+      Object.keys(b.sections).forEach(function (s) {
+        if (STATS_ORCH_SECTION_ORDER.indexOf(s) < 0 && b.sections[s]) {
+          sections.push({ key: s, label: s, count: b.sections[s] });
+        }
+      });
+    }
+
+    const gender = { female: b.genders.female, male: b.genders.male };
+    if (b.genders.unknown) gender.unknown = b.genders.unknown;
+
+    return {
+      total: b.total,
+      rows: b.rows,
+      status: statusOfCounts_(b.status),
+      sections: sections,
+      gender: gender,
+      ages: agesOfCounts_(b.ages),
+      joined: joinedOfCounts_(b.joined)
+    };
+  }
+
+  const allScope = finalizeScope_(scopes.all, 'all');
+  const choirScope = finalizeScope_(scopes.choir, 'choir');
+  const orchestraScope = finalizeScope_(scopes.orchestra, 'orchestra');
 
   return {
-    total: order.length,
-    rows: rowCount,
-    status: status,
-    sections: sections,
-    gender: genderCounts,
-    ages: ages,
-    joined: joined
+    total: allScope.total,
+    rows: allScope.rows,
+    status: allScope.status,
+    sections: allScope.sections,
+    gender: allScope.gender,
+    ages: allScope.ages,
+    joined: allScope.joined,
+    scopes: {
+      all: allScope,
+      choir: choirScope,
+      orchestra: orchestraScope
+    }
   };
 }
