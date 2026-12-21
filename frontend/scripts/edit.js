@@ -15,11 +15,12 @@ function editStateIsEdit() {
 function openEditView() {
   if (!DATA) return;
   if (state.tab === 'edit') return;
-  editPrev = { tab: state.tab, q: state.q, secFilter: state.secFilter, scrollY: curY() };
+  editPrev = { tab: state.tab, q: state.q, secFilter: state.secFilter, secExpanded: state.secExpanded, scrollY: curY() };
   resetEditState();
   state.tab = 'edit';
   state.q = '';
   state.secFilter = '';
+  state.secExpanded = false;
   if (elQ) elQ.value = '';
   if (elQC) elQC.hidden = true;
   render();
@@ -46,6 +47,7 @@ function closeEditView(keepHistory) {
   state.tab = found ? key : (tabs.length ? tabs[0].key : '');
   state.q = prev.q || '';
   state.secFilter = prev.secFilter || '';
+  state.secExpanded = !!prev.secExpanded;
   state.wLimit = WORSHIP_PAGE;
   if (elQ) elQ.value = state.q;
   if (elQC) elQC.hidden = !state.q;

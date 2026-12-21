@@ -64,42 +64,154 @@ function scrollTabIntoView(key) {
 }
 
 /* ── 명단 ───────────────────────────────────── */
+/* 오케스트라 탭: '오케스트라' 섹션 단원을 악기 파트(m.part)별로 나눕니다.
+   '오케스트라 임원' 섹션은 그대로 '임원'으로 두고, 인원이 0명인 섹션은 숨깁니다. */
+var ORCH_PART_SECTIONS = [
+  { code: 'LEAD', label: '지휘' },
+  { code: 'Vn1', label: '제1바이올린' },
+  { code: 'Vn2', label: '제2바이올린' },
+  { code: 'Va', label: '비올라' },
+  { code: 'Vc', label: '첼로' },
+  { code: 'Db', label: '더블베이스' },
+  { code: 'Fl', label: '플루트' },
+  { code: 'Ob', label: '오보에' },
+  { code: 'Cl', label: '클라리넷' },
+  { code: 'Hn', label: '호른' },
+  { code: 'Tp', label: '트럼펫' },
+  { code: 'Tb', label: '트롬본' },
+  { code: 'Tim', label: '팀파니' }
+];
+var ORCH_VOCAL_CODES = { SOP: true, ALTO: true, ALT: true, TEN: true, BASS: true };
+var ORCH_VOCAL_WORDS = ['소프라노', '앨토', '알토', '테너', '베이스'];
+
+function orchPartSectionLabel(m) {
+  var raw = String(m && m.part || '').trim();
+  var code = raw.toUpperCase();
+  for (var i = 0; i < ORCH_PART_SECTIONS.length; i++) {
+    if (ORCH_PART_SECTIONS[i].code.toUpperCase() === code) return ORCH_PART_SECTIONS[i].label;
+  }
+  if (ORCH_VOCAL_CODES[code]) return '단장·임원';
+  for (var w = 0; w < ORCH_VOCAL_WORDS.length; w++) {
+    if (raw.indexOf(ORCH_VOCAL_WORDS[w]) >= 0) return '단장·임원';
+  }
+  return '기타';
+}
+
+function buildOrchSections(tab) {
+  var execMembers = [];
+  var orchMembers = [];
+  var others = [];
+  (tab.sections || []).forEach(function (sec) {
+    if (sec.label === '오케스트라 임원') {
+      execMembers = execMembers.concat(sec.members || []);
+    } else if (sec.label === '오케스트라') {
+      orchMembers = orchMembers.concat(sec.members || []);
+    } else {
+      others.push(sec);
+    }
+  });
+
+  var out = [];
+  if (execMembers.length) out.push({ label: '임원', members: execMembers });
+
+  var buckets = {};
+  ORCH_PART_SECTIONS.forEach(function (p) { buckets[p.label] = []; });
+  buckets['단장·임원'] = [];
+  buckets['기타'] = [];
+  orchMembers.forEach(function (m) {
+    buckets[orchPartSectionLabel(m)].push(m);
+  });
+  ORCH_PART_SECTIONS.forEach(function (p) {
+    if (buckets[p.label].length) out.push({ label: p.label, members: buckets[p.label] });
+  });
+  if (buckets['단장·임원'].length) out.push({ label: '단장·임원', members: buckets['단장·임원'] });
+  if (buckets['기타'].length) out.push({ label: '기타', members: buckets['기타'] });
+  others.forEach(function (sec) { if (sec.members && sec.members.length) out.push(sec); });
+  return out;
+}
+
+function sectionsForTab(key, tab) {
+  if (key === 'orch') return buildOrchSections(tab);
+  return tab.sections || [];
+}
+
 function renderPart(key) {
   var tab = null;
   for (var i = 0; i < DATA.tabs.length; i++) { if (DATA.tabs[i].key === key) { tab = DATA.tabs[i]; break; } }
   if (!tab) return '<p class="empty">표시할 단원이 없습니다.</p>';
 
+  var sections = sectionsForTab(key, tab);
+  var isOrch = (key === 'orch');
   // 소그룹(섹션)이 2개 이상인 탭에만 상단 미니 칩을 표시합니다.
-  var multi = tab.sections.length >= 2;
+  var multi = sections.length >= 2;
   var active = multi ? String(state.secFilter || '') : '';
   if (active) {
     var validSec = false;
-    for (var j = 0; j < tab.sections.length; j++) { if (tab.sections[j].label === active) { validSec = true; break; } }
+    for (var j = 0; j < sections.length; j++) { if (sections[j].label === active) { validSec = true; break; } }
     if (!validSec) { active = ''; state.secFilter = ''; }
   }
 
   var total = 0;
-  tab.sections.forEach(function (sec) { total += sec.members.length; });
+  sections.forEach(function (sec) { total += sec.members.length; });
 
   var html = '';
   if (multi) {
-    html += '<div class="sec-chips" role="group" aria-label="소그룹 선택">';
-    html += '<button type="button" class="sec-chip' + (!active ? ' on' : '') + '" data-secchip="" aria-pressed="' + (!active ? 'true' : 'false') + '">전체<em>' + total + '</em></button>';
-    tab.sections.forEach(function (sec) {
+    var chipsLabel = isOrch ? '악기 파트 선택' : '소그룹 선택';
+    var chipsClass = 'sec-chips' + (isOrch ? (state.secExpanded ? ' expand' : ' scroll') : '');
+    var chips = '<div class="' + chipsClass + '" role="group" aria-label="' + chipsLabel + '">';
+    chips += '<button type="button" class="sec-chip' + (!active ? ' on' : '') + '" data-secchip="" aria-pressed="' + (!active ? 'true' : 'false') + '">전체<em>' + total + '</em></button>';
+    sections.forEach(function (sec) {
       var on = (active === sec.label);
-      html += '<button type="button" class="sec-chip' + (on ? ' on' : '') + '" data-secchip="' + esc(sec.label) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(sec.label) + '<em>' + sec.members.length + '</em></button>';
+      chips += '<button type="button" class="sec-chip' + (on ? ' on' : '') + '" data-secchip="' + esc(sec.label) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + esc(sec.label) + '<em>' + sec.members.length + '</em></button>';
     });
-    html += '</div>';
+    chips += '</div>';
+    if (isOrch) {
+      html += '<div class="sec-chipbar">' + chips +
+        '<button type="button" class="sec-chips-more" data-secmore aria-expanded="' + (state.secExpanded ? 'true' : 'false') + '">' + (state.secExpanded ? '접기' : '펼치기') + '</button>' +
+        '</div>';
+    } else {
+      html += chips;
+    }
   }
 
   var first = true;
-  tab.sections.forEach(function (sec) {
+  sections.forEach(function (sec) {
     if (active && sec.label !== active) return;
     html += '<div class="gsec' + (first ? ' first' : '') + '"><b>' + esc(sec.label) + '</b><span>' + sec.members.length + '명</span></div>';
     first = false;
     sec.members.forEach(function (m) { html += cardHTML(m, false); });
   });
   return html || '<p class="empty">표시할 단원이 없습니다.</p>';
+}
+
+// 오케스트라 탭: 펼치기/접기 토글 (state.secExpanded)
+function toggleSecExpanded(btn) {
+  state.secExpanded = !state.secExpanded;
+  var chips = elBody.querySelector('.sec-chips');
+  if (chips) {
+    chips.classList.toggle('scroll', !state.secExpanded);
+    chips.classList.toggle('expand', state.secExpanded);
+  }
+  if (btn) {
+    btn.textContent = state.secExpanded ? '접기' : '펼치기';
+    btn.setAttribute('aria-expanded', state.secExpanded ? 'true' : 'false');
+  }
+  if (!state.secExpanded) scrollActiveSecChip();
+}
+
+// 가로 스크롤 칩 바에서 선택된 칩이 영역 안에 보이도록 좌우로 스크롤합니다.
+function scrollActiveSecChip() {
+  var box = elBody.querySelector('.sec-chips.scroll');
+  if (!box) return;
+  var chip = box.querySelector('.sec-chip.on');
+  if (!chip) return;
+  var br = box.getBoundingClientRect();
+  var cr = chip.getBoundingClientRect();
+  if (!br.width) return;
+  if (cr.left >= br.left && cr.right <= br.right) return;
+  var target = box.scrollLeft + (cr.left - br.left) - (br.width - cr.width) / 2;
+  if (target < 0) target = 0;
+  try { box.scrollLeft = target; } catch (e) { /* 무시 */ }
 }
 
 function allMembers() {

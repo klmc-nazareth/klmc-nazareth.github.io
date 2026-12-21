@@ -2,7 +2,7 @@
 'use strict';
 
 var DATA = null;
-var state = { tab: '', q: '', wFilter: 'all', wLimit: 12, secFilter: '' };
+var state = { tab: '', q: '', wFilter: 'all', wLimit: 12, secFilter: '', secExpanded: false };
 var tabs = [];
 var qTimer = null;
 

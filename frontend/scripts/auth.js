@@ -80,6 +80,7 @@ function showLogin(msg) {
   state.tab = '';
   state.q = '';
   state.secFilter = '';
+  state.secExpanded = false;
   elBody.innerHTML = '';
   elFoot.innerHTML = '';
   elFoot.hidden = true;
@@ -111,6 +112,7 @@ function enterApp(res) {
   state.tab = tabs.length ? tabs[0].key : '';
   state.q = '';
   state.secFilter = '';
+  state.secExpanded = false;
   state.wFilter = 'all';
   state.wLimit = WORSHIP_PAGE;
   elQ.value = '';

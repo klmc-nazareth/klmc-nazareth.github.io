@@ -86,6 +86,7 @@ function render() {
   syncSearchInput();
 
   elBody.innerHTML = bodyHTML();
+  scrollActiveSecChip();
 
   var warn = (DATA.warnings && DATA.warnings.length)
     ? '<div class="warn">일부 자료를 불러오지 못했습니다: ' + esc(DATA.warnings.join(' / ')) + '</div>'
@@ -108,6 +109,7 @@ function switchTab(key) {
   state.tab = key;
   state.q = '';
   state.secFilter = '';
+  state.secExpanded = false;
   resetEditState();
   state.wLimit = WORSHIP_PAGE;
   if (key === 'worship') state.wFilter = 'all';
@@ -183,6 +185,8 @@ elBody.addEventListener('click', function (e) {
   if (editRelogin) { logout(); return; }
   var editSave = e.target.closest ? e.target.closest('#edit-save') : null;
   if (editSave) { submitEdit(); return; }
+  var secMore = e.target.closest ? e.target.closest('[data-secmore]') : null;
+  if (secMore) { toggleSecExpanded(secMore); return; }
   var secChip = e.target.closest ? e.target.closest('[data-secchip]') : null;
   if (secChip) {
     var pick = secChip.getAttribute('data-secchip') || '';
@@ -196,6 +200,7 @@ elBody.addEventListener('click', function (e) {
         break;
       }
     }
+    scrollActiveSecChip();
     showHdr();
     window.scrollTo(0, 0);
     return;
