@@ -1,10 +1,22 @@
 /* 단원 명단·검색·연혁·규범·단원 상세 모달·사진 확대 */
 'use strict';
 
+/* ── 이번 주 생일 배지 ───────────────────────── */
+// 이번 주 생일이면 '🎂 축하해요!', 오늘 당일이면 '🎉 오늘 축하해요!' 필 + 양력 날짜(12/24)를 돌려줍니다.
+function bdayBadgeHTML(bd) {
+  if (!bd || !bd.isWeek) return '';
+  var pill = bd.isToday
+    ? '<span class="bday-pill today">🎉 오늘 축하해요!</span>'
+    : '<span class="bday-pill">🎂 축하해요!</span>';
+  return '<div class="bday">' + pill + '<span class="bday-date">' + esc(bd.solarLabel) + '</span></div>';
+}
+
 /* ── 카드 ───────────────────────────────────── */
 function cardHTML(m, showGroup, groupLabel) {
   var role = [m.duty, m.part, m.pos].filter(Boolean).join(' · ');
   var photo = thumbUrl(m.photo);
+  var bd = birthWeekInfo(m.birth);
+  var cardCls = 'card' + (bd ? ' is-bday' + (bd.isToday ? ' is-bday-today' : '') : '');
   var rows = '';
 
   if (m.home) rows += '<div class="rw"><span class="k">자택</span><span class="v">' + esc(m.home) + '</span></div>';
@@ -16,13 +28,15 @@ function cardHTML(m, showGroup, groupLabel) {
     ? '<a class="tel" href="tel:' + esc(telHref(m.phone)) + '"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>' + esc(m.phone) + '</a>'
     : '<div class="rw" style="margin-top:8px"><span class="k">연락</span><span class="v" style="color:#9AA7B8">번호 없음</span></div>';
 
-  return '<article class="card" data-mid="' + esc(m._id || '') + '" tabindex="0">' +
+  return '<article class="' + cardCls + '" data-mid="' + esc(m._id || '') + '" tabindex="0">' +
+      (bd ? '<span class="bday-corner" aria-hidden="true">🎂</span>' : '') +
       '<div class="ava">' +
         '<span class="ini" aria-hidden="true">' + esc(initial(m.name)) + '</span>' +
         (photo ? '<img src="' + esc(photo) + '" data-full="' + esc(m.photo) + '" alt="' + esc(m.name) + ' 사진" loading="lazy" decoding="async">' : '') +
       '</div>' +
       '<div class="meta">' +
         '<div class="nm">' + (showGroup && (groupLabel || m.group) ? '<span class="gtag">' + esc(groupLabel || m.group) + '</span>' : '') + esc(m.name) + '</div>' +
+        bdayBadgeHTML(bd) +
         (role ? '<div class="role">' + esc(role) + '</div>' : '') +
         tel +
         (rows ? '<div class="rows">' + rows + '</div>' : '') +
@@ -393,6 +407,7 @@ function joinedInfo(j) {
 
 function memberModalHTML(m) {
   var photo = m.photo ? String(m.photo).replace(/=(w|s|h)\d+(-[a-z0-9]+)?$/i, '=w480') : '';
+  var bd = birthWeekInfo(m.birth);
   var tags = '';
   var groupTag = memberGroupsLabel(m);
   if (groupTag) tags += '<span class="mm-tag t-dark">' + esc(groupTag) + '</span>';
@@ -421,6 +436,7 @@ function memberModalHTML(m) {
         (photo ? '<img src="' + esc(photo) + '" alt="' + esc(m.name) + ' 사진" decoding="async">' : '') +
       '</div>' +
       '<div class="mm-id"><div class="mm-name" id="mm-name">' + esc(m.name) + '</div>' +
+        bdayBadgeHTML(bd) +
         (tags ? '<div class="mm-tags">' + tags + '</div>' : '') +
       '</div>' +
     '</div>' +

@@ -113,6 +113,112 @@ function formatBirthValue(date, lunar) {
   if (!d) return '';
   return d + (lunar ? '(음)' : '(양)');
 }
+
+/* ── 이번 주 생일 판별 (한국 시간 기준, 오늘이 속한 월요일~일요일 7일) ──
+   m.birth ('YYYY-MM-DD' · 'YYYY-MM-DD(양)' · 'YYYY-MM-DD(음)')를 읽어
+   이번 주에 생일이 있는지 확인합니다.
+   · 양력: 이번 주 7일 각각의 실제 달력 날짜 (월, 일)과 생일 (월, 일)을 비교합니다.
+     그래서 연말·연초 주간(12월 말~1월 초, Y-1·Y·Y+1 경계)과 2/29 윤년
+     (윤년이 아니면 그 주에 2/29가 없어 자동으로 걸러짐)도 따로 계산할 필요 없이 맞습니다.
+   · 음력: 이번 주 7일 각각의 양력 날짜를 Intl 중국력(음력)으로 변환해 (월, 일)을 비교합니다.
+   반환: 이번 주가 아니면 null, 맞으면 { isWeek: true, isToday, solarLabel: '12/24' } (solarLabel 은 이번 주 해당 양력 날짜). */
+var BDAY_WEEK_CACHE = { key: '', days: null };
+var BDAY_SEOUL_FMT = null;
+var BDAY_LUNAR_FMT = null;
+
+function bdaySeoulToday_() {
+  var now = new Date();
+  try {
+    if (!BDAY_SEOUL_FMT) {
+      BDAY_SEOUL_FMT = new Intl.DateTimeFormat('en-US', { timeZone: 'Asia/Seoul', year: 'numeric', month: '2-digit', day: '2-digit' });
+    }
+    var parts = BDAY_SEOUL_FMT.formatToParts(now);
+    var y = 0, m = 0, d = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].type === 'year') y = parseInt(parts[i].value, 10);
+      else if (parts[i].type === 'month') m = parseInt(parts[i].value, 10);
+      else if (parts[i].type === 'day') d = parseInt(parts[i].value, 10);
+    }
+    if (y && m && d) return { y: y, m: m, d: d };
+  } catch (e) { /* Intl 미지원 기기는 UTC+9 고정 계산으로 대체 */ }
+  var kst = new Date(now.getTime() + 9 * 3600 * 1000);
+  return { y: kst.getUTCFullYear(), m: kst.getUTCMonth() + 1, d: kst.getUTCDate() };
+}
+
+// 양력 날짜 하나를 음력 (월, 일)로 변환합니다. 윤달은 Intl 이 '6bis' 처럼 주므로 숫자만 읽습니다(6).
+function bdayLunarMd_(y, m, d) {
+  try {
+    if (!BDAY_LUNAR_FMT) {
+      BDAY_LUNAR_FMT = new Intl.DateTimeFormat('en-u-ca-chinese', { year: 'numeric', month: 'numeric', day: 'numeric', timeZone: 'UTC' });
+    }
+    // 정오(UTC)로 두면 어느 시간대에서도 그 양력 날짜의 음력 날짜가 나옵니다.
+    var parts = BDAY_LUNAR_FMT.formatToParts(new Date(Date.UTC(y, m - 1, d, 12)));
+    var lm = 0, ld = 0;
+    for (var i = 0; i < parts.length; i++) {
+      if (parts[i].type === 'month') lm = parseInt(parts[i].value, 10);
+      else if (parts[i].type === 'day') ld = parseInt(parts[i].value, 10);
+    }
+    if (lm && ld) return { m: lm, d: ld };
+  } catch (e) { /* 변환 불가 → 음력 판별 불가(null) */ }
+  return null;
+}
+
+// 오늘이 속한 월요일~일요일 7일(양력 날짜 + 각 날의 음력 날짜). 하루 동안 캐시합니다.
+function bdayWeekDays_(ty, tm, td) {
+  var key = ty + '-' + tm + '-' + td;
+  if (BDAY_WEEK_CACHE.key === key && BDAY_WEEK_CACHE.days) return BDAY_WEEK_CACHE.days;
+  var baseUtc = Date.UTC(ty, tm - 1, td);
+  var dow = new Date(baseUtc).getUTCDay();      // 0=일요일 … 6=토요일
+  var sinceMon = (dow + 6) % 7;                 // 월요일부터 며칠 지났나
+  var monUtc = baseUtc - sinceMon * 86400000;
+  var days = [];
+  for (var i = 0; i < 7; i++) {
+    var dt = new Date(monUtc + i * 86400000);
+    var y = dt.getUTCFullYear(), mo = dt.getUTCMonth() + 1, da = dt.getUTCDate();
+    days.push({ y: y, m: mo, d: da, lunar: bdayLunarMd_(y, mo, da), isToday: (y === ty && mo === tm && da === td) });
+  }
+  BDAY_WEEK_CACHE.key = key;
+  BDAY_WEEK_CACHE.days = days;
+  return days;
+}
+
+// birth 문자열 → 이번 주 생일 정보. todayYmd('YYYY-MM-DD')를 주면 그 날을 기준으로 계산합니다(검증용).
+function birthWeekInfo(birth, todayYmd) {
+  var raw = String(birth === null || birth === undefined ? '' : birth).trim();
+  if (!raw) return null;
+  var pv = parseBirthValue(raw);
+  var mt = String(pv.date || '').match(/(\d{4})\s*[-.\/]\s*(\d{1,2})\s*[-.\/]\s*(\d{1,2})/);
+  if (!mt) return null;
+  var bm = parseInt(mt[2], 10), bd = parseInt(mt[3], 10);
+  if (!bm || !bd || bm > 12 || bd > 31) return null;
+
+  var t = null;
+  if (todayYmd) {
+    var tm0 = String(todayYmd).match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if (tm0) t = { y: parseInt(tm0[1], 10), m: parseInt(tm0[2], 10), d: parseInt(tm0[3], 10) };
+  }
+  if (!t) t = bdaySeoulToday_();
+  var days = bdayWeekDays_(t.y, t.m, t.d);
+
+  var hit = null;
+  for (var i = 0; i < 7; i++) {
+    var w = days[i];
+    var match = pv.lunar
+      ? !!(w.lunar && w.lunar.m === bm && w.lunar.d === bd)
+      : (w.m === bm && w.d === bd);
+    if (!match) continue;
+    // 윤달이 끼어 이번 주에 같은 월·일이 두 번이면 오늘을 우선합니다.
+    if (!hit || w.isToday) hit = w;
+  }
+  if (!hit) return null;
+  return {
+    isWeek: true,
+    isToday: !!hit.isToday,
+    solarLabel: hit.m + '/' + hit.d,
+    lunar: !!pv.lunar
+  };
+}
+
 function birthSegHTML(prefix, lunar) {
   var solarOn = !lunar;
   return '<div class="birth-seg" role="radiogroup" aria-label="생년월일 양력/음력">' +
