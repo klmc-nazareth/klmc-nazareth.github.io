@@ -12,12 +12,22 @@
  *      - reactions: 찬양 좋아요·댓글           ← 좋아요 토글, 댓글 등록·삭제
  *      - content  : 연혁·규범 (앱에서 쓰지 않음 → TTL 만료로 갱신)
  *  · 캐시를 읽거나 쓰지 못해도 오류를 내지 않고 null 을 돌려줘 시트 읽기로 폴백합니다.
- *  · 캐시에 담는 것은 기존 API 가 내려주는 읽기 결과(명단·통계·찬양·반응·연혁·규범·본인 정보)뿐이며,
- *    관리자 비밀번호·인증 설정(성가대코드·세션버전)은 절대 담지 않습니다.
- *    (인증 확인은 verifyToken_ · readAuthSettings_ · hasActiveMember_ 가 매번 시트를 직접 읽습니다.)
+ *  · 캐시에 담는 것은 기존 API 가 내려주는 읽기 결과(명단·통계·찬양·반응·연혁·규범·본인 정보)와
+ *    아래 두 가지 보안 확인용 값뿐입니다.
+ *      - 세션버전 : 관리자 시트 F3:G3 의 값 하나만 별도 키(choir_v1_session_ver)에 5분 캐시
+ *      - 활동 단원 이름 목록 : members 세대(5분)에 캐시, 단원 수정·저장·삭제 때 즉시 무효화
+ *    관리자 비밀번호·성가대 코드는 절대 담지 않습니다.
+ *    (로그인 verifyChoirStep1 · loginChoir 는 기존처럼 시트에서 생년월일·성가대 코드를 직접 읽습니다.)
+ *  · ss 인자에 지연 접근 함수(spreadsheetOf_)를 넘길 수 있습니다.
+ *    캐시 히트일 때는 함수를 부르지 않아 스프레드시트를 아예 열지 않습니다.
  *  · 반응의 likedByMe 는 보는 사람마다 달라서, 캐시에는 좋아요를 누른 이름 목록(likers)을 담고
  *    응답을 만들 때 viewer 기준으로 likedByMe 를 계산합니다.
  */
+
+/** ss 가 지연 접근 함수면 지금 열어 돌려주고, 이미 스프레드시트 객체면 그대로 돌려줍니다. */
+function spreadsheetOf_(ss) {
+  return (typeof ss === 'function') ? ss() : ss;
+}
 
 /** 도메인 캐시 세대번호 (없으면 0) */
 function cacheGen_(domain) {
@@ -41,7 +51,7 @@ function cacheBumpGen_(domain) {
   } catch (e) { /* 캐시를 못 쓰면 TTL 뒤에 자동 반영 */ }
 }
 
-/** 단원 명단·통계·본인 정보 캐시 무효화 */
+/** 단원 명단·통계·본인 정보·활동 단원 이름 캐시 무효화 */
 function invalidateMemberCaches_() {
   cacheBumpGen_('members');
 }
@@ -197,6 +207,56 @@ function viewerCacheHash_(name, key) {
 }
 
 /* ==================================================================
+ *  인증 확인용 캐시 — 값 하나(세션버전)·활동 단원 이름 목록만
+ * ================================================================== */
+
+/**
+ * 관리자 시트의 '세션버전' 값만 캐시해서 돌려줍니다. (TTL CACHE_TTL_SESSION_VERSION = 5분)
+ *  · 성가대 코드·관리자 비밀번호는 절대 캐시하지 않습니다. — 캐시 키는 choir_v1_session_ver 하나.
+ *  · 캐시 미스일 때만 시트를 읽고, ss 가 없으면 그때만 getSpreadsheet_() 로 엽니다.
+ *  · 시트를 읽지 못하면 null 을 돌려줘 verifyToken_ 이 토큰을 거부합니다 (기본값으로 통과시키지 않음).
+ */
+function getSessionVersionCached_(ss) {
+  const key = CACHE_KEY_PREFIX + 'session_ver';
+  try {
+    const hit = CacheService.getScriptCache().get(key);
+    if (hit !== null && hit !== undefined && hit !== '') return String(hit);
+  } catch (e) { /* 캐시를 못 읽으면 시트에서 읽는다 */ }
+  let settings = null;
+  try {
+    const spreadsheet = spreadsheetOf_(ss) || getSpreadsheet_();
+    settings = readAuthSettings_(spreadsheet);
+  } catch (e2) {
+    return null;
+  }
+  const ver = (settings && settings.sessionVer) ? String(settings.sessionVer) : AUTH_DEFAULT_SESSION_VER;
+  try {
+    CacheService.getScriptCache().put(key, ver, CACHE_TTL_SESSION_VERSION);
+  } catch (e3) { /* 캐시를 못 쓰면 다음 요청도 시트에서 읽는다 */ }
+  return ver;
+}
+
+/**
+ * 활동 단원 이름 목록 (제적 제외) — members 세대 · 명단과 같은 TTL(5분).
+ *  · 단원 추가·수정·삭제(updateMyProfile · adminSaveMember · adminDeleteMember · registerMember) 때
+ *    invalidateMemberCaches_() 가 세대번호를 올려 즉시 무효화됩니다.
+ */
+function readActiveMemberNamesCached_(ss) {
+  const key = 'active_names_g' + cacheGen_('members');
+  const hit = cacheGetJson_(key);
+  if (hit !== null && hit !== undefined) return hit;
+  const names = readActiveMemberNames_(spreadsheetOf_(ss));
+  cachePutJson_(key, names, CACHE_TTL_MEMBERS);
+  return names;
+}
+
+/** 이름이 지금 활동 중(제적 아님) 단원인지 — hasActiveMember_ 와 같은 매칭 규칙을 캐시로 확인 */
+function hasActiveMemberCached_(ss, name) {
+  const names = readActiveMemberNamesCached_(ss);
+  return Array.isArray(names) && names.indexOf(name) >= 0;
+}
+
+/* ==================================================================
  *  도메인별 캐시 래퍼 — 캐시 미스·실패 시 기존 시트 읽기 함수로 폴백
  * ================================================================== */
 
@@ -205,7 +265,7 @@ function readMembersCached_(ss) {
   const key = 'members_g' + cacheGen_('members');
   const hit = cacheGetJson_(key);
   if (hit !== null && hit !== undefined) return hit;
-  const members = readMembers_(ss);
+  const members = readMembers_(spreadsheetOf_(ss));
   cachePutJson_(key, members, CACHE_TTL_MEMBERS);
   return members;
 }
@@ -215,7 +275,7 @@ function buildMemberStatsCached_(ss) {
   const key = 'stats_g' + cacheGen_('members');
   const hit = cacheGetJson_(key);
   if (hit !== null && hit !== undefined) return hit;
-  const stats = buildMemberStats_(ss);
+  const stats = buildMemberStats_(spreadsheetOf_(ss));
   cachePutJson_(key, stats, CACHE_TTL_MEMBERS);
   return stats;
 }
@@ -228,7 +288,7 @@ function buildMeCached_(ss, name, key) {
     const hit = cacheGetJson_(cacheName);
     if (hit !== null && hit !== undefined && hit.has) return hit.v;
   }
-  const me = buildMe_(ss, name, key);
+  const me = buildMe_(spreadsheetOf_(ss), name, key);
   if (cacheName) cachePutJson_(cacheName, { has: true, v: me }, CACHE_TTL_MEMBERS);
   return me;
 }
@@ -243,7 +303,7 @@ function isAdminCached_(ss, name, key) {
     if (hit !== null && hit !== undefined && hit.has) return !!hit.v;
   }
   let v = false;
-  try { v = isAdmin_(ss, { name: name, key: key }); } catch (e) { v = false; }
+  try { v = isAdmin_(spreadsheetOf_(ss), { name: name, key: key }); } catch (e) { v = false; }
   if (cacheName) cachePutJson_(cacheName, { has: true, v: v }, CACHE_TTL_MEMBERS);
   return v;
 }
@@ -253,7 +313,7 @@ function readWorshipsCached_(ss) {
   const key = 'worships_g' + cacheGen_('worships');
   const hit = cacheGetJson_(key);
   if (hit !== null && hit !== undefined) return hit;
-  const worships = readWorships_(ss);
+  const worships = readWorships_(spreadsheetOf_(ss));
   cachePutJson_(key, worships, CACHE_TTL_WORSHIPS);
   return worships;
 }
@@ -309,7 +369,7 @@ function readWorshipReactionsCached_(ss, viewerName) {
   const key = 'reactions_g' + cacheGen_('reactions');
   let base = cacheGetJson_(key);
   if (base === null || base === undefined) {
-    base = readWorshipReactionsBase_(ss);
+    base = readWorshipReactionsBase_(spreadsheetOf_(ss));
     cachePutJson_(key, base, CACHE_TTL_REACTIONS);
   }
   return reactionsForViewer_(base, viewerName);
@@ -320,7 +380,7 @@ function readHistoryCached_(ss) {
   const key = 'history_g' + cacheGen_('content');
   const hit = cacheGetJson_(key);
   if (hit !== null && hit !== undefined) return hit;
-  const history = readHistory_(ss);
+  const history = readHistory_(spreadsheetOf_(ss));
   cachePutJson_(key, history, CACHE_TTL_CONTENT);
   return history;
 }
@@ -330,7 +390,7 @@ function readRulesCached_(ss) {
   const key = 'rules_g' + cacheGen_('content');
   const hit = cacheGetJson_(key);
   if (hit !== null && hit !== undefined) return hit;
-  const rules = readRules_(ss);
+  const rules = readRules_(spreadsheetOf_(ss));
   cachePutJson_(key, rules, CACHE_TTL_CONTENT);
   return rules;
 }

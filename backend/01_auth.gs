@@ -337,8 +337,10 @@ function createToken_(name, key, sessionVer) {
 
 /**
  * 토큰을 풀어 서명·만료·세션버전을 확인하고 { name, key, ver } 를 돌려줍니다. 틀리면 null.
- *  · 토큰의 ver 이 지금 관리자 시트의 '세션버전'과 다르면(ver 없는 구버전 토큰 포함) 즉시 null →
+ *  · 토큰의 ver 이 지금 관리자 시트의 '세션버전'과 다르면(ver 없는 구버전 토큰 포함) null →
  *    호출부가 AUTH_REQUIRED 로 응답해 강제 로그아웃됩니다.
+ *  · 세션버전은 값 하나만 5분 캐시(getSessionVersionCached_)해서 읽습니다.
+ *    시트에서 세션버전을 올리면 최대 5분 안에 반영됩니다. (성가대코드·비밀번호는 캐시 안 함)
  */
 function verifyToken_(token, ss) {
   if (!token || typeof token !== 'string') return null;
@@ -352,8 +354,8 @@ function verifyToken_(token, ss) {
     const key = typeof body.key === 'string' ? body.key.replace(/[^0-9]/g, '') : '';
     const ver = (typeof body.ver === 'string' || typeof body.ver === 'number') ? String(body.ver).trim() : '';
     if (!ver) return null;   // 세션버전 도입 전 구버전 토큰 → 강제 로그아웃
-    const currentVer = readAuthSettings_(ss || getSpreadsheet_()).sessionVer;
-    if (ver !== currentVer) return null;
+    const currentVer = getSessionVersionCached_(ss);
+    if (!currentVer || ver !== currentVer) return null;
     if (signAuth_(body.name, body.exp, key, ver) !== body.sig) return null;
     return { name: body.name, key: key, ver: ver };
   } catch (e) {

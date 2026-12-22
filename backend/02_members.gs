@@ -82,7 +82,7 @@ function findActiveMemberByKey_(ss, name, key) {
   return null;
 }
 
-/** 이름이 현재 '활동 중'(제적 아님) 단원으로 전체_주소록에 있는지 확인합니다. */
+/** 이름이 현재 '활동 중'(제적 아님) 단원으로 전체_주소록에 있는지 확인합니다. (시트를 직접 읽음) */
 function hasActiveMember_(ss, name) {
   const values = readMasterRows_(ss);
   for (let i = 0; i < values.length; i++) {
@@ -92,6 +92,23 @@ function hasActiveMember_(ss, name) {
     if (rowName === name && status !== '제적') return true;
   }
   return false;
+}
+
+/**
+ * 전체_주소록에서 제적되지 않은 단원 이름 목록을 뽑습니다. (활동 단원 캐시용 — 08_cache.gs)
+ *  · hasActiveMember_ 와 같은 규칙: C열 이름(text_)을 지우고, O열 상태가 '제적'인 행만 뺍니다.
+ *  · 이름 순서·중복은 그대로 두며, 캐시에서는 names.indexOf(name) >= 0 으로 확인합니다.
+ */
+function readActiveMemberNames_(ss) {
+  const values = readMasterRows_(ss);
+  const names = [];
+  for (let i = 0; i < values.length; i++) {
+    const row = values[i];
+    const status = text_(row[14]);
+    if (status === '제적') continue;
+    names.push(text_(row[2]));
+  }
+  return names;
 }
 
 /**

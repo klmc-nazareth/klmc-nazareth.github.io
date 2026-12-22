@@ -394,7 +394,7 @@ function withReactionLock_(fn) {
 function reactionMember_(ss, token) {
   const auth = verifyToken_(token, ss);
   if (!auth || !auth.name) return null;
-  if (!hasActiveMember_(ss, auth.name)) return null;
+  if (!hasActiveMemberCached_(ss, auth.name)) return null;
   return auth.name;
 }
 

@@ -105,22 +105,37 @@ function getSpreadsheet_() {
 }
 
 /**
+ * 이번 실행에서 스프레드시트가 처음 필요할 때 한 번만 엽니다.
+ *  · 캐시가 모두 적중하면 이 함수를 부르지 않아 SpreadsheetApp 접근이 0회입니다.
+ *  · 08_cache.gs 의 캐시 래퍼들은 ss 자리에 이 함수를 그대로 받아, 캐시 미스 때만 부릅니다.
+ */
+function lazySpreadsheet_() {
+  let opened = null;
+  return function () {
+    if (!opened) opened = getSpreadsheet_();
+    return opened;
+  };
+}
+
+/**
  * 세션 토큰을 확인하고 수첩 데이터를 돌려줍니다.
  * 토큰이 없거나 서명·만료가 틀리면 AUTH_REQUIRED, 제적으로 바뀐 단원도 차단합니다.
+ *  · 세션버전(5분 캐시)·활동 단원 이름 목록(members 세대 5분 캐시)까지 적중하면
+ *    스프레드시트를 전혀 읽지 않습니다. 단원 수정·저장·삭제 때는 활동 단원 캐시가 즉시 무효화됩니다.
  * @param {string} token  loginChoir 가 돌려준 토큰
  * @return {Object} 수첩 데이터(ok:true) 또는 { ok:false, error:{ code, detail } }
  */
 function getChoirData(token) {
   try {
-    const auth = verifyToken_(token);
+    const ss = lazySpreadsheet_();
+    const auth = verifyToken_(token, ss);
     if (!auth) {
       return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '로그인이 필요합니다.' } };
     }
     const memberName = auth.name;
 
-    const ss = getSpreadsheet_();
-    // 토큰이 유효해도 지금 활동 중인 단원인지 다시 확인합니다 (중도 제적 시 즉시 차단).
-    if (!hasActiveMember_(ss, memberName)) {
+    // 토큰이 유효해도 지금 활동 중인 단원인지 다시 확인합니다 (중도 제적 시 차단).
+    if (!hasActiveMemberCached_(ss, memberName)) {
       return { ok: false, error: { code: 'AUTH_REQUIRED', detail: '활동 중인 단원 정보를 찾을 수 없습니다. 다시 로그인해 주세요.' } };
     }
 

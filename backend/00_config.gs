@@ -26,8 +26,8 @@
  *  · 잘못된 입력이 AUTH_MAX_FAILS 회 연속되면 AUTH_LOCK_SECONDS 동안 잠깁니다. (1·2단계 공유)
  *  · 성공하면 서명된 세션 토큰을 돌려주고, 이후 getChoirData(token) 로만 데이터를 엽니다.
  *  · 세션 토큰 서명에 관리자 시트의 '세션버전'(기본 '1')이 들어갑니다.
- *    시트의 세션버전 숫자만 올리면(예: 1 → 2) 예전 토큰이 모두 즉시 무효(AUTH_REQUIRED)되어
- *    전원 강제 로그아웃됩니다.
+ *    시트의 세션버전 숫자만 올리면(예: 1 → 2) 예전 토큰이 모두 무효(AUTH_REQUIRED)되어
+ *    전원 강제 로그아웃됩니다. (세션버전 값은 5분 캐시하므로 시트에서 바꾼 뒤 최대 5분 안에 반영)
  *  · 관리자 시트 설정 영역 F1:G3 (기존 A~D 관리자 목록과 분리):
  *      F1:G1 머리글(설정항목/값) · F2:G2 '성가대코드' · F3:G3 '세션버전'
  *
@@ -171,7 +171,8 @@ const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
  *   · 캐시를 읽거나 쓰지 못하면 조용히 기존 시트 읽기로 폴백합니다. */
 const CACHE_KEY_PREFIX = 'choir_v1_';
 const CACHE_CHUNK_BYTES = 80 * 1024;          // 청크 하나 최대 크기(UTF-8 바이트) — 캐시 한도 100KB보다 작게
-const CACHE_TTL_MEMBERS = 300;                // 명단·통계·본인 정보·관리자 여부 5분
+const CACHE_TTL_MEMBERS = 300;                // 명단·통계·본인 정보·관리자 여부·활동 단원 이름 5분
+const CACHE_TTL_SESSION_VERSION = 300;        // 관리자 시트 '세션버전' 값 하나만 5분 (성가대코드·비밀번호는 캐시 안 함)
 const CACHE_TTL_WORSHIPS = 600;               // 찬양 목록 10분
 const CACHE_TTL_REACTIONS = 300;              // 찬양 반응 5분 (좋아요·댓글 쓰기 때 즉시 무효화)
 const CACHE_TTL_CONTENT = 600;                // 연혁·규범 10분
