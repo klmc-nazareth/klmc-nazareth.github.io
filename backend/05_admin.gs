@@ -361,6 +361,8 @@ function adminSaveMember(token, adminPassword, rowIndex, member, photoDataUrl) {
         sh.getRange(targetRow, 1).setNumberFormat('0');
       } catch (e) { /* 서식을 못 넣어도 저장에는 지장 없음 */ }
 
+      invalidateMemberCaches_();   // 명단·통계·본인 정보 캐시 즉시 무효화
+
       const savedMember = {
         rowIndex: targetRow, no: nextNo, group: v.group, name: v.name, duty: v.duty, part: v.part,
         pos: v.pos, birth: v.birth, joined: v.joined, phone: v.phone, home: v.home, addr: v.addr,
@@ -408,6 +410,7 @@ function adminDeleteMember(token, adminPassword, rowIndex, name) {
         return { ok: false, error: { code: 'ROW_CHANGED', detail: '행의 이름이 일치하지 않아 삭제하지 않았어요. 새로고침 후 다시 시도해 주세요.' } };
       }
       sh.deleteRow(idx);
+      invalidateMemberCaches_();   // 명단·통계·본인 정보 캐시 즉시 무효화
       return {
         ok: true, deleted: true, rowIndex: idx,
         members: adminMembersPayload_(ss), worships: adminWorshipsPayload_(ss)
@@ -534,6 +537,8 @@ function adminSaveWorship(token, adminPassword, rowIndex, worship) {
         sh.getRange(targetRow, 1, 1, WORSHIP_COLUMNS).setNumberFormat('@');
       } catch (e) { /* 서식 무시 */ }
 
+      invalidateWorshipCaches_();   // 찬양 목록 캐시 즉시 무효화
+
       const savedWorship = {
         rowIndex: targetRow, date: v.date, kind: v.kind, title: v.title,
         song: v.song, composer: v.composer, source: v.source, originDate: v.originDate,
@@ -581,6 +586,7 @@ function adminDeleteWorship(token, adminPassword, rowIndex, date, title) {
         return { ok: false, error: { code: 'ROW_CHANGED', detail: '행의 내용이 일치하지 않아 삭제하지 않았어요. 새로고침 후 다시 시도해 주세요.' } };
       }
       sh.deleteRow(idx);
+      invalidateWorshipCaches_();   // 찬양 목록 캐시 즉시 무효화
       return {
         ok: true, deleted: true, rowIndex: idx,
         members: adminMembersPayload_(ss), worships: adminWorshipsPayload_(ss)

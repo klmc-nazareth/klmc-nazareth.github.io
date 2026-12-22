@@ -22,7 +22,7 @@
 | `frontend/scripts/` | 화면 동작(JS) 11개 파일 — 빌드 없이 그대로 여는 일반 스크립트 |
 | `frontend/manifest.webmanifest` · `frontend/sw.js` | PWA 매니페스트와 서비스워커. 정적 셸(HTML·CSS·JS·아이콘·매니페스트)만 캐시하고 Apps Script API 응답·외부 요청은 캐시하지 않음 |
 | `frontend/assets/` | 카카오톡 공유용 OG 썸네일(`og-image.png`, 1200×630), 파비콘·애플 터치 아이콘·PWA 아이콘, 광림교회 공식 로고(`klmc-logo.png`, www.klmc.church 제공) |
-| `backend/*.gs` | Google Apps Script 서버 코드 9개 파일(아래 [백엔드 파일 구성](#백엔드-파일-구성) 참고) — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.year`·`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
+| `backend/*.gs` | Google Apps Script 서버 코드 10개 파일(아래 [백엔드 파일 구성](#백엔드-파일-구성) 참고) — 2단계 자체 인증(1단계 이름+휴대폰 뒤 4자리+생년월일 → 2단계 성가대 코드, 세션버전 기반 강제 로그아웃)을 통과한 뒤 시트에서 명단·연혁·규범·찬양·공지·찬양 반응(좋아요·댓글)·본인 정보(`me`)·단원 집계 통계(`stats.year`·`stats.members`)를 읽어 `getChoirData(token)` 로 돌려줌. `doGet`/`doPost` JSON API(`verifyChoirStep1`·`login`·`data`·`toggleWorshipLike`·`addWorshipComment`·`deleteWorshipComment`·`updateMyProfile`·`updateMyPhoto`·`adminVerify`·`adminGetAll`·`adminSaveMember`·`adminDeleteMember`·`adminSaveWorship`·`adminDeleteWorship`) |
 | `backend/Index.html` | Google Apps Script HTML 파일(`Index.html`)의 원본 — Apps Script `/exec` 직접 접속 시 `https://klmc-nazareth.github.io/`로 안내·이동하는 가벼운 리다이렉트 페이지. **화면 원본은 `frontend/`**이므로 화면을 고칠 때 이 파일을 동기화하거나 Apps Script를 다시 배포할 필요가 없습니다 |
 
 ## 프론트엔드 파일 구성
@@ -70,10 +70,19 @@
 | `05_admin.gs` | 관리자 인증, 단원·찬양 추가·수정·삭제 |
 | `06_content.gs` | 연혁·규범 읽기 |
 | `07_sheet_menu.gs` | 시트 상단 메뉴, 신규 단원 등록 |
+| `08_cache.gs` | 읽기 응답 캐시(`CacheService.getScriptCache`)·80KB 청크 분할·세대번호 무효화 |
 | `99_api.gs` | `doGet`·`doPost` 요청 처리, `getChoirData` 응답 조립, 공통 함수(주소 정리·값 정리·잠금·오류 안내) |
 
 - 파일이 읽히는 순서에 기대지 않도록, 다른 파일의 값을 쓰는 최상위 `const`는 `00_config.gs`에만 둡니다.
 - 같은 이름의 함수·상수를 두 파일에 만들지 않습니다.
+
+## 동시 접속 대비 (서버 캐시 · 화면 자동 재시도)
+
+- **서버 응답 캐시 (`08_cache.gs`)** — Apps Script 는 계정당 동시 실행이 30개로 제한됩니다. 주일 직후 100명이 몰려도 버틸 수 있도록 시트를 매번 읽지 않고 읽기 결과(명단·통계·본인 정보·찬양 목록·찬양 반응·연혁·규범·관리자 여부)를 스크립트 캐시에 담아 둡니다. `CacheService` 값 하나의 한도가 100KB라서, JSON 이 80KB(UTF-8)를 넘으면 청크(`meta` + `0`, `1`, … 키)로 나눠 저장합니다. 캐시를 못 읽거나 못 쓰면 오류 없이 기존 시트 읽기로 폴백합니다.
+  - TTL: 명단·통계·본인 정보·관리자 여부 5분(`CACHE_TTL_MEMBERS`), 찬양 목록 10분(`CACHE_TTL_WORSHIPS`), 찬양 반응 5분(`CACHE_TTL_REACTIONS`), 연혁·규범 10분(`CACHE_TTL_CONTENT`).
+  - **즉시 무효화**: 내 정보 수정·관리자 단원 저장/삭제·시트 메뉴 단원 등록 → `members` 세대번호 +1 (명단·통계·본인 정보), 관리자 찬양 저장/삭제·빈 제목 채우기 → `worships` +1, 좋아요·댓글 등록/삭제 → `reactions` +1. 세대번호가 캐시 키 이름에 들어가 이전 세대 캐시는 바로 안 보입니다.
+  - **인증은 캐시하지 않습니다**: 토큰 검증·세션버전·성가대 코드·생년월일 비교·활동 단원(`hasActiveMember_`) 확인은 매번 시트를 직접 읽습니다. 관리자 비밀번호도 캐시에 담지 않습니다.
+- **화면 자동 재시도 (`frontend/scripts/api.js`)** — `action:'data'` 같은 읽기 요청이 네트워크 오류, HTTP 429/500/502/503/504, Apps Script 과부하 응답(`too many scripts`, `Service invoked too many times`, `timeout`, `busy` 등)을 받으면 0.5~1.2초 → 1.2~2.5초(랜덤 지터) 쉬었다가 최대 2회 더 보냅니다. 쓰기 요청(좋아요·댓글·정보 수정·관리자 저장/삭제·로그인)과 비즈니스 오류(`AUTH_REQUIRED`·`AUTH_FAILED`·`AUTH_LOCKED`·`CODE_REQUIRED`·`SESSION_EXPIRED` 등)는 재시도하지 않습니다. 같은 읽기 요청이 진행 중이면 새 요청을 보내지 않고 결과를 함께 기다립니다.
 
 ## 설정 한곳에 모으기 (`APP_CONFIG` · `CONFIG`)
 

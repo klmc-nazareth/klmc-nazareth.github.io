@@ -162,6 +162,21 @@ const WORSHIP_TITLE_FALLBACK = '찬양 영상';   // 제목을 가져오지 못�
 const YT_TITLE_CACHE_PREFIX = 'choir_yt_title_';
 const YT_TITLE_CACHE_SECONDS = 21600;         // 유튜브 제목 캐시 6시간
 
+/* ── 읽기 응답 캐시 (CacheService.getScriptCache) ────────────────────
+ *  주일 직후처럼 동시 접속이 몰릴 때 Apps Script 동시 실행(계정당 30개) 한도를 줄이려고
+ *  시트를 매번 읽지 않고 읽기 결과를 스크립트 캐시에 담아 둡니다. (08_cache.gs)
+ *   · CacheService 는 값 하나당 100KB 한도라, 큰 응답(명단·찬양)은 UTF-8 80KB 이하 청크로 나눠
+ *     meta + 청크 키로 저장합니다.
+ *   · 시트를 쓰는 경로는 해당 세대번호(_gen)를 올려 그 도메인 캐시를 즉시 비웁니다.
+ *   · 캐시를 읽거나 쓰지 못하면 조용히 기존 시트 읽기로 폴백합니다. */
+const CACHE_KEY_PREFIX = 'choir_v1_';
+const CACHE_CHUNK_BYTES = 80 * 1024;          // 청크 하나 최대 크기(UTF-8 바이트) — 캐시 한도 100KB보다 작게
+const CACHE_TTL_MEMBERS = 300;                // 명단·통계·본인 정보·관리자 여부 5분
+const CACHE_TTL_WORSHIPS = 600;               // 찬양 목록 10분
+const CACHE_TTL_REACTIONS = 300;              // 찬양 반응 5분 (좋아요·댓글 쓰기 때 즉시 무효화)
+const CACHE_TTL_CONTENT = 600;                // 연혁·규범 10분
+const CACHE_GEN_TTL = 21600;                  // 세대번호 보관 6시간 (항목 TTL보다 길게)
+
 const ADMIN_COLUMNS = 4;                       // 관리자 A~D
 const ADMIN_HEADER = ['이름', '휴대폰(선택)', '비밀번호', '비고'];
 const ADMIN_LOCK_MS = 5000;                    // 관리자 쓰기 잠금 대기(ms)

@@ -138,7 +138,7 @@ function getChoirData(token) {
  * @return {Object}
  */
 function buildChoirPayload_(ss, memberName, token, tokenKey) {
-  const members = readMembers_(ss);
+  const members = readMembersCached_(ss);
   const warnings = [];
   const key = tokenKey ? String(tokenKey) : '';
 
@@ -147,7 +147,7 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
   let me = null;
   if (key) {
     try {
-      me = buildMe_(ss, memberName, key);
+      me = buildMeCached_(ss, memberName, key);
     } catch (e) {
       warnings.push('내 정보를 읽지 못했습니다 (' + errText_(e) + ')');
     }
@@ -158,22 +158,22 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
   let worships = [];
   let worshipReactions = {};
   try {
-    history = readHistory_(ss);
+    history = readHistoryCached_(ss);
   } catch (e) {
     warnings.push('나사렛_연혁 시트를 읽지 못했습니다 (' + errText_(e) + ')');
   }
   try {
-    rules = readRules_(ss);
+    rules = readRulesCached_(ss);
   } catch (e) {
     warnings.push('나사렛_규범 시트를 읽지 못했습니다 (' + errText_(e) + ')');
   }
   try {
-    worships = readWorships_(ss);
+    worships = readWorshipsCached_(ss);
   } catch (e) {
     warnings.push('찬양_공지 시트를 읽지 못했습니다 (' + errText_(e) + ')');
   }
   try {
-    worshipReactions = readWorshipReactions_(ss, memberName);
+    worshipReactions = readWorshipReactionsCached_(ss, memberName);
   } catch (e) {
     warnings.push('찬양_반응 시트를 읽지 못했습니다 (' + errText_(e) + ')');
   }
@@ -182,14 +182,14 @@ function buildChoirPayload_(ss, memberName, token, tokenKey) {
   // key 없는 예전 토큰은 동명이인을 가릴 수 없으므로 false 입니다.
   let isAdmin = false;
   if (key) {
-    try { isAdmin = isAdmin_(ss, { name: memberName, key: key }); } catch (e) { isAdmin = false; }
+    try { isAdmin = isAdminCached_(ss, memberName, key); } catch (e) { isAdmin = false; }
   }
 
   // 단원 통계 (집계값만 — 생년월일·전화번호 원문은 담지 않습니다).
   // year 는 나이대·입단 연차의 기준 연도(STATS_YEAR)로, 화면이 같은 기준을 쓰도록 함께 내려보냅니다.
   let stats = null;
   try {
-    stats = { year: STATS_YEAR, members: buildMemberStats_(ss) };
+    stats = { year: STATS_YEAR, members: buildMemberStatsCached_(ss) };
   } catch (e) {
     warnings.push('단원 통계를 계산하지 못했습니다 (' + errText_(e) + ')');
   }

@@ -56,6 +56,7 @@ function fillEmptyWorshipTitles() {
 
   let msg = filled ? filled + '곡의 찬양제목을 채웠습니다.' : '채울 찬양제목이 없습니다.';
   if (failed) msg += ' (' + failed + '곡은 제목을 가져오지 못했습니다)'; 
+  if (filled) invalidateWorshipCaches_();   // 찬양 목록 캐시 즉시 무효화
   ss.toast(msg, '🎵 빈 찬양제목 채우기', 5);
 }
 
@@ -145,6 +146,7 @@ function registerMember() {
   }
   record[MASTER_COLUMNS - 1] = status;   // 상태
   target.setValues([record]);
+  invalidateMemberCaches_();   // 명단·통계·본인 정보 캐시 즉시 무효화
 
   // 이전 행의 서식을 복사해 표 모양을 유지하고, 날짜·전화 열은 텍스트 서식으로 되돌립니다.
   if (lastRow >= 2) {

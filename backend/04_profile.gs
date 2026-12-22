@@ -176,6 +176,9 @@ function updateMyProfile(token, fields, photoDataUrl) {
         sh.getRange(rowNo, EDITED_COL).setNumberFormat('@').setValue(now);
       });
 
+      // 명단·통계·본인 정보 캐시를 즉시 비웁니다. (다음 조회부터 시트에서 새로 읽음)
+      invalidateMemberCaches_();
+
       // 4) 휴대폰이 바뀌었으면 key 가 바뀌므로 새 토큰을 발급
       const newKey = cleaned.values.phone !== undefined
         ? cleaned.values.phone.replace(/[^0-9]/g, '') : auth.key;

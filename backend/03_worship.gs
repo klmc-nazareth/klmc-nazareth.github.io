@@ -443,6 +443,7 @@ function toggleWorshipLike(token, key) {
         liked = true;
         names[memberName] = true;
       }
+      invalidateReactionCaches_();   // 반응 캐시 즉시 무효화
       return { ok: true, key: cleanKey, liked: liked, likeCount: Object.keys(names).length };
     });
   } catch (err) {
@@ -480,6 +481,7 @@ function addWorshipComment(token, key, textArg) {
       rows.forEach(function (r) {
         if (r.key === cleanKey && r.kind === REACTION_KIND_COMMENT) count++;
       });
+      invalidateReactionCaches_();   // 반응 캐시 즉시 무효화
       return { ok: true, key: cleanKey, comment: { id: id, name: memberName, text: body, at: at }, commentCount: count };
     });
   } catch (err) {
@@ -516,6 +518,7 @@ function deleteWorshipComment(token, id) {
       rows.forEach(function (r) {
         if (r.key === target.key && r.kind === REACTION_KIND_COMMENT && r.id !== cleanId) count++;
       });
+      invalidateReactionCaches_();   // 반응 캐시 즉시 무효화
       return { ok: true, id: cleanId, commentCount: count };
     });
   } catch (err) {
