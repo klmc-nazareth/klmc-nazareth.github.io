@@ -41,17 +41,18 @@
 
 | 순서 | `scripts/` | 내용 |
 | --- | --- | --- |
-| 1 | `config.js` | `APP_CONFIG`와 브랜드 문구 반영 |
-| 2 | `state.js` | 공용 상태·DOM 참조·공통 도우미 |
-| 3 | `api.js` | Apps Script API 호출·토큰 보관·불러오기/새로고침 |
-| 4 | `auth.js` | 2단계 로그인·로그아웃·화면 전환 |
-| 5 | `directory.js` | 명단·검색·연혁·규범·단원 상세 모달·사진 확대 |
-| 6 | `family.js` | 가족 관계 파싱·관계 그래프 |
-| 7 | `worship.js` | 찬양·공지 목록과 상세 모달·좋아요/댓글 |
-| 8 | `edit.js` | 내 정보 수정 |
-| 9 | `stats.js` | 통계 화면·항목별 단원 명단 드릴다운 |
-| 10 | `admin.js` | 단원·찬양 관리자 화면 |
-| 11 | `main.js` | 화면 그리기·이벤트 연결·앱 시작·PWA 안내 (반드시 마지막) |
+| 1 | `config.js` | `APP_CONFIG`(기능 켜기/끄기 `features` 포함)와 브랜드 문구 반영 |
+| 2 | `analytics.js` | GA4 이벤트 공통 래퍼(`gaTrack`·`gaSetUser`)·개인정보 차단 허용 목록·전화/문자 클릭 집계 |
+| 3 | `state.js` | 공용 상태·DOM 참조·공통 도우미 |
+| 4 | `api.js` | Apps Script API 호출·토큰 보관·불러오기/새로고침 |
+| 5 | `auth.js` | 2단계 로그인·로그아웃·화면 전환 |
+| 6 | `directory.js` | 명단·검색·연혁·규범·단원 상세 모달·사진 확대 |
+| 7 | `family.js` | 가족 관계 파싱·관계 그래프 |
+| 8 | `worship.js` | 찬양·공지 목록과 상세 모달·좋아요/댓글 (현재 탭 비활성화) |
+| 9 | `edit.js` | 내 정보 수정 |
+| 10 | `stats.js` | 통계 화면·항목별 단원 명단 드릴다운 |
+| 11 | `admin.js` | 단원·찬양 관리자 화면 (찬양 관리 서브탭 비활성화) |
+| 12 | `main.js` | 화면 그리기·이벤트 연결·앱 시작·PWA 안내 (반드시 마지막) |
 
 - **CSS·JS를 고쳐 배포할 때**: `index.html`의 `?v=` 값(전부)과 `sw.js`의 `ASSET_VERSION`을 같은 새 값으로 올립니다. 예전 파일과 새 파일이 섞이는 것을 막아 줍니다.
 - **파일을 추가할 때**: `index.html`의 연결 목록과 `sw.js`의 `STYLES`/`SCRIPTS`에 함께 넣습니다.
@@ -181,6 +182,8 @@ const CONFIG_DEFAULTS = {
 카카오톡에 매주 올라오는 성가대 공지와 주일 찬양곡 유튜브 링크(연습·예배 실황)를 `찬양_공지` 시트 탭에 표로 적어 두면
 웹앱 상단의 **찬양·공지** 탭에 최신 날짜 순으로 보입니다.
 
+> **현재 비활성화**: 상단 `찬양·공지` 탭은 지금 쓰지 않아 숨겨 두었습니다(`frontend/scripts/config.js`의 `APP_CONFIG.features.worshipTab: false`). 코드·시트·서버 API는 그대로 있으며, 값을 `true`로 바꾸면 임원 탭 바로 옆에 다시 나타납니다. 관리자 페이지의 `찬양·공지 관리` 서브탭도 같은 이유로 숨겼습니다(`APP_CONFIG.features.worshipAdmin: false`). 통계의 `찬양` 서브탭은 그대로 동작합니다.
+
 | 열 | 내용 |
 | --- | --- |
 | A | 날짜 (`2026-12-20` 처럼 `YYYY-MM-DD`) |
@@ -283,7 +286,7 @@ const CONFIG_DEFAULTS = {
 
 - **우측 상단 햄버거(`≡`) 메뉴**: 상단 헤더의 총 인원 배지 옆에 있습니다. 누르면 드롭다운 메뉴가 열리고(바깥 클릭 또는 Esc로 닫힘) 위에서부터 `내 정보 수정` → `통계` → `새로고침` → (`getChoirData` 응답의 `isAdmin === true` 인 관리자에게만) `관리자 페이지` 순서입니다. 일반 단원·key 없는 예전 토큰에게는 `관리자 페이지`가 보이지 않습니다. 상단 탭 바 맨 끝은 `규범`이고, 예전 `수정` 탭은 이 메뉴의 `내 정보 수정`으로 옮겼습니다.
 - **관리자 비밀번호 모달**: `관리자 페이지`를 누르면 비밀번호 입력 모달이 뜹니다. 서버 `adminVerify` 를 통과해야 관리자 화면이 열립니다. 입력한 비밀번호는 **메모리에만 잠깐 보관**하고 `localStorage` 에는 저장하지 않습니다(새로고침·나가기·로그아웃 시 초기화). 틀리면 `관리자 비밀번호가 맞지 않아요.` 안내.
-- **관리자 화면** (모바일 390px 기준): 상단 헤더(`관리자 페이지` · `나가기`) + 서브탭 `단원 관리` | `찬양·공지 관리`.
+- **관리자 화면** (모바일 390px 기준): 상단 헤더(`관리자 페이지` · `나가기`) + 서브탭 `단원 관리` | `찬양·공지 관리`(현재 숨김 — `APP_CONFIG.features.worshipAdmin`).
   - **단원 관리**: 검색창(이름·그룹·상태 등) + 상태 필터 칩(`전체`/`활동`/`비활동`/`제적`) + `+ 단원 추가`. 단원을 누르면 편집 폼이 열려 그룹·이름·직분·파트·**성별(`미지정`/`남`/`여`, Q열)**·직책·생년월일(양력/음력 토글)·입단일·휴대폰·자택전화·주소·가족·이메일·사진 바꾸기·**상태 select(`활동`/`비활동`/`제적`)** 를 고칩니다. `저장` + 빨간 `완전 삭제`(시트 행을 `deleteRow`로 완전히 삭제, 2단계 확인).
   - **찬양·공지 관리**: 검색창 + `+ 찬양 추가`. 찬양을 누르면 편집 폼이 열려 날짜 · 구분(`주일오전`/`주일오후`/`특별찬양`) · 연습 링크 · **곡명** · **작곡가** · **출처** · **원본일자** · **원문 제목 (참고)** · 실황 링크 · 공지를 고칩니다. 곡명을 비워 두고 원문 제목이 있으면 저장할 때 자동으로 나눠 채우고(사용자가 적은 값 우선), 원문 제목을 비우고 유튜브 링크를 넣으면 oEmbed로 제목을 가져와 채운 뒤 곡명을 자동 분리합니다. 목록 카드에는 곡명과 그 아래 `작곡가 · 출처` 줄이 보입니다. `저장` + 빨간 `삭제`(2단계 확인 후 `deleteRow`). 새 찬양은 날짜 내림차순이 유지되는 위치에 자동 삽입됩니다.
   - 저장·삭제 응답에 최신 `members`·`worships`(각 행 `rowIndex` 포함)가 함께 와서 목록이 바로 갱신되고, 변경이 있으면 관리자 화면을 나갈 때 일반 목록(`getChoirData`)도 자동으로 새로고침됩니다.
@@ -373,14 +376,41 @@ const CONFIG_DEFAULTS = {
   - 아이폰·아이패드 Safari → `하단 공유(⬆️) → ‘홈 화면에 추가’` 2단계 안내
   - 이미 standalone(앱)으로 열렸거나 `7일간 보지 않기`/오늘 하루 닫기 기록이 있으면 띄우지 않습니다.
 
-## 운영지표 (GA4 방문·탭 전환 통계)
+## 운영지표 (GA4 사용자 패턴 분석)
 
-방문 수와 탭별 이용 현황을 보기 위해 Google Analytics 4(속성 `klmc-nazareth`)를 붙였습니다. `frontend/index.html`에만 적용됩니다(Apps Script의 `Index.html`은 리다이렉트 페이지뿐).
+방문 수와 이용 패턴을 보기 위해 Google Analytics 4(속성 `klmc-nazareth`)를 붙였습니다. `frontend/index.html`에만 적용됩니다(Apps Script의 `Index.html`은 리다이렉트 페이지뿐).
 
-- **측정 ID**: `G-DCDQTQLKR7` — `<head>` 의 gtag.js 스니펫(`anonymize_ip: true` 포함)이 `config`를 보내 페이지 방문(`page_view`)을 기록합니다.
-- **`tab_view` 이벤트**: 로그인 직후 첫 탭이 열릴 때 1회, 이후 탭을 바꿀 때마다 `{ tab_key, tab_label }`를 보냅니다(예: `tab_key: "exec"`, `tab_label: "임원"`). 햄버거 메뉴의 `내 정보 수정`을 열 때도 `{ tab_key: "edit", tab_label: "내 정보 수정" }`을, `통계`를 열 때 `{ tab_key: "stats", tab_label: "통계" }`를 보냅니다.
-- **개인정보 미수집**: 단원 이름·전화번호·검색어·주소·수정 입력값 등 개인정보는 절대 GA4 이벤트로 보내지 않습니다. 이벤트에는 탭 키와 탭 이름만 담습니다.
-- gtag.js가 로드되지 않아도(`typeof window.gtag === 'function'` 확인) 화면 동작에는 지장이 없습니다.
+- **측정 ID**: `G-DCDQTQLKR7` — `<head>` 의 gtag.js 스니펫이 첫 `page_view`(로그인 화면 포함)를 기록합니다.
+- **공통 래퍼**: 모든 이벤트는 `frontend/scripts/analytics.js`의 `gaTrack(이름, 항목)`만 거칩니다. `GA_EVENTS`·`GA_PARAMS` 허용 목록에 없는 이벤트·항목은 버리고, 문자열은 40자(`page_location`은 100자)로 자르며, 숫자가 7자리 이상 이어지는 값(전화번호·생년월일처럼 보이는 값)은 버립니다. 새 이벤트를 추가할 때는 허용 목록부터 넣습니다.
+- **개인정보 미수집**: 단원 이름·전화번호·생년월일·주소·검색어·수정 입력값·토큰은 절대 보내지 않습니다. `user_id`도 쓰지 않습니다.
+- **디버그**: 주소 끝에 `?ga_debug=1`을 붙이면 `debug_mode`로 보내 GA4 관리 → DebugView에서 실시간으로 보이고, 브라우저 콘솔에도 `[GA]`로 찍힙니다.
+- gtag.js가 로드되지 않아도 화면 동작에는 지장이 없습니다.
+
+**사용자 속성** (`gaSetUser`): `part`(본인 파트, 예: `테너1`), `is_admin`(`y`/`n`), `display_mode`(`app`=홈 화면 앱 / `browser`), `browser_ctx`(`kakaotalk`·`naver`·`instagram`·`line`·`facebook`·`normal`), `app_version`(자산 버전 `?v=`).
+
+**이벤트**
+
+| 이벤트 | 언제 | 항목 |
+| --- | --- | --- |
+| `tab_view` + `page_view` | 로그인 직후 첫 탭, 탭 전환, `내 정보 수정`·`통계` 열기 | `tab_key`, `tab_label` / `page_title`, `page_location`(`…/?tab=키` 가상 주소) |
+| `login_step1` | 1단계(본인 확인) 응답 | `result`(`ok`·`auth_failed`·`auth_locked`·`auth_invalid_input`·`network`…), `attempts_left` |
+| `login` | 2단계(성가대 코드) 응답 | `method`(`choir_code`), `result`, `attempts_left` |
+| `auto_login` | 저장된 로그인으로 앱을 열 때 | `result`(`ok`·`auth_required`…) |
+| `logout` | 로그아웃 | — |
+| `data_load` | 앱 시작 시 명단 불러오기 | `source`(`boot`), `result`, `ms`(걸린 시간) |
+| `refresh` | 메뉴의 새로고침 | `tab_key`, `result`, `ms` |
+| `app_error` | 오류 화면 표시 | `error_code` |
+| `search` | 검색 입력이 1.2초 멈출 때 1회 | `tab_key`, `query_len`(글자 수), `result_count` — 검색어는 보내지 않음 |
+| `member_open` | 단원 상세 모달 열기 | `source`(`list`·`search`·`family`·`stats`), `tab_key` |
+| `contact_click` | 전화·문자 버튼 | `method`(`tel`·`sms`), `context`(`card`·`modal`), `tab_key` |
+| `photo_view` | 단원 사진 확대 | — |
+| `menu_open` | 햄버거 메뉴 열기 | `tab_key` |
+| `stats_tab` / `stats_scope` / `stats_drill` | 통계 서브탭·범위 전환·항목별 명단 | `tab_key` / `scope` / `kind`, `scope`, `item`(예: `30대`, `소프라노1`) |
+| `photo_select` / `profile_save` | 내 정보 수정에서 사진 고르기 / 저장 | `result`, `with_photo`(`y`/`n`) |
+| `admin_open` | 관리자 비밀번호 확인 | `result` |
+| `install_prompt_shown` / `install_click` / `install_result` / `app_installed` / `pwa_dismiss` | 홈 화면 설치 안내 | `ua_kind`, `method`(`one_tap`·`guide` / `today`·`week`), `outcome`(`accepted`·`dismissed`) |
+
+**GA4 관리 화면에서 한 번 해야 할 일**: 관리 → 맞춤 정의에서 위 항목을 맞춤 측정기준으로 등록해야 보고서·탐색에 나옵니다. 이벤트 범위: `tab_key` `tab_label` `result` `error_code` `method` `source` `context` `kind` `scope` `item` `ua_kind` `outcome` `with_photo`, 맞춤 측정항목: `ms` `query_len` `result_count` `attempts_left`, 사용자 범위: `part` `is_admin` `display_mode` `browser_ctx` `app_version`. 등록한 날부터 집계됩니다.
 
 ## 주의
 

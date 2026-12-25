@@ -6,10 +6,10 @@
  *  · 같은 출처(klmc-nazareth.github.io)의 정적 셸(HTML·CSS·JS·아이콘·매니페스트)만 다룹니다.
  *  · POST 요청(로그인·데이터 API)은 그대로 네트워크로 보냅니다.
  */
-const ASSET_VERSION = '20261222b';          // index.html 의 ?v= 값과 항상 같게 맞춥니다
+const ASSET_VERSION = '20261225b';          // index.html 의 ?v= 값과 항상 같게 맞춥니다
 const CACHE_NAME = 'nasaret-shell-v2-' + ASSET_VERSION;
 const STYLES = ['edit', 'base', 'directory', 'worship', 'modals', 'admin', 'stats'];
-const SCRIPTS = ['config', 'state', 'api', 'auth', 'directory', 'family', 'worship', 'edit', 'stats', 'admin', 'main'];
+const SCRIPTS = ['config', 'analytics', 'state', 'api', 'auth', 'directory', 'family', 'worship', 'edit', 'stats', 'admin', 'main'];
 const SHELL = [
   './',
   './index.html',

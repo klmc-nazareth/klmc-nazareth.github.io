@@ -79,6 +79,7 @@ function submitAdminPass(e) {
   if (elAdmPassBtn) { elAdmPassBtn.disabled = true; elAdmPassBtn.textContent = '확인 중…'; }
   setAdminPassErr('');
   apiPost({ action: 'adminVerify', token: getSavedToken(), adminPassword: pw }, function (res) {
+    gaTrack('admin_open', { result: (res && res.ok) ? 'ok' : gaCode(res) });
     if (elAdmPassBtn) { elAdmPassBtn.disabled = false; elAdmPassBtn.textContent = '확인'; }
     if (res && res.ok) {
       adminState.password = pw;   // 메모리에만 잠시 보관 (localStorage 저장 금지)
@@ -183,8 +184,12 @@ function adminTodayStr() {
 }
 function renderAdmin(keepScroll) {
   if (!elAdm) return;
+  // '찬양·공지 관리'는 APP_CONFIG.features.worshipAdmin 이 true일 때만 보입니다. (지금은 꺼 둠)
+  var worshipAdminOn = featureOn('worshipAdmin');
+  if (!worshipAdminOn && adminState.tab === 'worships') { adminState.tab = 'members'; adminState.mode = 'list'; adminState.form = null; }
   var tabs = elAdm.querySelectorAll('[data-adm-tab]');
   for (var i = 0; i < tabs.length; i++) {
+    if (tabs[i].getAttribute('data-adm-tab') === 'worships') tabs[i].hidden = !worshipAdminOn;
     var on = tabs[i].getAttribute('data-adm-tab') === adminState.tab;
     tabs[i].classList.toggle('on', on);
     tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');

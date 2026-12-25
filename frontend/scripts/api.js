@@ -197,7 +197,9 @@ function refresh() {
   refreshing = true;
   elRefresh.classList.add('on');
   elRefresh.disabled = true;
+  var gaT0 = gaNow();
   callData(getSavedToken(), function (res) {
+      gaTrack('refresh', { tab_key: state.tab, result: (res && res.ok) ? 'ok' : gaCode(res), ms: gaNow() - gaT0 });
       stopRefreshSpin();
       if (!res || !res.ok) {
         var err = (res && res.error) || { code: 'ERROR' };
@@ -229,6 +231,7 @@ function refresh() {
       showHdr();
       toast('새로 불러왔어요');
     }, function (err) {
+      gaTrack('refresh', { tab_key: state.tab, result: 'network', ms: gaNow() - gaT0 });
       stopRefreshSpin();
       showError({ code: 'NETWORK', detail: (err && err.message) || '' });
     });
@@ -244,7 +247,10 @@ function load() {
   setView('boot');
 
   var saved = getSavedToken();
+  var gaT0 = gaNow();
   callData(saved, function (res) {
+      gaTrack('data_load', { source: 'boot', result: (res && res.ok) ? 'ok' : gaCode(res), ms: gaNow() - gaT0 });
+      if (saved) gaTrack('auto_login', { result: (res && res.ok) ? 'ok' : gaCode(res) });
       if (res && res.ok) {
         if (res.token) saveToken(res.token);
         enterApp(res);
@@ -258,6 +264,7 @@ function load() {
       }
       showError(err);
     }, function (err) {
+      gaTrack('data_load', { source: 'boot', result: 'network', ms: gaNow() - gaT0 });
       showError({ code: 'NETWORK', detail: (err && err.message) || '' });
     });
 }

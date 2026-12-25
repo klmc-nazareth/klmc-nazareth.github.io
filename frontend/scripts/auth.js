@@ -104,6 +104,7 @@ function showLogin(msg) {
 
 function enterApp(res) {
   DATA = res;
+  gaSetUser(DATA);
   resetEditState();
   if (!DATA.worshipReactions) DATA.worshipReactions = {};
   indexMembers(DATA);
@@ -130,6 +131,7 @@ function enterApp(res) {
 }
 
 function logout() {
+  gaTrack('logout', {});
   saveToken('');
   showLogin('');
   setTimeout(function () { try { elLgName.focus(); } catch (e) { /* 무시 */ } }, 60);
@@ -176,6 +178,10 @@ function submitLogin(e) {
 
   callVerifyStep1(name, last4, birth, function (res) {
     setLoggingIn(false);
+    gaTrack('login_step1', {
+      result: (res && res.ok && res.step1Token) ? 'ok' : gaCode(res),
+      attempts_left: (res && typeof res.attemptsLeft === 'number') ? res.attemptsLeft : null
+    });
     if (res && res.ok && res.step1Token) {
       step1Auth = { token: res.step1Token, name: name, last4: last4, birth: birth };
       if (elLgCode) elLgCode.value = '';
@@ -194,6 +200,7 @@ function submitLogin(e) {
     showError((res && res.error) || { code: 'ERROR' });
   }, function (err) {
     setLoggingIn(false);
+    gaTrack('login_step1', { result: 'network' });
     setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
   });
 }
@@ -212,6 +219,11 @@ function submitLoginStep2() {
 
   callLogin(step1Auth.name, step1Auth.last4, step1Auth.birth, code, step1Auth.token, function (res) {
     setLoggingIn(false);
+    gaTrack('login', {
+      method: 'choir_code',
+      result: (res && res.ok) ? 'ok' : gaCode(res),
+      attempts_left: (res && typeof res.attemptsLeft === 'number') ? res.attemptsLeft : null
+    });
     if (res && res.ok) {
       if (res.token) saveToken(res.token);
       step1Auth = { token: '', name: '', last4: '', birth: '' };
@@ -231,6 +243,7 @@ function submitLoginStep2() {
     showError((res && res.error) || { code: 'ERROR' });
   }, function (err) {
     setLoggingIn(false);
+    gaTrack('login', { method: 'choir_code', result: 'network' });
     setLoginError('서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.');
   });
 }

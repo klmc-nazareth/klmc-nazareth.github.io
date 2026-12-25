@@ -62,11 +62,10 @@ function currentTabLabel() {
    탭 이름만 보냅니다. 단원 이름·전화번호·검색어·주소·수정 입력값 등
    개인정보는 절대 이벤트로 보내지 않습니다. */
 function trackTabView(tabKey, tabLabel) {
-  try {
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', 'tab_view', { tab_key: String(tabKey || ''), tab_label: String(tabLabel || '') });
-    }
-  } catch (e) { /* 통계 오류가 화면 동작을 막지 않게 합니다 */ }
+  var k = String(tabKey || ''), l = String(tabLabel || '');
+  gaTrack('tab_view', { tab_key: k, tab_label: l });
+  // GA4 「페이지 및 화면」 보고서에서 탭별로 보이도록 가상 페이지뷰도 보냅니다. (주소창은 바뀌지 않음)
+  gaTrack('page_view', { page_title: l, page_location: APP_CONFIG.siteUrl + '?tab=' + encodeURIComponent(k) });
 }
 
 function syncSearchInput() {
@@ -151,6 +150,7 @@ var ERRORS = {
 
 function showError(info) {
   var key = (info && info.code) || 'ERROR';
+  gaTrack('app_error', { error_code: String(key).toLowerCase() });
   var cfg = ERRORS[key] || ERRORS.ERROR;
   setView('error');
   elCount.textContent = '—';
@@ -411,7 +411,14 @@ elQ.addEventListener('input', function () {
       elBody.innerHTML = bodyHTML();
     }
   }, 130);
+  // 검색 통계: 입력이 1.2초 멈추면 한 번만 보냅니다. 검색어는 보내지 않고 길이·결과 수만 보냅니다.
+  if (gaSearchTimer) clearTimeout(gaSearchTimer);
+  gaSearchTimer = setTimeout(function () {
+    if (!DATA || !v) return;
+    gaTrack('search', { tab_key: state.tab, query_len: v.length, result_count: elBody.querySelectorAll('.card[data-mid]').length });
+  }, 1200);
 });
+var gaSearchTimer = null;
 
 elQ.addEventListener('search', function () {
   if (!elQ.value) { state.q = ''; elQC.hidden = true; if (DATA) render(); }
@@ -560,6 +567,7 @@ function toggleHMenu() {
   if (!elHMenu) return;
   var open = elHMenu.hidden;
   elHMenu.hidden = !open;
+  if (open) gaTrack('menu_open', { tab_key: state.tab });
   if (elHMenuBtn) elHMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
 }
 function closeHMenu() {
@@ -660,9 +668,10 @@ function renderBody(info) {
       var p = deferredPrompt;
       if (!p) return;
       deferredPrompt = null;
+      gaTrack('install_click', { ua_kind: 'android' });
       try {
         p.prompt();
-        if (p.userChoice && p.userChoice.then) p.userChoice.then(function () { hide(); }, function () { hide(); });
+        if (p.userChoice && p.userChoice.then) p.userChoice.then(function (c) { gaTrack('install_result', { outcome: (c && c.outcome) || 'unknown' }); hide(); }, function () { hide(); });
       } catch (e) { /* 무시 */ }
     });
     return;
@@ -678,7 +687,9 @@ function renderBody(info) {
 }
 
 function show() {
-  renderBody(uaInfo());
+  var gi = uaInfo();
+  gaTrack('install_prompt_shown', { ua_kind: gi.kind, method: (gi.kind === 'android' && deferredPrompt) ? 'one_tap' : 'guide' });
+  renderBody(gi);
   elPwa.hidden = false;
   elPwa.setAttribute('aria-hidden', 'false');
   requestAnimationFrame(function () { elPwa.classList.add('open'); });
@@ -700,16 +711,19 @@ window.addEventListener('beforeinstallprompt', function (e) {
 });
 
 window.addEventListener('appinstalled', function () {
+  gaTrack('app_installed', {});
   setDismiss(3650 * 24 * 3600 * 1000);
   hide();
 });
 
 if (elLater) elLater.addEventListener('click', function () {
   setDismiss(msUntilTomorrow());   // 오늘 밤까지 다시 보지 않기
+  gaTrack('pwa_dismiss', { method: 'today' });
   hide();
 });
 if (elNever) elNever.addEventListener('click', function () {
   setDismiss(7 * 24 * 3600 * 1000);   // 7일간 보지 않기
+  gaTrack('pwa_dismiss', { method: 'week' });
   hide();
 });
 var back = elPwa.querySelector('[data-pwa-back]');
