@@ -245,6 +245,7 @@ function handleEditPhoto(file) {
         ctx.fillRect(0, 0, cw, ch);
         ctx.drawImage(img, 0, 0, cw, ch);
         var dataUrl = cv.toDataURL('image/jpeg', 0.82);
+        gaTrack('photo_select', { result: 'ok' });
         editState.photoData = dataUrl;
         editState.error = '';
         editState.ok = '';
@@ -297,7 +298,9 @@ function submitEdit() {
   editState.note = '';
   setEditSaving(true);
   setEditMsg('', '');
+  var gaWithPhoto = !!editState.photoData;
   apiPost(payload, function (res) {
+    gaTrack('profile_save', { result: (res && res.ok) ? 'ok' : gaCode(res), with_photo: gaWithPhoto });
     if (res && res.ok) {
       setEditSaving(false);
       var oldName = DATA.me.name;
@@ -325,6 +328,7 @@ function submitEdit() {
     editState.error = err.detail || '저장하지 못했습니다.';
     setEditMsg('err', editState.error);
   }, function () {
+    gaTrack('profile_save', { result: 'network', with_photo: gaWithPhoto });
     setEditSaving(false);
     editState.error = '서버와 연결하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해 주세요.';
     setEditMsg('err', editState.error);

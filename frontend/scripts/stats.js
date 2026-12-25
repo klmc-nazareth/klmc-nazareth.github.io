@@ -77,6 +77,7 @@ function closeStatsView(keepHistory) {
 
 function switchStatsTab(key) {
   statsState.tab = key === 'worship' ? 'worship' : 'members';
+  gaTrack('stats_tab', { tab_key: statsState.tab });
   renderStats();
   if (elStats) { try { elStats.scrollTop = 0; } catch (e) { /* 무시 */ } }
 }
@@ -84,6 +85,7 @@ function switchStatsTab(key) {
 /* 성가대원 통계 범위 전환: all(전체) | choir(성가대) | orchestra(오케스트라) */
 function switchStatsScope(key) {
   statsState.scope = (key === 'choir' || key === 'orchestra') ? key : 'all';
+  gaTrack('stats_scope', { scope: statsState.scope });
   if (!elStatsBody) return;
   elStatsBody.innerHTML = renderStatsMembers();
 }
@@ -306,6 +308,7 @@ function openStatsDrill(opt) {
   var meta = statsScopeMeta(opt && opt.scope);
   var key = String((opt && opt.key) || '');
   var label = String((opt && opt.label) || key);
+  gaTrack('stats_drill', { kind: kind, scope: (opt && opt.scope) || 'all', item: label });
   var count = Number(opt && opt.count) || 0;
   statsDrillState = { open: true, kind: kind, scope: meta.scope, key: key, label: label, count: count };
   if (statsDrillHideTimer) { clearTimeout(statsDrillHideTimer); statsDrillHideTimer = null; }
