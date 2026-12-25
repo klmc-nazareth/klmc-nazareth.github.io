@@ -52,7 +52,8 @@ function buildTabs(data) {
   var list = [];
   // '찬양·공지'는 임원 탭 바로 옆에 두어 눈에 잘 띄게 합니다.
   if (parts.length) list.push(parts[0]);
-  list.push({ key: 'worship', label: '찬양·공지', count: 0 });
+  // APP_CONFIG.features.worshipTab 이 true일 때만 보입니다. (지금은 꺼 둠)
+  if (APP_CONFIG.features && APP_CONFIG.features.worshipTab) list.push({ key: 'worship', label: '찬양·공지', count: 0 });
   for (var i = 1; i < parts.length; i++) list.push(parts[i]);
   list.push({ key: 'history', label: '연혁', count: 0 });
   list.push({ key: 'rules', label: '규범', count: 0 });
