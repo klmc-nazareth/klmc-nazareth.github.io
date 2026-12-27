@@ -14,12 +14,13 @@
  *  · song/composer/source/originDate = G~J열 (곡명·작곡가·출처·원본일자)
  *  · url/videoId  = D열 유튜브링크(연습 영상)
  *  · liveUrl/liveVideoId = F열 실황링크(예배 실황)
+ *  · 찬양_공지 탭이 없으면(지금은 쓰지 않는 탭) 빈 배열 [] 을 돌려줍니다.
  * @param {Spreadsheet} ss
  * @return {Array<Object>}
  */
 function readWorships_(ss) {
   const sh = ss.getSheetByName(WORSHIP_SHEET);
-  if (!sh) throw new Error('SHEET_MISSING:' + WORSHIP_SHEET);
+  if (!sh) return [];   // 쓰지 않는 탭(운영 시트에서 뺌) — 없으면 빈 목록으로 처리
 
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
@@ -280,7 +281,8 @@ function parseWorshipTitle_(raw) {
  *  찬양 좋아요·댓글 (찬양_반응 시트)
  *  A: 키 | B: 종류(좋아요|댓글) | C: 이름 | D: 내용(댓글 본문) | E: 시각 | F: ID(댓글만 c_…)
  *  · 키는 프론트의 worshipKey(w) 를 그대로 씁니다. (v:영상ID 또는 t:날짜|제목)
- *  · 탭이 없으면 첫 쓰기 때 헤더와 함께 자동으로 만들고, 읽을 때 없으면 빈 반응으로 처리합니다.
+ *  · 찬양_반응 탭도 지금은 쓰지 않는 탭이라, 없으면 읽기는 빈 반응으로 처리하고
+ *    쓰기는 안내 오류(FEATURE_OFF)로 막습니다. (탭을 새로 만들지 않습니다)
  * ================================================================== */
 
 /** 시각 표시용 문자열 (예: 2026-12-19 13:45) */
@@ -296,17 +298,17 @@ function reactionAtText_(v) {
   return text_(v);
 }
 
-/** 찬양_반응 탭을 가져옵니다. create=true 면 없을 때 헤더까지 넣어 새로 만듭니다. */
+/** 찬양_반응 탭을 가져옵니다. 쓰지 않는 탭이라 없으면 null 을 돌려주고 새로 만들지 않습니다. */
 function getReactionSheet_(ss, create) {
-  let sh = ss.getSheetByName(WORSHIP_REACTION_SHEET);
-  if (sh) {
-    if (create && sh.getLastRow() < 1) writeReactionHeader_(sh);
-    return sh;
-  }
-  if (!create) return null;
-  sh = ss.insertSheet(WORSHIP_REACTION_SHEET);
-  writeReactionHeader_(sh);
+  const sh = ss.getSheetByName(WORSHIP_REACTION_SHEET);
+  if (!sh) return null;
+  if (create && sh.getLastRow() < 1) writeReactionHeader_(sh);
   return sh;
+}
+
+/** 찬양 기능(찬양_반응 탭)을 쓰지 않을 때 돌려주는 안내 오류 */
+function worshipFeatureOff_() {
+  return { ok: false, error: { code: 'FEATURE_OFF', detail: '찬양·공지 기능은 지금 사용하지 않아요.' } };
 }
 
 /** 새 탭의 1행 헤더와 간단한 서식(굵게·배경·틀 고정·텍스트 서식)을 넣습니다. */
@@ -421,6 +423,7 @@ function toggleWorshipLike(token, key) {
 
     return withReactionLock_(function () {
       const sh = getReactionSheet_(ss, true);
+      if (!sh) return worshipFeatureOff_();
       const rows = readReactionRows_(sh);
       const mine = [];
       const names = {};
@@ -473,6 +476,7 @@ function addWorshipComment(token, key, textArg) {
 
     return withReactionLock_(function () {
       const sh = getReactionSheet_(ss, true);
+      if (!sh) return worshipFeatureOff_();
       const id = 'c_' + Utilities.getUuid();
       const at = reactionNow_();
       appendReactionRow_(sh, [cleanKey, REACTION_KIND_COMMENT, memberName, body, at, id]);
@@ -503,7 +507,8 @@ function deleteWorshipComment(token, id) {
     if (!cleanId) return invalidInput_('삭제할 댓글을 찾을 수 없습니다.');
 
     return withReactionLock_(function () {
-      const sh = ss.getSheetByName(WORSHIP_REACTION_SHEET);
+      const sh = getReactionSheet_(ss, false);
+      if (!sh) return worshipFeatureOff_();
       const rows = readReactionRows_(sh);
       let target = null;
       rows.forEach(function (r) {

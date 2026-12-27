@@ -127,10 +127,10 @@ function adminMembersPayload_(ss) {
   return out;
 }
 
-/** 관리자 페이지용: 찬양_공지 전체 행을 rowIndex 와 함께 최신 날짜순으로 돌려줍니다. */
+/** 관리자 페이지용: 찬양_공지 전체 행을 rowIndex 와 함께 최신 날짜순으로 돌려줍니다. (탭이 없으면 빈 배열) */
 function adminWorshipsPayload_(ss) {
   const sh = ss.getSheetByName(WORSHIP_SHEET);
-  if (!sh) throw new Error('SHEET_MISSING:' + WORSHIP_SHEET);
+  if (!sh) return [];   // 쓰지 않는 탭(운영 시트에서 뺌) — 관리자 화면은 단원 관리만 보여 줍니다
   const lastRow = sh.getLastRow();
   if (lastRow < 2) return [];
   const values = sh.getRange(2, 1, lastRow - 1, WORSHIP_COLUMNS).getValues();
@@ -421,6 +421,11 @@ function adminDeleteMember(token, adminPassword, rowIndex, name) {
   }
 }
 
+/** 찬양_공지 탭이 없을 때(쓰지 않는 기능) 관리자 찬양 저장·삭제를 막는 안내 오류 */
+function worshipAdminOff_() {
+  return { ok: false, error: { code: 'FEATURE_OFF', detail: '찬양_공지 탭이 없어 찬양 관리는 사용하지 않아요.' } };
+}
+
 /** 관리자 찬양 저장용 필드 정리·검증 */
 function cleanAdminWorship_(w) {
   if (!w || typeof w !== 'object' || Array.isArray(w)) {
@@ -504,7 +509,7 @@ function adminSaveWorship(token, adminPassword, rowIndex, worship) {
 
     return withScriptLock_(function () {
       const sh = ss.getSheetByName(WORSHIP_SHEET);
-      if (!sh) throw new Error('SHEET_MISSING:' + WORSHIP_SHEET);
+      if (!sh) return worshipAdminOff_();
       const lastRow = sh.getLastRow();
       let targetRow;
 
@@ -574,7 +579,7 @@ function adminDeleteWorship(token, adminPassword, rowIndex, date, title) {
 
     return withScriptLock_(function () {
       const sh = ss.getSheetByName(WORSHIP_SHEET);
-      if (!sh) throw new Error('SHEET_MISSING:' + WORSHIP_SHEET);
+      if (!sh) return worshipAdminOff_();
       const lastRow = sh.getLastRow();
       if (idx > lastRow) {
         return { ok: false, error: { code: 'NOT_FOUND', detail: '삭제할 찬양 행을 찾을 수 없어요.' } };
