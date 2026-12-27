@@ -75,7 +75,7 @@
  *    호환을 위해 CONFIG 값을 그대로 가리키는 별칭으로 남겨 둡니다.
  * ================================================================== */
 const CONFIG_DEFAULTS = {
-  SHEET_ID: '1jRvnDl1ynt7SMIKi5F3mroFTsqQmw_ExmJy3-rS30NI', // 사본 시트 (원본으로 옮길 때 이 값만 교체)
+  SHEET_ID: '1XG-mZWPB-EKGOHPInlqM58NUmkq0TnhhP_1QlXNGrgc', // 운영 시트 (klmcnazareth@gmail.com)
   WEB_APP_URL: 'https://klmc-nazareth.github.io/',            // GitHub Pages 프론트(화면 원본)
   WEBAPP_TITLE: '광림교회 나사렛성가대 수첩',
   TIMEZONE: 'Asia/Seoul',

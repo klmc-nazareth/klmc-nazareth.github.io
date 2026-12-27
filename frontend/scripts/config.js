@@ -6,7 +6,7 @@
  *  (<head>의 정적 <title>·OG 메타태그는 카카오톡 크롤러가 JS를 실행하지
  *   않으므로 별도로 유지합니다. GA4 측정 ID도 <head>에 그대로 있습니다.) */
 var APP_CONFIG = {
-  apiExecUrl: 'https://script.google.com/macros/s/AKfycbz4jSI1bgp010MRYnakVWLo5XJxZ4jFa8Ro5iz77ZuuEHJxbkjY5fCqYucXccw0jC0X/exec',
+  apiExecUrl: 'https://script.google.com/macros/s/AKfycbw0pR-XKoTLfNjmBc7hJaPWfx7ZaYQCSE3KzBWFx7pQD_b0lZpMNe-hQYo4GE7-v0Nk/exec',
   siteUrl: 'https://klmc-nazareth.github.io/',
   churchName: '광림교회',
   choirName: '나사렛성가대',
