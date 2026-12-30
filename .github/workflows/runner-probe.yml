@@ -1,0 +1,16 @@
+# 러너 배정 확인용 임시 워크플로 — 확인 후 브랜치째 삭제합니다.
+name: 러너 확인
+on:
+  push:
+    branches: [ci/runner-probe]
+permissions: {}
+jobs:
+  probe:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04, ubuntu-22.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 2
+    steps:
+      - run: echo ok
