@@ -270,9 +270,9 @@ function readMembersCached_(ss) {
   return members;
 }
 
-/** 단원 통계 (buildMemberStats_ 결과) — members 세대 */
+/** 단원 통계 (buildMemberStats_ 결과) — members 세대 · 기준 연도별 키 (해가 바뀌면 지난해 집계를 쓰지 않음) */
 function buildMemberStatsCached_(ss) {
-  const key = 'stats_g' + cacheGen_('members');
+  const key = 'stats_y' + STATS_YEAR + '_g' + cacheGen_('members');
   const hit = cacheGetJson_(key);
   if (hit !== null && hit !== undefined) return hit;
   const stats = buildMemberStats_(spreadsheetOf_(ss));
