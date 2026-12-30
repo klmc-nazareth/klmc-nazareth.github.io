@@ -1,8 +1,8 @@
-/* 내 정보 수정 화면 */
+/* 내 정보·내 정보 수정 화면 */
 'use strict';
 
-/* ── 내 정보 수정 화면 (우측 상단 햄버거 메뉴) ──
-   상단 탭 바에서 빼고 햄버거 메뉴에서 엽니다. 열 때 history 한 칸을 쌓아
+/* ── 내 정보 수정 화면 (하단 메뉴 '내 정보'에서 엶) ──
+   열 때 history 한 칸을 쌓아
    폰 뒤로가기·화면의 돌아가기 버튼 모두 원래 보던 탭으로 돌아옵니다. */
 var editPrev = null;            // 열기 전에 보던 탭·검색어·소그룹 필터·스크롤 위치
 var editHistoryPushed = false;  // 내 정보 수정 화면이 history 엔트리 한 칸을 차지하고 있는지
@@ -42,7 +42,7 @@ function closeEditView(keepHistory) {
   resetEditState();
   var prev = editPrev || {};
   var key = prev.tab || '';
-  var found = false;
+  var found = key === 'me';
   tabs.forEach(function (t) { if (t.key === key) found = true; });
   state.tab = found ? key : (tabs.length ? tabs[0].key : '');
   state.q = prev.q || '';
@@ -63,6 +63,28 @@ function closeEditView(keepHistory) {
     editSkipPop++;
     try { history.back(); } catch (e) { editSkipPop = Math.max(0, editSkipPop - 1); }
   }
+}
+
+/* ── 내 정보 화면 (하단 메뉴) ── */
+function renderMe() {
+  var me = (DATA && DATA.me) || null;
+  var head = '<div class="phead"><h2>내 정보</h2></div>';
+  if (me) {
+    var ph = me.photo ? thumbUrl(me.photo) : '';
+    var line = [(me.groups || []).join(' · '), me.duty, me.part, me.pos].filter(Boolean).join(' · ');
+    head = '<div class="me-head"><div class="edit-photo"><span class="ini" aria-hidden="true">' + esc(initial(me.name)) + '</span>' +
+        (ph ? '<img src="' + esc(ph) + '" alt="' + esc(me.name) + ' 사진">' : '') + '</div>' +
+      '<div><h2>' + esc(me.name) + '</h2>' + (line ? '<p>' + esc(line) + '</p>' : '') + (me.phone ? '<p>' + esc(me.phone) + '</p>' : '') + '</div></div>';
+  }
+  function row(act, icon, title, sub) {
+    return '<li><button type="button" data-me="' + act + '"><svg class="ic" aria-hidden="true"><use href="#' + icon + '"/></svg>' +
+      '<span>' + title + '<small>' + sub + '</small></span></button></li>';
+  }
+  return head + '<button class="edit-save" type="button" data-me="edit" style="width:100%">내 정보 수정</button>' +
+    '<ul class="me-list">' +
+      (DATA && DATA.isAdmin === true ? row('admin', 'i-lock', '관리자 페이지', '관리자에게만 보입니다') : '') +
+      row('logout', 'i-out', '로그아웃', '다시 들어오려면 본인 확인이 필요합니다') +
+    '</ul>';
 }
 
 function resetEditState() {
@@ -152,7 +174,7 @@ function renderEdit() {
       '<p class="edit-msg ' + (editState.error ? 'err' : 'ok') + '" id="edit-msg" role="' + (editState.error ? 'alert' : 'status') + '"' + ((editState.error || editState.ok) ? '' : ' hidden') + '>' + esc(editState.error || editState.ok || '') + '</p>' +
       (editState.note ? '<p class="edit-hint" id="edit-note">' + esc(editState.note) + '</p>' : '') +
       '<div class="edit-actions">' +
-        '<button class="edit-save" type="button" id="edit-save"' + (editState.saving ? ' disabled' : '') + '>' + (editState.saving ? '저장 중…' : '저장') + '</button>' +
+        '<button class="edit-save" type="button" id="edit-save"' + (editState.saving ? ' disabled' : '') + '>' + (editState.saving ? EDIT_SAVING_HTML : '저장') + '</button>' +
       '</div>' +
     '</div>';
 
@@ -174,10 +196,42 @@ function setEditMsg(kind, text) {
   node.textContent = text;
 }
 
+var EDIT_SAVING_HTML = '<span class="bspin" aria-hidden="true"></span>저장 중…';
+
+// 저장 버튼을 잠깐 '저장 완료' 체크로 바꿨다가 되돌립니다.
+function flashEditDone() {
+  var btn = document.getElementById('edit-save');
+  if (!btn) return;
+  btn.classList.add('done');
+  btn.innerHTML = '<svg class="ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.500 12.500 3 3 6-6.500"/></svg>저장 완료';
+  setTimeout(function () {
+    if (editState.saving || !btn.isConnected) return;
+    btn.classList.remove('done');
+    btn.textContent = '저장';
+  }, 1800);
+}
+
+// 입력칸 검사: 문제가 있으면 안내 문구, 없으면 ''.
+// 전화·이메일은 이번에 고친 값만 봅니다. (예전에 저장된 다른 꼴의 값 때문에 저장이 막히지 않게)
+function editFieldProblem(id) {
+  var node = document.getElementById(id);
+  var me = (DATA && DATA.me) || {};
+  if (!node) return '';
+  var v = String(node.value || '').trim();
+  if (!v) return '';
+  if (id === 'edit-birth') return /^\d{4}-\d{2}-\d{2}$/.test(v) ? '' : '생년월일은 8자리 숫자로 입력해 주세요. (예: 19900101)';
+  if (id === 'edit-email') return (v === String(me.email || '').trim() || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) ? '' : '이메일 형식이 맞지 않아요';
+  if (id === 'edit-phone') {
+    var n = digits(v).length;
+    return (digits(v) === digits(me.phone) || (n >= 9 && n <= 11)) ? '' : '휴대폰 번호를 다시 확인해 주세요';
+  }
+  return '';
+}
+
 function setEditSaving(on) {
   editState.saving = !!on;
   var btn = document.getElementById('edit-save');
-  if (btn) { btn.disabled = !!on; btn.textContent = on ? '저장 중…' : '저장'; }
+  if (btn) { btn.disabled = !!on; btn.innerHTML = on ? EDIT_SAVING_HTML : '저장'; }
   var input = document.getElementById('edit-photo-input');
   if (input) input.disabled = !!on;
 }
@@ -286,9 +340,16 @@ function handleEditPhoto(file) {
 function submitEdit() {
   if (editState.saving || !DATA || !DATA.me) return;
   var fields = collectEditFields();
-  if (fields.birth && !/^\d{4}-\d{2}-\d{2}\([양음]\)$/.test(fields.birth)) {
-    editState.error = '생년월일은 8자리 숫자로 입력해 주세요. (예: 19900101)';
-    setEditMsg('err', editState.error);
+  var bad = ['edit-birth', 'edit-phone', 'edit-email'].filter(function (id) {
+    var msg = editFieldProblem(id);
+    var node = document.getElementById(id);
+    if (msg) markField(node, true, msg);
+    else clearFieldMark(node);
+    return !!msg;
+  });
+  if (bad.length) {
+    var firstBad = document.getElementById(bad[0]);
+    try { firstBad.focus(); } catch (e0) { /* 무시 */ }
     return;
   }
   var payload = { action: 'updateMyProfile', token: getSavedToken(), fields: fields };
@@ -311,7 +372,7 @@ function submitEdit() {
       editState.ok = '저장했어요';
       editState.note = res.phoneChanged ? '다음 로그인부터 새 뒤 4자리로 로그인해요.' : '';
       rerenderEdit();
-      toast('저장했어요');
+      flashEditDone();
       return;
     }
     var err = (res && res.error) || { code: 'ERROR', detail: '저장하지 못했습니다.' };

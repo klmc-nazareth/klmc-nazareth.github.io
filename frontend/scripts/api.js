@@ -188,6 +188,7 @@ function stopRefreshSpin() {
   refreshing = false;
   elRefresh.classList.remove('on');
   elRefresh.disabled = false;
+  ptrDone();
 }
 
 /* ── 새로고침 (현재 탭·검색어 유지) ─────────────── */
@@ -219,9 +220,9 @@ function refresh() {
       tabs = buildTabs(DATA);
       var keep = state.tab, found = false;
       tabs.forEach(function (t) { if (t.key === keep) found = true; });
-      if (keep === 'edit') {
-        // 내 정보 수정 화면에서 새로고침하면 수정 화면을 유지합니다.
-        state.tab = 'edit';
+      if (keep === 'edit' || keep === 'me') {
+        // 내 정보·내 정보 수정 화면에서 새로고침하면 보던 화면을 유지합니다.
+        state.tab = keep;
       } else {
         state.tab = found ? keep : (tabs.length ? tabs[0].key : '');
       }
@@ -244,9 +245,11 @@ function load() {
   elFoot.innerHTML = '';
   elFoot.hidden = true;
   elCount.textContent = '불러오는 중';
+  var saved = getSavedToken();
+  // 저장된 로그인이 있으면 곧 명단이 나오므로 명단 모양의 뼈대를, 아니면 작은 동그라미만 보여 줍니다.
+  if (elLoad) elLoad.classList.toggle('sk', !!saved);
   setView('boot');
 
-  var saved = getSavedToken();
   var gaT0 = gaNow();
   callData(saved, function (res) {
       gaTrack('data_load', { source: 'boot', result: (res && res.ok) ? 'ok' : gaCode(res), ms: gaNow() - gaT0 });

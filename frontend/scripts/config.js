@@ -29,13 +29,13 @@ var APP_CONFIG = {
 function applyBrandConfig() {
   var cfg = APP_CONFIG;
   var h1 = document.querySelector('#hdr .hd-brand h1');
-  if (h1) h1.textContent = cfg.churchName + ' ' + cfg.choirName;
-  ['.lg-eyebrow', '.hd-eyebrow'].forEach(function (sel) {
-    var el = document.querySelector(sel);
-    if (el) el.textContent = cfg.choirEngName;
+  if (h1) h1.textContent = cfg.choirName + ' 수첩';
+  ['lg-church', 'h-church'].forEach(function (id) {
+    var el = document.getElementById(id);
+    if (el) el.textContent = cfg.churchName;
   });
   var lgTitle = document.getElementById('lg-title');
-  if (lgTitle) lgTitle.textContent = cfg.appTitle;
+  if (lgTitle) lgTitle.textContent = cfg.choirName + ' 수첩';
   var logo = document.querySelector('#login .lg-foot img');
   if (logo) { logo.src = cfg.siteUrl + 'assets/klmc-logo.png'; logo.alt = cfg.churchName; }
 }

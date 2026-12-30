@@ -2,7 +2,7 @@
 'use strict';
 
 var DATA = null;
-var state = { tab: '', q: '', wFilter: 'all', wLimit: 12, secFilter: '', secExpanded: false };
+var state = { tab: '', q: '', wFilter: 'all', wLimit: 12, secFilter: '', secExpanded: false, bdOpen: false };
 var tabs = [];
 var qTimer = null;
 
@@ -17,11 +17,9 @@ var elCount = document.getElementById('h-count');
 var elTabLabel = document.getElementById('h-tab');
 var elTop = document.getElementById('top');
 var elHdr = document.getElementById('hdr');
-var elRefresh = document.getElementById('hmenu-refresh');
-var elHMenuBtn = document.getElementById('hmenu-btn');
-var elHMenu = document.getElementById('hmenu');
-var elHMenuAdmin = document.getElementById('hmenu-admin');
-var elHMenuEdit = document.getElementById('hmenu-edit');
+var elRefresh = document.getElementById('refresh');
+var elNav = document.getElementById('bnav');
+var elRecent = document.getElementById('recent');
 var elAdm = document.getElementById('adm');
 var elAdmBody = document.getElementById('adm-body');
 var elAdmPass = document.getElementById('adm-pass');
@@ -60,7 +58,6 @@ var TOKEN_KEY = 'choir_auth_token';
 // GitHub Pages 프론트 + Apps Script JSON API (V1 /exec) — 주소는 APP_CONFIG.apiExecUrl
 var elMain = document.getElementById('main');
 var elLogin = document.getElementById('login');
-var elLogout = document.getElementById('logout');
 var elLgForm = document.getElementById('lg-form');
 var elLgStep1 = document.getElementById('lg-step1');
 var elLgStep2 = document.getElementById('lg-step2');
@@ -68,6 +65,7 @@ var elLgName = document.getElementById('lg-name');
 var elLgLast4 = document.getElementById('lg-last4');
 var elLgBirth = document.getElementById('lg-birth');
 var elLgCode = document.getElementById('lg-code');
+var elLgDone = document.getElementById('lg-done');
 var elLgErr = document.getElementById('lg-err');
 var elLgActs1 = document.getElementById('lg-acts1');
 var elLgActs2 = document.getElementById('lg-acts2');
@@ -306,10 +304,12 @@ function thumbUrl(u) {
   return String(u).replace(/=(w|s|h)\d+(-[a-z0-9]+)?$/i, '=w240');
 }
 
-function toast(msg) {
+// plain=true: 실패·안내처럼 체크 표시가 어울리지 않는 문구
+function toast(msg, plain) {
   if (!elToast) return;
-  elToast.textContent = msg;
+  elToast.querySelector('span').textContent = msg;
+  elToast.classList.toggle('plain', !!plain);
   elToast.classList.add('on');
   if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(function () { elToast.classList.remove('on'); }, 1800);
+  toastTimer = setTimeout(function () { elToast.classList.remove('on'); }, 2000);
 }

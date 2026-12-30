@@ -137,7 +137,7 @@ function showAdminErrorAndMaybeExit(err) {
   }
   if (e.code === 'ADMIN_FORBIDDEN' || e.code === 'ADMIN_AUTH_FAILED') {
     closeAdminView(true);
-    toast(e.detail || '관리자 권한이 없어요.');
+    toast(e.detail || '관리자 권한이 없어요.', true);
     return true;
   }
   return false;
@@ -713,7 +713,7 @@ function onAdminClick(e) {
     var ri = Number(mem.getAttribute('data-adm-member'));
     var found = null;
     adminState.members.forEach(function (m) { if (m.rowIndex === ri) found = m; });
-    if (!found) { toast('단원 정보를 찾지 못했어요'); return; }
+    if (!found) { toast('단원 정보를 찾지 못했어요', true); return; }
     adminState.error = ''; adminState.note = ''; adminState.photoData = ''; adminState.confirmDelete = false; adminState.saving = false;
     adminState.tab = 'members'; adminState.mode = 'form';
     adminState.form = copyAdminMember(found);
@@ -726,7 +726,7 @@ function onAdminClick(e) {
     var wi = Number(wor.getAttribute('data-adm-worship'));
     var wf = null;
     adminState.worships.forEach(function (w) { if (w.rowIndex === wi) wf = w; });
-    if (!wf) { toast('찬양 정보를 찾지 못했어요'); return; }
+    if (!wf) { toast('찬양 정보를 찾지 못했어요', true); return; }
     adminState.error = ''; adminState.note = ''; adminState.saving = false; adminState.confirmDelete = false;
     adminState.tab = 'worships'; adminState.mode = 'form';
     adminState.form = copyAdminWorship(wf);
@@ -770,27 +770,8 @@ function onAdminChange(e) {
 
 /* ── 햄버거 메뉴・관리자 이벤트 연결 ─────────── */
 function bindAdminEvents() {
-  if (elHMenuBtn) elHMenuBtn.addEventListener('click', function (e) {
-    e.stopPropagation();
-    toggleHMenu();
-  });
-  if (elHMenu) elHMenu.addEventListener('click', function (e) {
-    var it = e.target.closest ? e.target.closest('.hmenu-item') : null;
-    if (!it) return;
-    if (it.id === 'hmenu-edit') { closeHMenu(); openEditView(); return; }
-    if (it.id === 'hmenu-stats') { closeHMenu(); openStatsView(); return; }
-    if (it.id === 'hmenu-refresh') { closeHMenu(); refresh(); return; }
-    if (it.id === 'hmenu-admin') { closeHMenu(); openAdminPassModal(); return; }
-  });
-  document.addEventListener('click', function (e) {
-    if (!elHMenu || elHMenu.hidden) return;
-    if (elHMenuBtn && elHMenuBtn.contains(e.target)) return;
-    if (elHMenu.contains(e.target)) return;
-    closeHMenu();
-  });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape') return;
-    if (elHMenu && !elHMenu.hidden) { closeHMenu(); return; }
     if (elMM && !elMM.hidden) return;   // 단원 상세 모달이 먼저 닫힘 (main.js 핸들러)
     if (pvOpen()) return;               // 사진 확대가 먼저 닫힘
     if (statsDrillIsOpen()) { closeStatsDrill(); return; }
@@ -810,7 +791,6 @@ function bindAdminEvents() {
   }
   if (elStats) {
     elStats.addEventListener('click', function (e) {
-      if (e.target.closest && e.target.closest('#stats-close')) { closeStatsView(); return; }
       var st = e.target.closest ? e.target.closest('[data-stats-tab]') : null;
       if (st) { switchStatsTab(st.getAttribute('data-stats-tab')); return; }
       var sc = e.target.closest ? e.target.closest('[data-st-scope]') : null;

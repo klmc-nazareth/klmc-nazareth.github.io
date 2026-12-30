@@ -343,7 +343,7 @@ function copyToClipboard(text, okMsg, failMsg) {
       document.body.removeChild(ta);
       if (ok) { toast(okMsg); return; }
     } catch (e2) { /* 무시 */ }
-    toast(failMsg || '복사하지 못했어요.');
+    toast(failMsg || '복사하지 못했어요.', true);
   }
   if (navigator.clipboard && navigator.clipboard.writeText) {
     try {
@@ -721,7 +721,7 @@ function toggleWmLike() {
     if (!res || !res.ok) {
       var err = (res && res.error) || {};
       if (err.code === 'AUTH_REQUIRED') { wmAuthRequired(err); return; }
-      toast(err.detail || '좋아요를 반영하지 못했어요');
+      toast(err.detail || '좋아요를 반영하지 못했어요', true);
       return;
     }
     react.likedByMe = !!res.liked;
@@ -732,7 +732,7 @@ function toggleWmLike() {
     wmLikeBusy = false;
     var cur = elWMBody ? elWMBody.querySelector('[data-wmlike]') : null;
     if (cur) cur.disabled = false;
-    toast('좋아요를 반영하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    toast('좋아요를 반영하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
   });
 }
 
@@ -742,7 +742,7 @@ function submitWmComment() {
   if (!ta) return;
   var text = String(ta.value || '').replace(/^\s+|\s+$/g, '');
   if (!text) {
-    toast('댓글 내용을 입력해 주세요');
+    toast('댓글 내용을 입력해 주세요', true);
     try { ta.focus(); } catch (e0) { /* 무시 */ }
     return;
   }
@@ -758,7 +758,7 @@ function submitWmComment() {
     if (!res || !res.ok) {
       var err = (res && res.error) || {};
       if (err.code === 'AUTH_REQUIRED') { wmAuthRequired(err); return; }
-      toast(err.detail || '댓글을 등록하지 못했어요');
+      toast(err.detail || '댓글을 등록하지 못했어요', true);
       return;
     }
     var react = reactionOf(key);
@@ -778,7 +778,7 @@ function submitWmComment() {
     wmCommentBusy = false;
     var sb = elWMBody ? elWMBody.querySelector('#wm-send') : null;
     if (sb) sb.disabled = false;
-    toast('댓글을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    toast('댓글을 등록하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
   });
 }
 
@@ -794,7 +794,7 @@ function deleteWmComment(id) {
     if (!res || !res.ok) {
       var err = (res && res.error) || {};
       if (err.code === 'AUTH_REQUIRED') { wmAuthRequired(err); return; }
-      toast(err.detail || '댓글을 삭제하지 못했어요');
+      toast(err.detail || '댓글을 삭제하지 못했어요', true);
       return;
     }
     var react = reactionOf(key);
@@ -804,7 +804,7 @@ function deleteWmComment(id) {
     toast('댓글을 삭제했어요');
   }, function () {
     wmDelBusy = false;
-    toast('댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.');
+    toast('댓글을 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.', true);
   });
 }
 

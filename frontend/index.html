@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#f4f7fb" />
+  <meta name="theme-color" content="#17365A" />
   <meta name="format-detection" content="telephone=no" />
   <title>광림교회 나사렛성가대 모바일 수첩</title>
   <meta name="description" content="광림교회 나사렛성가대 모바일 수첩. 성가대에 등록된 이름과 휴대폰 뒤 4자리로 바로 열람할 수 있습니다. 앱 설치나 구글 로그인 없이 모바일 웹에서 이용하세요." />
@@ -39,26 +39,32 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="나사렛수첩" />
 
+  <!-- 제목용 글꼴 (받지 못하면 기기 기본 명조로 보입니다) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&display=swap" />
+
   <!-- 화면 스타일·스크립트 — 순서를 바꾸지 마세요. 파일을 고치면 아래 ?v= 값과 sw.js 의 ASSET_VERSION 을 함께 올립니다. -->
-  <link rel="stylesheet" href="./styles/edit.css?v=20261231a" />
-  <link rel="stylesheet" href="./styles/base.css?v=20261231a" />
-  <link rel="stylesheet" href="./styles/directory.css?v=20261231a" />
-  <link rel="stylesheet" href="./styles/worship.css?v=20261231a" />
-  <link rel="stylesheet" href="./styles/modals.css?v=20261231a" />
-  <link rel="stylesheet" href="./styles/admin.css?v=20261231a" />
-  <link rel="stylesheet" href="./styles/stats.css?v=20261231a" />
-  <script defer src="./scripts/config.js?v=20261231a"></script>
-  <script defer src="./scripts/analytics.js?v=20261231a"></script>
-  <script defer src="./scripts/state.js?v=20261231a"></script>
-  <script defer src="./scripts/api.js?v=20261231a"></script>
-  <script defer src="./scripts/auth.js?v=20261231a"></script>
-  <script defer src="./scripts/directory.js?v=20261231a"></script>
-  <script defer src="./scripts/family.js?v=20261231a"></script>
-  <script defer src="./scripts/worship.js?v=20261231a"></script>
-  <script defer src="./scripts/edit.js?v=20261231a"></script>
-  <script defer src="./scripts/stats.js?v=20261231a"></script>
-  <script defer src="./scripts/admin.js?v=20261231a"></script>
-  <script defer src="./scripts/main.js?v=20261231a"></script>
+  <link rel="stylesheet" href="./styles/edit.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles/base.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles/directory.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles/worship.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles/modals.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles/admin.css?v=20261231b" />
+  <link rel="stylesheet" href="./styles/stats.css?v=20261231b" />
+  <script defer src="./scripts/config.js?v=20261231b"></script>
+  <script defer src="./scripts/analytics.js?v=20261231b"></script>
+  <script defer src="./scripts/state.js?v=20261231b"></script>
+  <script defer src="./scripts/api.js?v=20261231b"></script>
+  <script defer src="./scripts/auth.js?v=20261231b"></script>
+  <script defer src="./scripts/directory.js?v=20261231b"></script>
+  <script defer src="./scripts/family.js?v=20261231b"></script>
+  <script defer src="./scripts/worship.js?v=20261231b"></script>
+  <script defer src="./scripts/edit.js?v=20261231b"></script>
+  <script defer src="./scripts/stats.js?v=20261231b"></script>
+  <script defer src="./scripts/admin.js?v=20261231b"></script>
+  <script defer src="./scripts/ui.js?v=20261231b"></script>
+  <script defer src="./scripts/main.js?v=20261231b"></script>
 <!-- 방문 통계 (GA4) — 측정 ID는 운영지표용이며 개인정보는 보내지 않습니다 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-DCDQTQLKR7"></script>
 <script>
@@ -94,20 +100,34 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V5.2A1.2 1.2 0 0 1 10.7 4h2.6a1.2 1.2 0 0 1 1.2 1.2V7M7 7l.8 11.2A1.8 1.8 0 0 0 9.6 20h4.8a1.8 1.8 0 0 0 1.8-1.8L17 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M12 20V4M19 20v-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.500 4.500L19 7.500" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-offline" viewBox="0 0 24 24"><path d="M3 3l18 18M5 12.500a10 10 0 0 1 4-2.400M8.500 16a5 5 0 0 1 7 0M2 8.800a15 15 0 0 1 4.500-2.700M11 5a15 15 0 0 1 11 3.800M12 19.500h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-warn" viewBox="0 0 24 24"><path d="M12 4 2.800 19.500h18.400ZM12 10v4.500M12 17h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-out" viewBox="0 0 24 24"><path d="M14 4H5v16h9M10 12h11m-4-4 4 4-4 4" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="n-list" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.400"/><path d="M2.800 19.500c.8-3.400 3.200-5 6.200-5s5.400 1.600 6.200 5M16 5a3.400 3.400 0 0 1 0 6.400M18.200 15c1.600.8 2.600 2.300 3 4.500"/></g></symbol>
+  <symbol id="n-stats" viewBox="0 0 24 24"><path d="M5 20v-7M12 20V4M19 20v-10" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="n-book" viewBox="0 0 24 24"><path d="M12 6.500C10 5 7 4.500 3.500 4.500v14C7 18.500 10 19 12 20.500c2-1.500 5-2 8.500-2v-14C17 4.500 14 5 12 6.500ZM12 6.500v14" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="n-me" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4.500 20.500c1-4 3.900-6 7.500-6s6.500 2 7.500 6"/></g></symbol>
 </svg>
 
 <section id="login" hidden aria-labelledby="lg-title">
+  <div class="lg-top">
+    <div class="lg-mark" aria-hidden="true"><img src="./assets/favicon-192.png" alt="" width="64" height="64"></div>
+    <h2 id="lg-title">나사렛성가대 수첩</h2>
+    <p id="lg-church">광림교회</p>
+  </div>
   <div class="lg-card">
-    <div class="lg-mark" aria-hidden="true"><img src="./assets/favicon-192.png" alt="" width="56" height="56"></div>
-    <div class="lg-eyebrow">KLMC · NAZARETH CHOIR</div>
-    <h2 id="lg-title">광림교회 나사렛성가대 수첩</h2>
-    <p class="lg-desc">단원 확인 후 열람하실 수 있습니다</p>
+    <ol class="lg-steps" id="lg-steps" aria-label="로그인 단계">
+      <li class="on" aria-current="step"><i>1</i>본인 확인</li>
+      <li><i>2</i>성가대 코드</li>
+      <li><i>3</i>완료</li>
+    </ol>
+    <div class="lg-bar" aria-hidden="true"><i id="lg-bar"></i></div>
     <form id="lg-form" class="lg-form" novalidate autocomplete="off">
       <div id="lg-step1" class="lg-step">
-        <div class="lg-stephead"><span class="lg-stepnum">1단계</span><span class="lg-stepdot" aria-hidden="true">·</span><span class="lg-steptitle">본인 확인</span></div>
         <div class="lg-field">
           <label for="lg-name">이름</label>
-          <input id="lg-name" name="name" type="text" autocomplete="name" placeholder="이름을 입력해 주세요"
+          <input id="lg-name" name="name" type="text" autocomplete="name" placeholder="성가대에 등록된 이름"
                  autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="next">
         </div>
         <div class="lg-field">
@@ -116,19 +136,23 @@
                  autocomplete="off" placeholder="숫자 4자리" enterkeyhint="next">
         </div>
         <div class="lg-field">
-          <label for="lg-birth">생년월일</label>
+          <label for="lg-birth">생년월일 6자리</label>
           <input id="lg-birth" name="birth" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]*"
-                 autocomplete="off" placeholder="생년월일 6자리 (예: 760325)" enterkeyhint="next">
+                 autocomplete="off" placeholder="예: 760325" enterkeyhint="next">
         </div>
       </div>
       <div id="lg-step2" class="lg-step" hidden>
-        <div class="lg-stephead"><span class="lg-stepnum">2단계</span><span class="lg-stepdot" aria-hidden="true">·</span><span class="lg-steptitle">성가대 코드</span></div>
         <p class="lg-stepdesc">성가대에서 안내받은 <b>성가대 코드</b>를 입력해 주세요.</p>
         <div class="lg-field">
           <label for="lg-code">성가대 코드</label>
           <input id="lg-code" name="choirCode" type="password" inputmode="numeric" maxlength="20" pattern="[0-9]*"
                  autocomplete="off" placeholder="성가대 코드" enterkeyhint="go">
         </div>
+      </div>
+      <div id="lg-done" class="lg-done" role="status" hidden>
+        <svg class="ckmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m7.500 12.500 3 3 6-6.500"/></svg>
+        <h3>로그인했어요</h3>
+        <p>수첩을 여는 중입니다</p>
       </div>
       <div id="lg-err" class="lg-err" role="alert" hidden></div>
       <div id="lg-acts1" class="lg-acts">
@@ -138,7 +162,7 @@
         </button>
       </div>
       <div id="lg-acts2" class="lg-acts" hidden>
-        <button id="lg-back" class="lg-btn ghost" type="button">← 이전</button>
+        <button id="lg-back" class="lg-btn ghost" type="button">이전</button>
         <button id="lg-login" class="lg-btn" type="submit">
           <span id="lg-spin2" class="lg-spin" aria-hidden="true" hidden></span>
           <span id="lg-btn2-txt">로그인</span>
@@ -157,7 +181,7 @@
     <div class="lg-foot">
       <img src="https://klmc-nazareth.github.io/assets/klmc-logo.png" alt="광림교회" width="92" height="18" loading="lazy">
     </div>
-    <p class="lg-note" style="margin-top:12px">이름·휴대폰 뒤 4자리·생년월일은 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
+    <p class="lg-note">이름·휴대폰 뒤 4자리·생년월일은 성가대 주소록에서 단원을 확인하는 데에만 쓰입니다.</p>
   </div>
 </section>
 
@@ -165,44 +189,49 @@
   <div class="wrap">
     <div class="hd-top">
       <div class="hd-brand">
-        <span class="hd-mark" aria-hidden="true"><img src="./assets/favicon-192.png" alt="" width="36" height="36"></span>
+        <span class="hd-mark" aria-hidden="true"><img src="./assets/favicon-192.png" alt="" width="38" height="38"></span>
         <div class="hd-txt">
-          <div class="hd-eyebrow">KLMC · NAZARETH CHOIR</div>
-          <h1>광림교회 나사렛성가대</h1>
-          <div class="hd-sub"><span class="dot" aria-hidden="true"></span><span id="h-tab">2026 대원·단원 수첩</span><button id="logout" class="hd-out" type="button" aria-label="로그아웃" title="로그아웃">로그아웃</button></div>
+          <h1>나사렛성가대 수첩</h1>
+          <div class="hd-sub"><span id="h-church">광림교회</span><span id="h-tab" class="sr">대원·단원 수첩</span></div>
         </div>
       </div>
       <div class="hd-act">
         <span class="hpill"><b id="h-count">불러오는 중</b></span>
-        <div class="hmenu-wrap">
-          <button id="hmenu-btn" class="hbtn" type="button" aria-label="메뉴" title="메뉴" aria-haspopup="true" aria-expanded="false" aria-controls="hmenu"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
-          <div id="hmenu" class="hmenu" role="menu" hidden>
-            <button id="hmenu-edit" class="hmenu-item" type="button" role="menuitem" data-hmenu="edit"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>내 정보 수정</button>
-            <button id="hmenu-stats" class="hmenu-item" type="button" role="menuitem" data-hmenu="stats"><svg class="ic" aria-hidden="true"><use href="#i-chart"/></svg>통계</button>
-            <button id="hmenu-refresh" class="hmenu-item" type="button" role="menuitem" data-hmenu="refresh"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg>새로고침</button>
-            <button id="hmenu-admin" class="hmenu-item" type="button" role="menuitem" data-hmenu="admin" hidden><svg class="ic" aria-hidden="true"><use href="#i-lock"/></svg>관리자 페이지</button>
-          </div>
-        </div>
+        <button id="refresh" class="hbtn" type="button" aria-label="새로고침" title="새로고침"><svg class="ic" aria-hidden="true"><use href="#i-refresh"/></svg></button>
       </div>
     </div>
     <div class="srch">
       <svg class="ic" aria-hidden="true"><use href="#i-search"/></svg>
-      <input id="q" type="search" placeholder="이름 · 직분 · 전화번호 검색" enterkeyhint="search"
+      <input id="q" type="search" placeholder="이름, 직분, 전화번호 검색" enterkeyhint="search"
              autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="단원 검색">
       <button id="qclear" class="qclear" type="button" aria-label="검색어 지우기" hidden><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+      <div id="recent" class="recent" hidden></div>
     </div>
     <nav id="tabs" class="tabs" aria-label="파트 선택"></nav>
   </div>
 </header>
 
 <main id="main" hidden>
+  <div id="ptr" class="ptr" aria-hidden="true"><i></i><span></span></div>
   <div class="wrap">
     <section id="body"></section>
     <footer id="foot"></footer>
   </div>
 </main>
 
-<div id="load" class="load"><div class="spin"></div><p>수첩을 불러오는 중…</p></div>
+<div id="load" class="load" role="status" aria-label="수첩을 불러오는 중">
+  <div class="spin"></div><p>수첩을 불러오는 중…</p>
+  <div class="skel" aria-hidden="true">
+    <div class="sk-top"></div><div class="sk-tabs"></div>
+    <div class="sk-list">
+      <div class="sk-row"><span class="sk-b sk-a"></span><span class="sk-t"><span class="sk-b" style="width:86px;height:20px"></span><span class="sk-b" style="width:172px;height:42px"></span><span class="sk-b" style="width:190px;height:14px"></span></span></div>
+      <div class="sk-row"><span class="sk-b sk-a"></span><span class="sk-t"><span class="sk-b" style="width:86px;height:20px"></span><span class="sk-b" style="width:172px;height:42px"></span><span class="sk-b" style="width:190px;height:14px"></span></span></div>
+      <div class="sk-row"><span class="sk-b sk-a"></span><span class="sk-t"><span class="sk-b" style="width:86px;height:20px"></span><span class="sk-b" style="width:172px;height:42px"></span><span class="sk-b" style="width:190px;height:14px"></span></span></div>
+      <div class="sk-row"><span class="sk-b sk-a"></span><span class="sk-t"><span class="sk-b" style="width:86px;height:20px"></span><span class="sk-b" style="width:172px;height:42px"></span><span class="sk-b" style="width:190px;height:14px"></span></span></div>
+      <div class="sk-row"><span class="sk-b sk-a"></span><span class="sk-t"><span class="sk-b" style="width:86px;height:20px"></span><span class="sk-b" style="width:172px;height:42px"></span><span class="sk-b" style="width:190px;height:14px"></span></span></div>
+    </div>
+  </div>
+</div>
 <div id="state"></div>
 <button id="top" type="button" aria-label="맨 위로"><svg class="ic"><use href="#i-up"/></svg></button>
 <div id="mm" class="mm" hidden aria-hidden="true">
@@ -247,7 +276,7 @@
     </div>
   </section>
 </div>
-<div id="toast" role="status" aria-live="polite"></div>
+<div id="toast" role="status" aria-live="polite"><svg class="ic" aria-hidden="true"><use href="#i-check"/></svg><span></span></div>
 
 <div id="adm-pass" class="adm-pass" hidden aria-hidden="true">
   <div class="adm-pass-back" data-adm-pass-close></div>
@@ -268,7 +297,6 @@
   <div class="adm-wrap">
     <div class="adm-hdr">
       <div class="adm-hdr-t">
-        <div class="adm-eyebrow">ADMIN · 관리자</div>
         <h2 id="adm-title">관리자 페이지</h2>
       </div>
       <button id="adm-close" class="adm-close" type="button" aria-label="관리자 페이지 나가기">나가기</button>
@@ -285,10 +313,9 @@
   <div class="adm-wrap">
     <div class="adm-hdr">
       <div class="adm-hdr-t">
-        <div class="adm-eyebrow">STATS · 통계</div>
-        <h2 id="stats-title">📊 성가대 통계</h2>
+        <h2 id="stats-title">성가대 통계</h2>
       </div>
-      <button id="stats-close" class="adm-close" type="button" aria-label="성가대 통계 나가기">나가기</button>
+      <span class="adm-year" id="stats-year"></span>
       <div class="adm-tabs" role="tablist" aria-label="통계 구분">
         <button class="adm-tab on" type="button" role="tab" data-stats-tab="members" aria-selected="true">성가대원</button>
         <button class="adm-tab" type="button" role="tab" data-stats-tab="worship" aria-selected="false">찬양</button>
@@ -312,5 +339,15 @@
     <div class="sd-scroll" id="sd-scroll"><div id="sd-list" class="sd-list"></div></div>
   </div>
 </div>
+
+<!-- 하단 메뉴 (통계 화면 위에도 보임, 관리자 화면·바텀시트보다는 아래) -->
+<nav id="bnav" class="bnav" aria-label="주 메뉴" hidden>
+  <div>
+    <button type="button" data-nav="list"><svg class="ic" aria-hidden="true"><use href="#n-list"/></svg>명단</button>
+    <button type="button" data-nav="stats"><svg class="ic" aria-hidden="true"><use href="#n-stats"/></svg>통계</button>
+    <button type="button" data-nav="choir"><svg class="ic" aria-hidden="true"><use href="#n-book"/></svg>성가대</button>
+    <button type="button" data-nav="me"><svg class="ic" aria-hidden="true"><use href="#n-me"/></svg>내 정보</button>
+  </div>
+</nav>
 </body>
 </html>

@@ -1,164 +1,119 @@
 /* 단원 명단·카드·소그룹 칩·연혁·규범 */
 
 /* ── 본문 ───────────────────────────────────────── */
-main{padding:14px 14px calc(66px + env(safe-area-inset-bottom));}
+main{padding:0 16px calc(var(--nav-h) + 40px + env(safe-area-inset-bottom));}
 .wrap{max-width:600px;margin:0 auto;}
 
-/* 소그룹 상단 미니 칩 (섹션 2개 이상 탭 전용) */
-.sec-chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 6px;}
-.sec-chip{
-  display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:999px;
-  border:1px solid #DCE5F0;background:#fff;color:#4B607D;font-family:inherit;
-  font-size:13px;font-weight:700;letter-spacing:-.1px;white-space:nowrap;
-  transition:background .15s,border-color .15s,color .15s;
-}
-.sec-chip em{font-style:normal;font-size:11.5px;font-weight:700;color:#93A2B6;}
-.sec-chip:active{background:#EEF4FC;}
-.sec-chip.on{background:var(--navy);border-color:var(--navy);color:#fff;box-shadow:0 4px 10px -6px rgba(31,58,95,.7);}
-.sec-chip.on em{color:rgba(255,255,255,.8);}
-.sec-chip:focus-visible{outline:2px solid #7EA6D8;outline-offset:2px;}
-.sec-chips + .gsec.first{margin-top:2px;}
+/* ── 이번 주 생일 (명단 맨 위 한 줄, 누르면 펼쳐짐) ── */
+.bdw{position:relative;margin:0 -16px;height:64px;background:#FFF0CC;color:#5E4000;overflow:hidden;transition:height .24s cubic-bezier(.2,.85,.25,1);}
+.bdw.open{height:112px;}
+.bdw-t{position:absolute;inset:0;width:100%;border:0;padding:0 44px 0 0;background:transparent;color:inherit;font-family:inherit;text-align:left;cursor:pointer;}
+.bdw-t:focus-visible{outline:2px solid #5E4000;outline-offset:-3px;}
+.bdw-txt{position:absolute;top:50%;transform:translateY(-50%);left:var(--tx);right:44px;font-size:16px;line-height:1.35;transition:opacity .16s;}
+.bdw-txt b,.bdw-txt span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.bdw-txt span{font-size:14px;}
+.bdw.open .bdw-txt{opacity:0;}
+.bdw-ar{position:absolute;right:14px;top:22px;width:20px;height:20px;transform:rotate(180deg);transition:transform .24s;pointer-events:none;}
+.bdw.open .bdw-ar{transform:none;}
+.bdw-l{position:absolute;left:0;top:0;bottom:0;right:44px;overflow:hidden;pointer-events:none;}
+.bdw.open .bdw-l{overflow-x:auto;pointer-events:auto;scrollbar-width:none;}
+.bdw-p{position:absolute;left:8px;top:8px;width:64px;padding:0;border:0;background:transparent;color:inherit;font-family:inherit;display:flex;flex-direction:column;align-items:center;cursor:pointer;
+  transform:translateX(calc(var(--c)*36px));transition:transform .24s cubic-bezier(.2,.85,.25,1),opacity .24s;}
+.bdw.open .bdw-p{transform:translateX(calc(var(--i)*66px));opacity:1 !important;}
+.bdw-a{position:relative;flex:0 0 auto;width:48px;height:48px;border:2.5px solid #FFF0CC;border-radius:50%;overflow:hidden;background:var(--k);color:#fff;display:grid;place-items:center;font-size:18px;font-weight:700;}
+.bdw-a img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;}
+.bdw-p b,.bdw-p small{opacity:0;transition:opacity .2s;font-size:15px;line-height:1.35;white-space:nowrap;}
+.bdw-p small{font-size:14px;}
+.bdw.open .bdw-p b,.bdw.open .bdw-p small{opacity:1;}
+.bdw-more{position:absolute;left:124px;top:8px;z-index:9;background:#5E4000;font-size:16px;transition:opacity .16s;pointer-events:none;}
+.bdw.open .bdw-more{opacity:0;}
 
-/* 오케스트라 파트 칩: 기본은 1줄 가로 스크롤 + 펼치기/접기 토글, 펼치면 여러 줄 */
-.sec-chipbar{display:flex;align-items:flex-start;gap:6px;margin:0 2px 6px;}
-.sec-chipbar .sec-chips{margin:0;flex:1 1 auto;min-width:0;}
-.sec-chipbar + .gsec.first{margin-top:2px;}
-.sec-chips.scroll{
-  display:flex;flex-wrap:nowrap;align-items:center;gap:6px;height:38px;
-  padding:4px 2px;overflow-x:auto;overflow-y:hidden;
-  -webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;
+/* 소그룹 선택 (섹션 2개 이상 탭 전용) */
+.sec-chips{display:flex;flex-wrap:wrap;gap:8px;padding:12px 0 2px;}
+.sec-chip,.seg button{
+  flex:0 0 auto;height:44px;padding:0 13px;border:0;border-radius:10px;background:var(--soft);color:var(--navy);
+  font-family:inherit;font-size:16px;font-weight:500;white-space:nowrap;cursor:pointer;
 }
+.sec-chip em{font-style:normal;margin-left:5px;}
+.sec-chip.on{background:var(--navy);color:#fff;font-weight:700;}
+.sec-chip:focus-visible,.sec-chips-more:focus-visible,.seg button:focus-visible{outline:2px solid var(--navy3);outline-offset:-2px;}
+/* 오케스트라 파트: 기본은 한 줄 가로 스크롤, 펼치면 여러 줄 */
+.sec-chipbar{display:flex;align-items:flex-start;gap:8px;padding:12px 0 2px;}
+.sec-chipbar .sec-chips{flex:1 1 auto;min-width:0;padding:0;}
+.sec-chips.scroll{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;}
 .sec-chips.scroll::-webkit-scrollbar{display:none;}
-.sec-chips.expand{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:2px 0;}
-.sec-chips-more{
-  flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;gap:4px;
-  height:32px;padding:0 11px;border-radius:999px;border:1px solid #C9D8EA;background:#F4F8FD;
-  color:var(--navy);font-family:inherit;font-size:12.5px;font-weight:800;letter-spacing:-.1px;
-  white-space:nowrap;cursor:pointer;transition:background .15s,border-color .15s;
-}
-.sec-chips-more::after{
-  content:"";width:5.5px;height:5.5px;border-right:1.8px solid currentColor;border-bottom:1.8px solid currentColor;
-  transform:rotate(45deg) translate(-1px,-1px);
-}
-.sec-chips-more[aria-expanded="true"]::after{transform:rotate(-135deg) translate(-1px,-1px);}
-.sec-chips-more:active{background:#E4EEFA;}
-.sec-chips-more:focus-visible{outline:2px solid #7EA6D8;outline-offset:2px;}
+.sec-chips-more{flex:0 0 auto;height:44px;padding:0 4px;border:0;background:transparent;color:var(--navy);font-family:inherit;font-size:16px;font-weight:700;cursor:pointer;}
 
-/* 소그룹 구분 헤더 */
-.gsec{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:22px 2px 10px;padding-top:14px;border-top:1px solid #E3EAF3;}
-.gsec.first{margin-top:2px;padding-top:0;border-top:0;}
-.gsec b{display:inline-flex;align-items:center;gap:7px;font-size:15.5px;font-weight:800;color:#162B4D;letter-spacing:-.2px;}
-.gsec b::before{content:"";flex:0 0 auto;width:3.5px;height:14px;border-radius:999px;background:#1F3A5F;}
-.gsec span{flex:0 0 auto;font-size:12.5px;font-weight:700;color:#4B607D;background:#EEF3FA;padding:2px 8px;border-radius:999px;line-height:1.35;}
+/* 둘 중 하나 고르기 (연혁 | 규범) */
+.seg{display:flex;margin:16px 0 18px;padding:4px;border-radius:12px;background:var(--soft);}
+.seg button{flex:1 1 0;background:transparent;}
+.seg button.on{background:#fff;font-weight:700;}
 
-.card{
-  display:flex;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
-  padding:12px;margin-bottom:9px;box-shadow:0 1px 2px rgba(20,45,80,.04);
-}
-.ava{
-  position:relative;flex:0 0 64px;width:64px;height:80px;border-radius:12px;overflow:hidden;
-  background:linear-gradient(150deg,#E8EEF7,#D8E2F0);display:flex;align-items:center;justify-content:center;
-}
-.ava .ini{font-size:25px;font-weight:800;color:#8CA3BF;}
+/* 소그룹 제목 */
+.gsec{display:flex;align-items:baseline;gap:7px;padding:18px 0 8px;}
+.gsec b{font-family:var(--serif);font-size:21px;font-weight:700;line-height:1.3;}
+.gsec span{font-size:16px;font-weight:500;color:var(--muted);}
+
+/* ── 단원 카드 (누르면 상세) ─────────────────────── */
+.card{display:flex;gap:14px;margin:0 -16px;padding:12px 16px;border-top:1px solid var(--line);background:#fff;cursor:pointer;}
+.card:active{background:#F5F8FB;}
+.card:focus-visible{outline:2px solid var(--navy3);outline-offset:-3px;}
+.card.is-bday{background:#FFF7E3;}
+.card.is-bday .tel{background:#fff;}
+.card.come{animation:rise .28s ease-out backwards;}
+.ava{position:relative;flex:0 0 68px;height:86px;border-radius:12px;overflow:hidden;background:var(--tint);color:var(--navy);display:flex;align-items:center;justify-content:center;}
+.ava .ini{font-family:var(--serif);font-size:28px;font-weight:700;}
 .ava img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;background:#EDF2F9;}
 .meta{flex:1 1 auto;min-width:0;}
-.nm{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:17.5px;font-weight:800;color:var(--ink);letter-spacing:-.25px;line-height:1.25;}
-.role{margin-top:3px;font-size:14px;color:var(--sub);line-height:1.35;word-break:keep-all;}
+.nm{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:8px;font-size:20px;font-weight:700;line-height:1.35;}
+.nm .role{font-size:16px;font-weight:400;color:var(--sub);word-break:keep-all;}
+.gtag{flex:0 0 100%;font-size:15px;font-weight:500;color:var(--navy3);}
 .tel{
-  display:inline-flex;align-items:center;gap:6px;margin-top:9px;padding:7px 11px 7px 9px;
-  border-radius:11px;background:var(--teal-bg);border:1px solid var(--teal-line);color:var(--teal);
-  font-size:15.5px;font-weight:800;letter-spacing:.15px;text-decoration:none;
+  display:flex;width:fit-content;max-width:100%;align-items:center;gap:8px;min-height:44px;margin:6px 0;padding:0 14px 0 12px;
+  border-radius:10px;background:var(--teal-bg);color:var(--teal);font-size:18px;font-weight:700;font-variant-numeric:tabular-nums;text-decoration:none;
 }
-.tel .ic{width:14px;height:14px;}
-.tel:active{background:#D6EEE9;}
-.rows{margin-top:9px;display:grid;gap:4px;}
-.rw{display:flex;gap:7px;font-size:14px;line-height:1.42;color:#42526B;}
-.rw .k{flex:0 0 auto;min-width:30px;font-size:13px;font-weight:700;color:#9AA7B8;padding-top:1px;}
+.tel .ic{width:19px;height:19px;}
+.tel:active{background:#D0E8E3;}
+.rw{display:flex;gap:10px;font-size:15px;line-height:1.5;}
+.rw .k{flex:0 0 60px;color:var(--muted);}
 .rw .v{flex:1 1 auto;min-width:0;word-break:keep-all;overflow-wrap:anywhere;}
-.gtag{font-size:11.5px;font-weight:700;color:#7C8CA3;background:#F1F5FA;border:1px solid #E4EAF3;border-radius:6px;padding:1px 5px;}
+.bday{font-size:16px;font-weight:700;line-height:1.4;color:#5E4000;}
 
-.empty{padding:56px 18px;text-align:center;color:#8A97A8;font-size:15px;line-height:1.7;}
+.empty{padding:56px 18px;text-align:center;color:var(--sub);font-size:16px;line-height:1.7;}
 
 /* ── 연혁 ───────────────────────────────────────── */
-.phead{margin:2px 2px 14px;}
-.phead h2{margin:0;font-size:18.5px;font-weight:800;color:var(--navy);letter-spacing:-.3px;}
-.phead p{margin:4px 0 0;font-size:13.5px;color:#8A97A8;}
-.intro{background:#F0F5FC;border:1px solid #DFE9F6;border-radius:14px;padding:13px 14px;font-size:15px;line-height:1.65;color:#3C4E66;word-break:keep-all;margin-bottom:18px;}
+.phead{margin:16px 0 14px;}
+.phead h2{margin:0;font-family:var(--serif);font-size:24px;font-weight:700;line-height:1.3;}
+.phead p{margin:4px 0 0;font-size:15px;color:var(--muted);}
+.intro{padding-bottom:16px;border-bottom:1px solid var(--line);font-size:17px;line-height:1.7;word-break:keep-all;}
 .tl{list-style:none;margin:0;padding:0;}
-.tl li{position:relative;margin-left:4px;padding:0 0 15px 18px;border-left:1.5px solid #E1E8F2;}
-.tl li:last-child{border-left-color:transparent;padding-bottom:0;}
-.tl li::before{content:"";position:absolute;left:-5.5px;top:3px;width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #4A6B96;}
-.tl .d{font-size:12.5px;font-weight:800;color:var(--navy2);letter-spacing:.03em;}
-.tl .t{margin-top:2px;font-size:15px;color:#33445C;line-height:1.5;word-break:keep-all;}
+.tl li{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line);}
+.tl li{animation:rise .28s ease-out backwards;}
+.tl li:nth-child(2){animation-delay:80ms;}
+.tl li:nth-child(3){animation-delay:160ms;}
+.tl li:nth-child(4){animation-delay:240ms;}
+.tl li:nth-child(5){animation-delay:320ms;}
+.tl li:nth-child(6){animation-delay:400ms;}
+.tl li:nth-child(7){animation-delay:480ms;}
+.tl li:nth-child(n+8){animation:none;}
+.tl .d{flex:0 0 92px;font-family:var(--serif);font-size:19px;font-weight:700;color:var(--navy);line-height:1.45;word-break:keep-all;}
+.tl .t{flex:1 1 auto;min-width:0;font-size:17px;line-height:1.6;word-break:keep-all;}
 
 /* ── 규범 ───────────────────────────────────────── */
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px;}
-.chip{font-family:inherit;font-size:12.5px;font-weight:700;color:var(--navy2);background:#fff;border:1px solid #DCE5F0;border-radius:999px;padding:6px 10px;}
+.chip{min-height:44px;font-family:inherit;font-size:15px;font-weight:500;color:var(--navy);background:var(--soft);border:0;border-radius:10px;padding:0 13px;cursor:pointer;}
 .chip:active{background:#EEF4FC;}
-.paper{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 14px 18px;}
-.ch{scroll-margin-top:172px;margin:20px -2px 9px;font-size:15px;font-weight:800;color:#fff;letter-spacing:-.2px;background:linear-gradient(135deg,#2B4C78,#1F3A5F);border-radius:10px;padding:9px 11px;}
+.paper{padding:0;}
+.ch{scroll-margin-top:172px;margin:28px 0 8px;font-family:var(--serif);font-size:20px;font-weight:700;color:var(--navy);line-height:1.4;}
 .ch:first-child{margin-top:0;}
-.art{margin:15px 0 6px;padding-bottom:5px;border-bottom:1px solid #EAF0F8;font-size:15px;font-weight:800;color:var(--navy2);letter-spacing:-.2px;}
-.bk{margin:3px 0;font-size:15px;line-height:1.62;color:#33445C;word-break:keep-all;}
+.art{margin:18px 0 6px;font-size:17px;font-weight:700;color:var(--ink);}
+.bk{margin:3px 0;font-size:17px;line-height:1.62;color:var(--ink);word-break:keep-all;}
 .bk.body{margin:5px 0;}
-.bk.l2{padding-left:22px;text-indent:-9px;font-size:14.5px;color:#3E5069;}
-.bk.l3{padding-left:34px;text-indent:-9px;font-size:14.5px;color:#4A5C74;}
-.bk.bullet{padding-left:18px;text-indent:-9px;font-size:14.5px;color:#4A5C74;}
+.bk.l2{padding-left:22px;text-indent:-9px;font-size:17px;color:var(--ink);}
+.bk.l3{padding-left:34px;text-indent:-9px;font-size:17px;color:var(--ink);}
+.bk.bullet{padding-left:18px;text-indent:-9px;font-size:17px;color:var(--ink);}
 
-/* ── 단원 카드 (탭하면 상세 모달) ───────────────── */
-.card{cursor:pointer;transition:background .15s ease,box-shadow .15s ease,border-color .15s ease;}
-.card:active{background:#F8FBFF;}
-.card:focus-visible{outline:2px solid rgba(31,58,95,.35);outline-offset:2px;}
-
-/* ── 이번 주 생일 단원 카드 강조 ─────────────────── */
-.card.is-bday{
-  position:relative;
-  padding-top:16px;
-  border-color:#EFCE94;
-  background:linear-gradient(135deg,#FFFCF5 0%,#FFF5E5 55%,#FFEFD8 100%);
-  box-shadow:0 2px 10px -5px rgba(204,140,50,.35);
+@media (max-width:370px){
+  .bdw-more{display:none;}
+  .bdw-txt{left:min(var(--tx),142px);}
 }
-.card.is-bday:active{background:linear-gradient(135deg,#FFF8EC 0%,#FFF0D9 55%,#FFE8CA 100%);}
-.card.is-bday-today{
-  border-color:#E6A14C;
-  background:linear-gradient(135deg,#FFF8EA 0%,#FFEED2 50%,#FFE3BC 100%);
-  box-shadow:0 3px 14px -5px rgba(204,132,36,.45),inset 0 0 0 1px rgba(230,161,76,.18);
-}
-.card.is-bday-today:active{background:linear-gradient(135deg,#FFF3DF 0%,#FFE9C5 50%,#FFDCAE 100%);}
-.card.is-bday .ava{background:linear-gradient(150deg,#FBF0DA,#EFD9B2);}
-.card.is-bday .ava .ini{color:#AD8645;}
-
-/* 카드 좌측 상단 코너에 살짝 얹힌 🎂 배지 (아바타·글자와 겹치지 않음) */
-.bday-corner{
-  position:absolute;left:11px;top:-8px;z-index:2;
-  display:inline-flex;align-items:center;justify-content:center;
-  width:22px;height:22px;border-radius:50%;
-  background:linear-gradient(150deg,#FFFDF8,#FFE9C5);
-  border:1.5px solid #EBC27B;
-  box-shadow:0 2px 5px rgba(170,115,35,.25);
-  font-size:12px;line-height:1;pointer-events:none;
-}
-.card.is-bday-today .bday-corner{border-color:#DFA04A;background:linear-gradient(150deg,#FFFBF2,#FFDFB2);}
-
-/* 카드 본문·모달의 생일 필 + 날짜 */
-.bday{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:5px;min-width:0;}
-.bday-pill{
-  display:inline-flex;align-items:center;white-space:nowrap;
-  padding:2px 9px;border-radius:999px;line-height:1.35;
-  font-size:12.5px;font-weight:800;letter-spacing:-.15px;
-  background:#FFF4DF;border:1px solid #EFCE95;color:#8A5A14;
-}
-.bday-pill.today{
-  background:linear-gradient(135deg,#FFE7C1,#FFD2A0);
-  border-color:#E3A055;color:#7A4106;
-  box-shadow:0 2px 6px -3px rgba(200,125,35,.45);
-}
-.bday-date{
-  display:inline-flex;align-items:center;white-space:nowrap;
-  padding:1px 7px;border-radius:6px;line-height:1.4;
-  font-size:12.5px;font-weight:800;letter-spacing:-.1px;
-  background:#FFF9EE;border:1px solid #F1DFBE;color:#9A6A22;
-}
-.card.is-bday-today .bday-date{background:#FFF6E6;border-color:#EDCF9E;}
-.mm-id .bday{margin-top:8px;}
-.mm-id .bday-pill,.mm-id .bday-date{font-size:12px;}

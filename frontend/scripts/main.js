@@ -48,12 +48,14 @@ function bodyHTML() {
   if (key === 'history') return renderHistory();
   if (key === 'rules') return renderRules();
   if (key === 'edit') return renderEdit();
+  if (key === 'me') return renderMe();
   return renderPart(key);
 }
 
 function currentTabLabel() {
   if (state.tab === 'edit') return '내 정보 수정';
-  var label = '2026 대원·단원 수첩';
+  if (state.tab === 'me') return '내 정보';
+  var label = '대원·단원 수첩';
   tabs.forEach(function (t) { if (t.key === state.tab) label = t.label; });
   return label;
 }
@@ -71,19 +73,19 @@ function trackTabView(tabKey, tabLabel) {
 function syncSearchInput() {
   if (!elQ) return;
   var w = state.tab === 'worship';
-  elQ.placeholder = w ? '찬양 제목 · 날짜 · 공지 검색' : '이름 · 직분 · 전화번호 검색';
+  elQ.placeholder = w ? '찬양 제목, 날짜, 공지 검색' : '이름, 직분, 전화번호 검색';
   elQ.setAttribute('aria-label', w ? '찬양·공지 검색' : '단원 검색');
 }
 
 function render() {
   renderTabs();
   elCount.textContent = '총 ' + DATA.total + '명';
-  if (elHMenuAdmin) elHMenuAdmin.hidden = !(DATA && DATA.isAdmin === true);
+  syncNav();
 
   var key = state.tab;
   elTabLabel.textContent = state.q ? (key === 'worship' ? '찬양 검색 중' : '검색 중') : currentTabLabel();
 
-  elHdr.classList.toggle('searching', !!state.q);
+  elHdr.classList.toggle('plain', !isListTab(key));
   syncSearchInput();
 
   elBody.innerHTML = bodyHTML();
@@ -126,24 +128,24 @@ function switchTab(key) {
 /* ── 오류/로딩 ───────────────────────────────── */
 var ERRORS = {
   NO_PERMISSION: {
-    em: '🔒', title: '이 명단을 볼 권한이 없습니다',
+    icon: 'i-lock', title: '이 명단을 볼 권한이 없습니다',
     msg: '성가대 주소록 시트에 열람 권한이 있는 구글 계정으로 로그인해 주세요. 권한이 없는 계정으로는 개인정보 보호를 위해 명단이 열리지 않습니다.',
     retry: '다시 시도'
   },
   NO_SHEET: {
-    em: '🗂', title: '시트를 찾을 수 없습니다',
+    icon: 'i-warn', title: '시트를 찾을 수 없습니다',
     msg: '전체_주소록·나사렛_연혁·나사렛_규범 탭 이름이 바뀌지 않았는지 확인해 주세요.', retry: '다시 시도'
   },
   NETWORK: {
-    em: '📡', title: '서버와 연결하지 못했습니다',
+    icon: 'i-offline', title: '서버와 연결하지 못했습니다',
     msg: '인터넷 연결을 확인한 뒤 다시 시도해 주세요.', retry: '다시 시도'
   },
   ENV: {
-    em: '⚙️', title: '웹앱 주소로 열어 주세요',
+    icon: 'i-warn', title: '웹앱 주소로 열어 주세요',
     msg: '이 화면은 구글 앱스 스크립트 웹앱으로 배포했을 때 동작합니다.', retry: ''
   },
   ERROR: {
-    em: '⚠️', title: '수첩을 불러오지 못했습니다',
+    icon: 'i-warn', title: '수첩을 불러오지 못했습니다',
     msg: '잠시 후 다시 시도해 주세요. 계속되면 스크립트 배포 상태를 확인해 주세요.', retry: '다시 시도'
   }
 };
@@ -159,7 +161,7 @@ function showError(info) {
   elFoot.hidden = true;
   elState.innerHTML =
     '<div class="err">' +
-      '<div class="em">' + cfg.em + '</div>' +
+      '<div class="em-ic"><svg class="ic" aria-hidden="true"><use href="#' + cfg.icon + '"/></svg></div>' +
       '<h3>' + esc(cfg.title) + '</h3>' +
       '<p>' + esc(cfg.msg) + '</p>' +
       (info && info.detail ? '<small>상세: ' + esc(info.detail) + '</small>' : '') +
@@ -179,6 +181,7 @@ elTabs.addEventListener('click', function (e) {
 });
 
 elBody.addEventListener('click', function (e) {
+  if (onUiBodyClick(e)) return;
   var editBack = e.target.closest ? e.target.closest('[data-edit-back]') : null;
   if (editBack) { closeEditView(); return; }
   var birthOpt = e.target.closest ? e.target.closest('.birth-opt') : null;
@@ -288,7 +291,9 @@ elBody.addEventListener('change', function (e) {
 
 // 생년월일·전화번호 입력칸: 숫자만 쳐도 하이픈이 저절로 붙게 합니다.
 elBody.addEventListener('input', function (e) {
-  if (e.target) autoHyphenField(e.target);
+  if (!e.target) return;
+  autoHyphenField(e.target);
+  if (e.target.closest('.bad, .good')) markField(e.target, false, editFieldProblem(e.target.id));
 });
 
 elBody.addEventListener('keydown', function (e) {
@@ -400,6 +405,7 @@ elQ.addEventListener('input', function () {
   lastTypingAt = Date.now();
   var v = elQ.value.trim();
   elQC.hidden = !elQ.value;
+  syncRecent();
   if (qTimer) clearTimeout(qTimer);
   qTimer = setTimeout(function () {
     state.q = v;
@@ -407,7 +413,6 @@ elQ.addEventListener('input', function () {
       state.wLimit = WORSHIP_PAGE;
       renderTabs();
       elTabLabel.textContent = v ? (state.tab === 'worship' ? '찬양 검색 중' : '검색 중') : currentTabLabel();
-      elHdr.classList.toggle('searching', !!v);
       elBody.innerHTML = bodyHTML();
     }
   }, 130);
@@ -436,8 +441,6 @@ elState.addEventListener('click', function (e) {
   if (e.target && e.target.id === 'retry') load();
 });
 
-
-if (elLogout) elLogout.addEventListener('click', logout);
 
 if (elLgForm) {
   elLgForm.addEventListener('submit', submitLogin);
@@ -562,21 +565,8 @@ elTop.addEventListener('click', function () {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-/* ── 햄버거(≡) 메뉴 ─────────────────────────── */
-function toggleHMenu() {
-  if (!elHMenu) return;
-  var open = elHMenu.hidden;
-  elHMenu.hidden = !open;
-  if (open) gaTrack('menu_open', { tab_key: state.tab });
-  if (elHMenuBtn) elHMenuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
-}
-function closeHMenu() {
-  if (!elHMenu) return;
-  elHMenu.hidden = true;
-  if (elHMenuBtn) elHMenuBtn.setAttribute('aria-expanded', 'false');
-}
-
 bindAdminEvents();
+bindUiEvents();
 
 // 새로고침으로 히스토리에 남은 관리자·내 정보 수정 상태는 화면을 다시 열지 않으므로 지웁니다.
 if (admStateIsAdmin() || admStateIsForm() || editStateIsEdit() || statsStateIsStats()) { try { history.replaceState(null, ''); } catch (e) { /* 무시 */ } }

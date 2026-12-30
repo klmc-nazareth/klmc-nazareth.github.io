@@ -8,6 +8,7 @@ function setView(view) {
   var app = view === 'app';
   if (elHdr) elHdr.hidden = !app;
   if (elMain) elMain.hidden = !app;
+  if (elNav) elNav.hidden = !app;
   if (elLogin) elLogin.hidden = view !== 'login';
   if (elLoad) elLoad.hidden = view !== 'boot';
   if (elState) elState.hidden = view !== 'error';
@@ -28,6 +29,29 @@ function setLoginError(msg) {
   }
 }
 
+// 위쪽 1-2-3 단계 표시와 진행 막대
+function setLoginProgress(n) {
+  var li = document.querySelectorAll('#lg-steps li');
+  for (var i = 0; i < li.length; i++) {
+    li[i].classList.toggle('on', i + 1 === n);
+    li[i].classList.toggle('done', i + 1 < n);
+    if (i + 1 === n) li[i].setAttribute('aria-current', 'step');
+    else li[i].removeAttribute('aria-current');
+  }
+  var bar = document.getElementById('lg-bar');
+  if (bar) bar.style.width = (n * 100 / 3) + '%';
+}
+
+// 로그인 완료 화면을 잠깐 보여 준 뒤 수첩을 엽니다.
+function showLoginDone(next) {
+  loggingIn = true;
+  setLoginProgress(3);
+  if (elLgStep2) elLgStep2.hidden = true;
+  if (elLgActs2) elLgActs2.hidden = true;
+  if (elLgDone) elLgDone.hidden = false;
+  setTimeout(function () { loggingIn = false; next(); }, 900);
+}
+
 function setLoggingIn(on) {
   loggingIn = !!on;
   var step2 = loginStep === 2;
@@ -42,8 +66,14 @@ function setLoggingIn(on) {
 
 // 로그인 화면의 1단계/2단계 전환
 function setLoginStep(step, focus) {
+  var before = loginStep;
   loginStep = step === 2 ? 2 : 1;
   var two = loginStep === 2;
+  setLoginProgress(loginStep);
+  if (elLgDone) elLgDone.hidden = true;
+  if (elLgStep1) elLgStep1.classList.toggle('back', before === 2 && !two);
+  if (elLgStep2) elLgStep2.classList.toggle('fwd', two);
+  [elLgName, elLgLast4, elLgBirth, elLgCode].forEach(function (x) { if (x) clearFieldMark(x); });
   if (elLgStep1) elLgStep1.hidden = two;
   if (elLgStep2) elLgStep2.hidden = !two;
   if (elLgActs1) elLgActs1.hidden = two;
@@ -69,7 +99,8 @@ function showLogin(msg) {
     try { history.back(); } catch (e) { editSkipPop = Math.max(0, editSkipPop - 1); }
   }
   resetEditState();
-  closeHMenu();
+  closeRecent();
+  state.bdOpen = false;
   if (elAdmPass && !elAdmPass.hidden) closeAdminPassModal(true);
   hideAdminModal(false);
   if (admStateIsForm() || admStateIsAdmin()) admPopHistory();
@@ -87,8 +118,7 @@ function showLogin(msg) {
   elTabs.innerHTML = '';
   elState.innerHTML = '';
   elCount.textContent = '—';
-  elTabLabel.textContent = '2026 대원·단원 수첩';
-  elHdr.classList.remove('searching');
+  elTabLabel.textContent = '대원·단원 수첩';
   elHdr.classList.remove('scrolled');
   elHdr.classList.remove('hdr-hidden');
   if (elLgName) elLgName.value = '';
@@ -119,12 +149,12 @@ function enterApp(res) {
   elQ.value = '';
   elQC.hidden = true;
   elState.innerHTML = '';
-  elHdr.classList.remove('searching');
   elHdr.classList.remove('scrolled');
   elHdr.classList.remove('hdr-hidden');
   setLoginError('');
   setView('app');
   render();
+  introCards();
   if (state.tab) trackTabView(state.tab, currentTabLabel());
   showHdr();
   window.scrollTo(0, 0);
@@ -133,6 +163,7 @@ function enterApp(res) {
 function logout() {
   gaTrack('logout', {});
   saveToken('');
+  clearRecent();
   showLogin('');
   setTimeout(function () { try { elLgName.focus(); } catch (e) { /* 무시 */ } }, 60);
 }
@@ -157,19 +188,15 @@ function submitLogin(e) {
   var last4 = digits(elLgLast4.value);
   var birth = digits(elLgBirth.value);
 
-  if (!name) {
-    setLoginError('이름을 입력해 주세요.');
-    try { elLgName.focus(); } catch (e1) { /* 무시 */ }
-    return;
-  }
-  if (last4.length !== 4) {
-    setLoginError('휴대폰 뒤 4자리 숫자를 입력해 주세요.');
-    try { elLgLast4.focus(); } catch (e1) { /* 무시 */ }
-    return;
-  }
-  if (birth.length !== 6) {
-    setLoginError('생년월일 6자리 숫자를 입력해 주세요.');
-    try { elLgBirth.focus(); } catch (e1) { /* 무시 */ }
+  // 빠진 칸을 한꺼번에 알려 주고 첫 칸으로 옮겨 갑니다.
+  var bad = [];
+  if (!name) bad.push([elLgName, '이름']);
+  if (last4.length !== 4) bad.push([elLgLast4, '휴대폰 뒤 4자리']);
+  if (birth.length !== 6) bad.push([elLgBirth, '생년월일 6자리']);
+  if (bad.length) {
+    bad.forEach(function (b) { markField(b[0], true); });
+    setLoginError('다음 칸을 확인해 주세요: ' + bad.map(function (b) { return b[1]; }).join(', '));
+    try { bad[0][0].focus(); } catch (e1) { /* 무시 */ }
     return;
   }
 
@@ -191,6 +218,7 @@ function submitLogin(e) {
     var msg = loginErrorMessage(res);
     if (msg) {
       setLoginError(msg);
+      [elLgName, elLgLast4, elLgBirth].forEach(function (x) { markField(x, true); });
       try {
         elLgBirth.focus();
         if (elLgBirth.select) elLgBirth.select();
@@ -209,6 +237,7 @@ function submitLogin(e) {
 function submitLoginStep2() {
   var code = String(elLgCode.value || '').replace(/^\s+|\s+$/g, '');
   if (!code) {
+    markField(elLgCode, true);
     setLoginError('성가대 코드를 입력해 주세요.');
     try { elLgCode.focus(); } catch (e1) { /* 무시 */ }
     return;
@@ -228,12 +257,13 @@ function submitLoginStep2() {
       if (res.token) saveToken(res.token);
       step1Auth = { token: '', name: '', last4: '', birth: '' };
       if (elLgCode) elLgCode.value = '';
-      enterApp(res);
+      showLoginDone(function () { enterApp(res); });
       return;
     }
     var msg = loginErrorMessage(res);
     if (msg) {
       setLoginError(msg);
+      markField(elLgCode, true);
       try {
         elLgCode.focus();
         if (elLgCode.select) elLgCode.select();

@@ -2,13 +2,75 @@
 'use strict';
 
 /* ── 이번 주 생일 배지 ───────────────────────── */
-// 이번 주 생일이면 '🎂 축하해요!', 오늘 당일이면 '🎉 오늘 축하해요!' 필 + 양력 날짜(12/24)를 돌려줍니다.
+// 이번 주 생일이면 '축하해요! 12/24', 오늘 당일이면 '오늘 축하해요! 12/24'를 돌려줍니다. (날짜는 양력)
 function bdayBadgeHTML(bd) {
   if (!bd || !bd.isWeek) return '';
-  var pill = bd.isToday
-    ? '<span class="bday-pill today">🎉 오늘 축하해요!</span>'
-    : '<span class="bday-pill">🎂 축하해요!</span>';
-  return '<div class="bday">' + pill + '<span class="bday-date">' + esc(bd.solarLabel) + '</span></div>';
+  return '<div class="bday">' + (bd.isToday ? '오늘 축하해요! ' : '축하해요! ') + esc(bd.solarLabel) + '</div>';
+}
+
+/* 명단 맨 위의 이번 주 생일 한 줄. 누르면 얼굴이 옆으로 펼쳐지고, 펼친 얼굴을 누르면 상세가 열립니다. */
+var bdayWeekCache = { data: null, day: '', list: [] };
+function bdayWeekList() {
+  var t = bdaySeoulToday_();
+  var day = t.y + '-' + t.m + '-' + t.d;
+  if (bdayWeekCache.data === DATA && bdayWeekCache.day === day) return bdayWeekCache.list;
+  var seen = {}, list = [];
+  allMembers().forEach(function (m) {
+    var k = memberUniqueKey(m);
+    if (seen[k]) return;
+    var bd = birthWeekInfo(m.birth);
+    if (!bd) return;
+    seen[k] = true;
+    list.push({ m: m, bd: bd, i: list.length });
+  });
+  list.sort(function (a, b) { return (b.bd.isToday ? 1 : 0) - (a.bd.isToday ? 1 : 0) || a.i - b.i; });
+  bdayWeekCache = { data: DATA, day: day, list: list };
+  return list;
+}
+
+var BDAY_COLORS = ['#17365A', '#0B6158', '#7A3E6B', '#8A4B14', '#2F5F93'];
+function bdayWeekHTML() {
+  var list = bdayWeekList();
+  if (!list.length) return '';
+  var open = state.bdOpen;
+  var today = list.filter(function (x) { return x.bd.isToday; });
+  var shown = Math.min(3, list.length), extra = list.length - shown;
+  var title, sub;
+  if (today.length) {
+    title = today.length > 1 ? '오늘 생일 ' + today.length + '명' : '오늘 ' + today[0].m.name + ' 생일';
+    sub = '이번 주 모두 ' + list.length + '명';
+  } else {
+    title = '이번 주 생일 ' + list.length + '명';
+    sub = list.map(function (x) { return x.m.name; }).join(', ');
+  }
+  var faces = list.map(function (x, i) {
+    var m = x.m, ph = m.photo ? thumbUrl(m.photo) : '';
+    return '<button type="button" class="bdw-p" data-bd-mid="' + esc(m._id) + '" tabindex="' + (open ? 0 : -1) + '" aria-label="' + esc(m.name) + ' 상세 보기"' +
+        ' style="--i:' + i + ';--c:' + Math.min(i, 3) + ';--k:' + BDAY_COLORS[i % BDAY_COLORS.length] + ';z-index:' + (i < 3 ? i + 1 : 0) + (i > 2 ? ';opacity:0' : '') + '">' +
+        '<span class="bdw-a"><span aria-hidden="true">' + esc(initial(m.name)) + '</span>' + (ph ? '<img src="' + esc(ph) + '" alt="" decoding="async">' : '') + '</span>' +
+        '<b>' + esc(m.name) + '</b><small>' + (x.bd.isToday ? '오늘' : esc(x.bd.solarLabel)) + '</small>' +
+      '</button>';
+  }).join('');
+  var tx = 8 + (shown + (extra ? 1 : 0) - 1) * 36 + 48 + 18;
+  return '<div class="bdw' + (open ? ' open' : '') + '" id="bdw" style="--tx:' + tx + 'px">' +
+      '<button type="button" class="bdw-t" data-bdw aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="이번 주 생일 ' + list.length + '명">' +
+        '<span class="bdw-txt"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' +
+        '<svg class="ic bdw-ar" aria-hidden="true"><use href="#i-up"/></svg>' +
+      '</button>' +
+      '<div class="bdw-l">' + faces + '</div>' +
+      (extra ? '<span class="bdw-a bdw-more" aria-hidden="true">+' + extra + '</span>' : '') +
+    '</div>';
+}
+
+function toggleBdayWeek() {
+  var box = document.getElementById('bdw');
+  if (!box) return;
+  state.bdOpen = !state.bdOpen;
+  box.classList.toggle('open', state.bdOpen);
+  box.querySelector('.bdw-t').setAttribute('aria-expanded', state.bdOpen ? 'true' : 'false');
+  var ps = box.querySelectorAll('.bdw-p');
+  for (var i = 0; i < ps.length; i++) ps[i].tabIndex = state.bdOpen ? 0 : -1;
+  if (!state.bdOpen) box.querySelector('.bdw-l').scrollLeft = 0;
 }
 
 /* ── 카드 ───────────────────────────────────── */
@@ -16,7 +78,7 @@ function cardHTML(m, showGroup, groupLabel) {
   var role = [m.duty, m.part, m.pos].filter(Boolean).join(' · ');
   var photo = thumbUrl(m.photo);
   var bd = birthWeekInfo(m.birth);
-  var cardCls = 'card' + (bd ? ' is-bday' + (bd.isToday ? ' is-bday-today' : '') : '');
+  var cardCls = 'card' + (bd ? ' is-bday' : '');
   var rows = '';
 
   if (m.home) rows += '<div class="rw"><span class="k">자택</span><span class="v">' + esc(m.home) + '</span></div>';
@@ -26,18 +88,16 @@ function cardHTML(m, showGroup, groupLabel) {
 
   var tel = m.phone
     ? '<a class="tel" href="tel:' + esc(telHref(m.phone)) + '"><svg class="ic" aria-hidden="true"><use href="#i-phone"/></svg>' + esc(m.phone) + '</a>'
-    : '<div class="rw" style="margin-top:8px"><span class="k">연락</span><span class="v" style="color:#9AA7B8">번호 없음</span></div>';
+    : '<div class="rw"><span class="k">휴대폰</span><span class="v">번호 없음</span></div>';
 
   return '<article class="' + cardCls + '" data-mid="' + esc(m._id || '') + '" tabindex="0">' +
-      (bd ? '<span class="bday-corner" aria-hidden="true">🎂</span>' : '') +
       '<div class="ava">' +
         '<span class="ini" aria-hidden="true">' + esc(initial(m.name)) + '</span>' +
         (photo ? '<img src="' + esc(photo) + '" data-full="' + esc(m.photo) + '" alt="' + esc(m.name) + ' 사진" loading="lazy" decoding="async">' : '') +
       '</div>' +
       '<div class="meta">' +
-        '<div class="nm">' + (showGroup && (groupLabel || m.group) ? '<span class="gtag">' + esc(groupLabel || m.group) + '</span>' : '') + esc(m.name) + '</div>' +
+        '<div class="nm">' + (showGroup && (groupLabel || m.group) ? '<span class="gtag">' + esc(groupLabel || m.group) + '</span>' : '') + '<span>' + esc(m.name) + '</span>' + (role ? '<span class="role">' + esc(role) + '</span>' : '') + '</div>' +
         bdayBadgeHTML(bd) +
-        (role ? '<div class="role">' + esc(role) + '</div>' : '') +
         tel +
         (rows ? '<div class="rows">' + rows + '</div>' : '') +
       '</div>' +
@@ -57,15 +117,16 @@ function buildTabs(data) {
   for (var i = 1; i < parts.length; i++) list.push(parts[i]);
   list.push({ key: 'history', label: '연혁', count: 0 });
   list.push({ key: 'rules', label: '규범', count: 0 });
-  // '내 정보 수정'은 상단 탭 바가 아니라 우측 상단 햄버거(≡) 메뉴에서 엽니다.
+  // 연혁·규범은 하단 메뉴 '성가대', 내 정보는 하단 메뉴 '내 정보'에서 엽니다. (상단 탭 바에는 안 보임)
   return list;
 }
 
 function renderTabs() {
   var html = '';
   tabs.forEach(function (t) {
+    if (t.key === 'history' || t.key === 'rules') return;
     var on = (t.key === state.tab && (!state.q || state.tab === 'worship')) ? ' on' : '';
-    var hasN = (t.key !== 'history' && t.key !== 'rules' && t.key !== 'worship' && t.key !== 'edit');
+    var hasN = t.key !== 'worship';
     var n = (hasN && t.count) ? '<span class="n">' + t.count + '</span>' : '';
     html += '<button class="tab' + on + '" type="button" data-tab="' + esc(t.key) + '">' + esc(t.label) + n + '</button>';
   });
@@ -169,7 +230,7 @@ function renderPart(key) {
   var total = 0;
   sections.forEach(function (sec) { total += sec.members.length; });
 
-  var html = '';
+  var html = bdayWeekHTML();
   if (multi) {
     var chipsLabel = isOrch ? '악기 파트 선택' : '소그룹 선택';
     var chipsClass = 'sec-chips' + (isOrch ? (state.secExpanded ? ' expand' : ' scroll') : '');
@@ -278,7 +339,9 @@ function renderSearch() {
   var ql = q.toLowerCase();
   var found = allMembers().filter(function (m) { return matches(m, q); });
   if (!found.length) {
-    return '<p class="empty">‘' + esc(q) + '’ 검색 결과가 없습니다.<br>이름 · 직분 · 파트 · 전화번호로 다시 찾아보세요.</p>';
+    return '<div class="none"><div class="em-ic"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></div>' +
+      '<h3>‘' + esc(q) + '’ 검색 결과가 없어요</h3><p>이름, 직분, 파트, 전화번호로<br>다시 찾아보세요.</p>' +
+      '<button class="btn" type="button" data-qclear>검색어 지우기</button></div>';
   }
   // 이름이 바로 맞는 단원을 먼저 보여 줍니다.
   found.sort(function (a, b) {
@@ -300,10 +363,17 @@ function renderSearch() {
   return html;
 }
 
+// 연혁 | 규범 고르기
+function choirSegHTML(on) {
+  return '<div class="seg" role="group" aria-label="연혁과 규범 선택">' + [['history', '연혁'], ['rules', '규범']].map(function (x) {
+    return '<button type="button" data-seg="' + x[0] + '"' + (x[0] === on ? ' class="on"' : '') + ' aria-pressed="' + (x[0] === on ? 'true' : 'false') + '">' + x[1] + '</button>';
+  }).join('') + '</div>';
+}
+
 /* ── 연혁 ───────────────────────────────────── */
 function renderHistory() {
   var h = DATA.history || { intro: '', items: [] };
-  var html = '<div class="phead"><h2>' + esc(APP_CONFIG.historyTitle) + '</h2><p>' + esc(APP_CONFIG.historySub) + '</p></div>';
+  var html = choirSegHTML('history') + '<div class="phead"><h2>' + esc(APP_CONFIG.historyTitle) + '</h2><p>' + esc(APP_CONFIG.historySub) + '</p></div>';
   if (h.intro) html += '<div class="intro">' + esc(h.intro) + '</div>';
   if (!h.items || !h.items.length) return html + '<p class="empty">연혁 자료가 없습니다.</p>';
   html += '<ol class="tl">';
@@ -316,7 +386,7 @@ function renderHistory() {
 /* ── 규범 ───────────────────────────────────── */
 function renderRules() {
   var r = DATA.rules || { meta: '', blocks: [] };
-  var html = '<div class="phead"><h2>' + esc(APP_CONFIG.rulesTitle) + '</h2><p>' + esc(r.meta || APP_CONFIG.rulesSubDefault) + '</p></div>';
+  var html = choirSegHTML('rules') + '<div class="phead"><h2>' + esc(APP_CONFIG.rulesTitle) + '</h2><p>' + esc(r.meta || APP_CONFIG.rulesSubDefault) + '</p></div>';
   if (!r.blocks || !r.blocks.length) return html + '<p class="empty">규범 자료가 없습니다.</p>';
 
   var chapters = [];
@@ -409,12 +479,7 @@ function joinedInfo(j) {
 function memberModalHTML(m) {
   var photo = m.photo ? String(m.photo).replace(/=(w|s|h)\d+(-[a-z0-9]+)?$/i, '=w480') : '';
   var bd = birthWeekInfo(m.birth);
-  var tags = '';
-  var groupTag = memberGroupsLabel(m);
-  if (groupTag) tags += '<span class="mm-tag t-dark">' + esc(groupTag) + '</span>';
-  if (m.duty) tags += '<span class="mm-tag">' + esc(m.duty) + '</span>';
-  if (m.part) tags += '<span class="mm-tag t-teal">' + esc(m.part) + '</span>';
-  if (m.pos) tags += '<span class="mm-tag t-teal">' + esc(m.pos) + '</span>';
+  var tags = esc([memberGroupsLabel(m), memberRoleLine(m)].filter(Boolean).join(' · '));
 
   var tel = m.phone ? telHref(m.phone) : '';
   var quick = '<div class="mm-quick">' +
@@ -424,11 +489,11 @@ function memberModalHTML(m) {
   '</div>';
 
   var rows = '';
-  rows += '<div class="mm-row"><span class="k">휴대폰</span><span class="v">' + (m.phone ? esc(m.phone) : '<span style="color:#9AA7B8">없음</span>') + '</span></div>';
+  rows += '<div class="mm-row"><span class="k">휴대폰</span><span class="v">' + (m.phone ? esc(m.phone) : '없음') + '</span></div>';
   if (m.home) rows += '<div class="mm-row"><span class="k">자택전화</span><span class="v">' + esc(m.home) + '</span></div>';
   if (m.addr) rows += '<div class="mm-row"><span class="k">' + ((DATA && DATA.addressMode === 'district') ? '지역' : '주소') + '</span><span class="v">' + esc(m.addr) + '</span></div>';
   var ji = joinedInfo(m.joined);
-  if (ji) rows += '<div class="mm-row"><span class="k">입단일</span><span class="v">' + esc(ji.label) + (ji.tenure ? '<small>' + esc(ji.tenure) + '</small>' : '') + '</span></div>';
+  if (ji) rows += '<div class="mm-row"><span class="k">입단일</span><span class="v">' + esc(ji.label) + (ji.tenure ? ' <small>· ' + esc(ji.tenure) + '</small>' : '') + '</span></div>';
   if (m.birth) rows += '<div class="mm-row"><span class="k">생년월일</span><span class="v">' + esc(m.birth) + '</span></div>';
 
   var photoAttr = photo ? ' data-mm-photo role="button" tabindex="0" aria-label="' + esc(m.name) + ' 사진 크게 보기"' : '';
@@ -437,12 +502,12 @@ function memberModalHTML(m) {
         (photo ? '<img src="' + esc(photo) + '" alt="' + esc(m.name) + ' 사진" decoding="async">' : '') +
       '</div>' +
       '<div class="mm-id"><div class="mm-name" id="mm-name">' + esc(m.name) + '</div>' +
-        bdayBadgeHTML(bd) +
         (tags ? '<div class="mm-tags">' + tags + '</div>' : '') +
+        bdayBadgeHTML(bd) +
       '</div>' +
     '</div>' +
     quick +
-    '<div class="mm-sec"><p class="mm-sec-h"><svg class="ic" aria-hidden="true"><use href="#i-user"/></svg>상세 정보</p><div class="mm-info">' + rows + '</div></div>' +
+    '<div class="mm-sec"><div class="mm-info">' + rows + '</div></div>' +
     modalFamilyHTML(m);
 }
 
@@ -572,6 +637,7 @@ function openMemberModal(id, keepFocus) {
     tab_key: state.tab
   });
   if (!keepFocus && wasClosed) mmLastFocus = document.activeElement;
+  if (!keepFocus && state.q) addRecent(state.q);
   if (pvOpen()) hidePhotoView();
   mmOpenId = id;
   elMMBody.innerHTML = memberModalHTML(m);

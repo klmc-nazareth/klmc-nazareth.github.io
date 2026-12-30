@@ -1,8 +1,8 @@
 /* 성가대 통계 화면 */
 'use strict';
 
-/* ── 📊 성가대 통계 화면 ────────────────────────
-   햄버거 메뉴 '통계'로 여는 전체 화면 오버레이. DATA.stats.members(서버 집계)와
+/* ── 성가대 통계 화면 ────────────────────────
+   하단 메뉴 '통계'로 여는 전체 화면 오버레이. DATA.stats.members(서버 집계)와
    DATA.worships(찬양_공지)로 화면에서 바로 계산합니다. 숫자는 하드코딩하지 않습니다. */
 var statsSkipPop = 0;   // 나가기 버튼 등으로 직접 닫으며 부른 history.back()의 popstate 무시
 var statsDrillSkipPop = 0;   // 드릴다운 닫기 버튼 등으로 직접 닫으며 부른 history.back()의 popstate 무시
@@ -47,7 +47,9 @@ function openStatsView() {
   if (!statsStateIsStats()) {
     try { history.pushState({ nasaretStats: true }, ''); } catch (e) { /* 무시 */ }
   }
+  statsRollFrom = 0;
   renderStats();
+  syncNav();
   trackTabView('stats', '통계');
   try { elStats.scrollTop = 0; } catch (e) { /* 무시 */ }
 }
@@ -63,6 +65,7 @@ function hideStatsModal() {
     document.body.classList.remove('adm-lock');
   }
   statsState.open = false;
+  syncNav();
   if (elStatsBody) elStatsBody.innerHTML = '';
 }
 
@@ -88,6 +91,17 @@ function switchStatsScope(key) {
   gaTrack('stats_scope', { scope: statsState.scope });
   if (!elStatsBody) return;
   elStatsBody.innerHTML = renderStatsMembers();
+  rollStatsTotal();
+}
+
+// 총원 숫자를 직전 값에서 새 값으로 굴립니다.
+var statsRollFrom = 0;
+function rollStatsTotal() {
+  var el = elStatsBody && elStatsBody.querySelector('.st-hero-total');
+  if (!el) return;
+  var n = Number(el.textContent) || 0;
+  rollNumber(el, statsRollFrom, n);
+  statsRollFrom = n;
 }
 
 /* ── 통계 항목별 단원 명단 드릴다운 ───────────────
@@ -391,6 +405,9 @@ function renderStats() {
   if (!elStatsBody) return;
   if (statsState.tab === 'worship') elStatsBody.innerHTML = renderStatsWorship();
   else elStatsBody.innerHTML = renderStatsMembers();
+  var yr = document.getElementById('stats-year');
+  if (yr) yr.textContent = statsYearValue() + '년 기준';
+  rollStatsTotal();
 }
 
 function statsPct(count, max) {
