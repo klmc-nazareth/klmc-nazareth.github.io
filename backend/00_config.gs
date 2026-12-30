@@ -111,7 +111,7 @@ const CONFIG_DEFAULTS = {
   /* ── 성가대 통계 (📊 통계 화면) ───────────────────────────────────
    * 생년월일 등 개인정보 원문은 내려보내지 않고, 집계값만 getChoirData 응답의 stats.members 로 내려보냅니다.
    * 같은 사람이 임원·운영위원·파트 등 여러 행에 있으므로 휴대폰 숫자(없으면 이름+생년월일)로 묶어 고유 인원을 셉니다. */
-  STATS_YEAR: 2026               // 연령대·입단 연차 기준 연도
+  STATS_YEAR: 0                  // 연령대·입단 연차 기준 연도 (0 = 올해 자동, 특정 연도로 고정할 때만 숫자 입력)
 };
 
 /**
@@ -158,7 +158,8 @@ const AUTH_MAX_FAILS = CONFIG.AUTH_MAX_FAILS;
 const AUTH_LOCK_SECONDS = CONFIG.AUTH_LOCK_SECONDS;
 const AUTH_TOKEN_DAYS = CONFIG.AUTH_TOKEN_DAYS;
 const PROFILE_PHOTO_FOLDER = CONFIG.PROFILE_PHOTO_FOLDER;
-const STATS_YEAR = CONFIG.STATS_YEAR;
+// 0(기본)이면 한국 시간 기준 올해. 요청마다 다시 계산되므로 해가 바뀌면 자동으로 넘어갑니다.
+const STATS_YEAR = CONFIG.STATS_YEAR || Number(Utilities.formatDate(new Date(), TIMEZONE, 'yyyy'));
 
 /* ── 나머지 설정값 (고정) ─────────────────────────────────────────── */
 const WORSHIP_COLUMNS = 10;           // 찬양_공지 A~J (G곡명 H작곡가 I출처 J원본일자)

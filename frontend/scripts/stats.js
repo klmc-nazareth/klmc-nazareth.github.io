@@ -20,7 +20,7 @@ var STATS_DRILL_ACCOMP_CODES = ['ORGAN', 'PIANO'];
 
 function statsYearValue() {
   var y = DATA && DATA.stats && Number(DATA.stats.year);
-  return (y && y > 1900) ? y : 2026;
+  return (y && y > 1900) ? y : bdaySeoulToday_().y;
 }
 
 function statsDrillStateIsDrill() {
@@ -563,7 +563,7 @@ function computeWorshipStats(list) {
 
     var ym = String(w.date || '').match(/^(\d{4})/);
     var yr = ym ? Number(ym[1]) : 0;
-    if (yr >= 2019 && yr <= 2026) years[yr] = (years[yr] || 0) + 1;
+    if (yr >= 2019) years[yr] = (years[yr] || 0) + 1;
     else if (yr) early++;
 
     var src = String(w.source || '').trim();
@@ -591,7 +591,7 @@ function computeWorshipStats(list) {
 
   var yearArr = [];
   if (early) yearArr.push({ label: '~2018', count: early });
-  for (var yy = 2019; yy <= 2026; yy++) yearArr.push({ label: String(yy), count: years[yy] || 0 });
+  for (var yy = 2019, lastYear = statsYearValue(); yy <= lastYear; yy++) yearArr.push({ label: String(yy), count: years[yy] || 0 });
 
   var kindArr = [];
   ['주일오전', '주일오후', '특별찬양'].forEach(function (k) {
