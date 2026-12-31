@@ -225,6 +225,77 @@ function toggleBigText(btn) {
   try { if (on) localStorage.setItem(BIG_KEY, '1'); else localStorage.removeItem(BIG_KEY); } catch (e) { /* 무시 */ }
 }
 
+/* ── 다크모드 (이 휴대폰에만 저장, 첫 적용은 index.html 맨 위) ── */
+var DARK_KEY = 'nasaret_dark';
+var DARK_MS = 480;
+var darkMoving = false;
+function isDark() { return document.documentElement.classList.contains('dark'); }
+
+function applyDark(on) {
+  var root = document.documentElement;
+  root.classList.add('theme-swap');          // 색이 바뀌는 순간 다른 움직임이 섞이지 않게
+  root.classList.toggle('dark', on);
+  var btn = document.querySelector('[data-me="dark"]');
+  if (btn) btn.setAttribute('aria-checked', on ? 'true' : 'false');
+  var meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', getComputedStyle(root).getPropertyValue('--bg').trim());
+  void root.offsetWidth;
+  root.classList.remove('theme-swap');
+}
+
+// 스위치 가운데에서 화면의 가장 먼 모서리까지 커지는 원
+function waveFrames(x, y, w, h) {
+  var r = Math.ceil(Math.hypot(Math.max(x, w - x), Math.max(y, h - y)));
+  return { clipPath: ['circle(0px at ' + x + 'px ' + y + 'px)', 'circle(' + r + 'px at ' + x + 'px ' + y + 'px)'] };
+}
+
+function toggleDark(btn) {
+  if (darkMoving) return;
+  var on = !isDark();
+  try { if (on) localStorage.setItem(DARK_KEY, '1'); else localStorage.removeItem(DARK_KEY); } catch (e) { /* 무시 */ }
+
+  var still = window.matchMedia && window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+  var root = document.documentElement;
+  if (still || !root.animate) { applyDark(on); return; }
+
+  var b = (btn.querySelector('.sw') || btn).getBoundingClientRect();
+  var x = b.left + b.width / 2, y = b.top + b.height / 2;
+  var w = window.innerWidth, h = window.innerHeight;
+  var opt = { duration: DARK_MS, easing: 'ease-out', fill: 'both' };
+  darkMoving = true;
+  function done() { darkMoving = false; }
+
+  if (document.startViewTransition) {
+    var vt = document.startViewTransition(function () { applyDark(on); });
+    vt.ready.then(function () {
+      // 안드로이드는 주소창까지 한 장으로 찍으므로 그 높이만큼 가운데를 내립니다.
+      var full = parseFloat(getComputedStyle(root, '::view-transition').height) || h;
+      var bar = /Android/i.test(navigator.userAgent) ? Math.max(0, full - h) : 0;
+      opt.pseudoElement = '::view-transition-new(root)';
+      root.animate(waveFrames(x, y + bar, w, Math.max(full, h)), opt);
+    }).catch(function () { /* 전환을 건너뛰어도 색은 이미 바뀜 */ });
+    vt.finished.then(done, done);
+    return;
+  }
+
+  // 지원하지 않는 브라우저: 새 색을 입힌 같은 화면을 위에 겹쳐 놓고 원으로 드러냅니다.
+  var wave = document.createElement('div');
+  wave.className = 'theme-wave ' + (on ? 'theme-dark' : 'theme-light');
+  wave.setAttribute('aria-hidden', 'true');
+  wave.inert = true;
+  for (var i = 0; i < document.body.children.length; i++) {
+    var el = document.body.children[i];
+    if (el.hidden || /^(SCRIPT|STYLE|NOSCRIPT|IFRAME)$/.test(el.tagName)) continue;
+    wave.appendChild(el.cloneNode(true));
+  }
+  var sw = wave.querySelector('[data-me="dark"]');
+  if (sw) sw.setAttribute('aria-checked', on ? 'true' : 'false');
+  document.body.appendChild(wave);
+  wave.scrollTop = window.pageYOffset;
+  var move = wave.animate(waveFrames(x, y, w, h), opt);
+  move.onfinish = move.oncancel = function () { applyDark(on); wave.remove(); done(); };
+}
+
 /* ── 이벤트 ─────────────────────────────────── */
 // 본문 클릭 중 이 파일이 맡는 것이면 처리하고 true 를 돌려줍니다. (main.js 의 본문 클릭 처리에서 먼저 부름)
 function onUiBodyClick(e) {
@@ -239,6 +310,7 @@ function onUiBodyClick(e) {
     if (act === 'edit') openEditView();
     else if (act === 'admin') openAdminPassModal();
     else if (act === 'big') toggleBigText(t);
+    else if (act === 'dark') toggleDark(t);
     else if (act === 'logout') logout();
   }
   return true;

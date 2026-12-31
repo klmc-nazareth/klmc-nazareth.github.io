@@ -1,19 +1,23 @@
 /* 공통: 색상 변수·상단 바·하단 메뉴·로그인·로딩/오류·토스트 */
 
-:root{
-  /* 색은 여기 있는 변수만 씁니다. 다크모드는 바로 아래 html.dark 에서 값만 바꿉니다. */
+:root,.theme-light{
+  color-scheme:light;
+  /* 색은 여기 있는 변수만 씁니다. 다크모드는 html.dark 에서 값만 바꿉니다.
+     (.theme-light·.theme-dark 는 전환 효과에서 화면을 겹칠 때 씁니다) */
   --bg:#F4F5F7; --card:#FFFFFF; --text:#1D2530; --accent:#2F567F;
   --sub:#4B5563; --muted:#636D7A; --faint:#A3ACB8; --line:#E5E8EC; --field:#BFC6CF; --soft:#ECEEF1; --handle:#CDD2D9;
   --accent-soft:#E9EEF4; --accent-line:#BCCBDB; --accent-2:#839BB4; --accent-press:#26486B; --on-accent:#FFFFFF;
   --ok:#2C7A57; --err:#B0403E; --err-soft:#FAEFEE; --ring:rgba(47,86,127,.2); --scrim:rgba(20,27,36,.45);
   --shadow:0 1px 3px rgba(24,33,46,.05); --shadow-up:0 8px 24px rgba(24,33,46,.16);
+}
+:root{
   --r:16px;
   /* 글자 크기 단계. 글자 크기는 여기 있는 값만 씁니다. 큰 글씨 값은 바로 아래 html.big 에 있습니다. */
   --f11:11px; --f12:12px; --f13:13px; --f14:14px; --f15:15px; --f16:16px; --f17:17px; --f18:18px; --f20:20px; --f22:22px; --f24:24px; --f32:32px; --f40:40px;
   --nav-h:56px; --h-in:48px; --h-btn:50px; --h-srch:42px; --h-tab:50px; --h-chip:36px; --h-tel:28px;
   --ph-w:58px; --ph-h:72px; --bd-h:54px; --bd-open:92px; --bd-a:38px; --bd-p:56px; --bd-s:28px; --lab:84px;
 }
-html.dark{
+html.dark,.theme-dark{
   color-scheme:dark;
   --bg:#14171B; --card:#1D2126; --text:#E9ECF0; --accent:#93B5D8;
   --sub:#BAC2CC; --muted:#98A2AE; --faint:#66707C; --line:#2C3239; --field:#4A535E; --soft:#272C33; --handle:#48515B;
@@ -35,7 +39,7 @@ body{
 }
 .ic{width:18px;height:18px;display:inline-block;vertical-align:-3px;}
 
-/* ── 상단 고정 바 (남색) ─────────────────────────── */
+/* ── 상단 고정 바 ─────────────────────────── */
 #hdr{
   position:sticky; top:0; z-index:30; background:var(--bg); color:var(--text);
   padding-top:env(safe-area-inset-top);
@@ -203,7 +207,7 @@ html{overscroll-behavior-y:contain;}
 .sk-tabs{height:var(--h-tab);border-bottom:1px solid var(--line);}
 .sk-list{max-width:600px;margin:0 auto;padding:16px;}
 .sk-row{display:flex;gap:14px;margin-bottom:10px;padding:16px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);}
-.sk-b{display:block;border-radius:8px;background:linear-gradient(100deg,var(--soft) 38%,var(--soft) 50%,var(--soft) 62%) 0 0/220% 100%;animation:shimmer 1.4s linear infinite;}
+.sk-b{display:block;border-radius:8px;background:linear-gradient(100deg,var(--soft) 38%,var(--card) 50%,var(--soft) 62%) 0 0/220% 100%;animation:shimmer 1.4s linear infinite;}
 @keyframes shimmer{from{background-position:180% 0;}to{background-position:-80% 0;}}
 .sk-a{flex:0 0 var(--ph-w);height:var(--ph-h);border-radius:12px;}
 .sk-t{flex:1;display:grid;gap:10px;align-content:start;}
@@ -250,3 +254,9 @@ body.no-top #top{display:none;}
 /* 카드 안 여백 16px, 모서리 16px, 1px 연한 선과 은은한 그림자 하나 */
 .seg button.on,.st-scope.on,.birth-opt.on{box-shadow:var(--shadow);}
 html.dark .lg-foot img{padding:6px 8px;border-radius:8px;background:#fff;}
+
+/* 다크모드 전환: 누른 스위치에서 원이 퍼집니다 (움직임은 ui.js toggleDark) */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal;}
+::view-transition-new(root){z-index:1;}
+.theme-wave{position:fixed;inset:0;z-index:999;overflow:hidden;background:var(--bg);color:var(--text);pointer-events:none;}
+.theme-wave *,html.theme-swap *{animation:none !important;transition:none !important;}
