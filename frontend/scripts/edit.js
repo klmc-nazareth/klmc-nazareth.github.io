@@ -82,6 +82,8 @@ function renderMe() {
   }
   return head + '<button class="edit-save" type="button" data-me="edit" style="width:100%">내 정보 수정</button>' +
     '<ul class="me-list">' +
+      '<li><button type="button" role="switch" data-me="big" aria-checked="' + (isBigText() ? 'true' : 'false') + '"><svg class="ic" aria-hidden="true"><use href="#i-text"/></svg>' +
+        '<span>큰 글씨로 보기<small>글자와 버튼을 크게 봅니다</small></span><i class="sw" aria-hidden="true"></i></button></li>' +
       (DATA && DATA.isAdmin === true ? row('admin', 'i-lock', '관리자 페이지', '관리자에게만 보입니다') : '') +
       row('logout', 'i-out', '로그아웃', '다시 들어오려면 본인 확인이 필요합니다') +
     '</ul>';

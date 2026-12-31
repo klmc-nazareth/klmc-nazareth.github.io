@@ -134,8 +134,8 @@ function rollNumber(el, from, to) {
   for (var i = 0; i < len; i++) {
     var left = len - i;
     if (i && left % 3 === 0) html += '<span class="sep" style="' + (to < Math.pow(10, left) ? 'width:0' : '') + '">,</span>';
-    html += '<span data-w="' + (left > 1 && to < Math.pow(10, left - 1) ? 0 : 36) + '" style="width:' + (left > 1 && from < Math.pow(10, left - 1) ? 0 : 36) + 'px">' +
-      '<i style="transition-delay:' + (i * 45) + 'ms;transform:translateY(' + (-64 * Number(a.charAt(i))) + 'px)">' + strip + '</i></span>';
+    html += '<span data-w="' + (left > 1 && to < Math.pow(10, left - 1) ? 0 : .62) + '" style="width:' + (left > 1 && from < Math.pow(10, left - 1) ? 0 : .62) + 'em">' +
+      '<i style="transition-delay:' + (i * 45) + 'ms;transform:translateY(' + (-1.1 * Number(a.charAt(i))).toFixed(1) + 'em)">' + strip + '</i></span>';
   }
   el.classList.add('roll');
   el.setAttribute('role', 'img');
@@ -144,8 +144,8 @@ function rollNumber(el, from, to) {
   void el.offsetWidth;
   var cols = el.querySelectorAll('[data-w]');
   for (var c = 0; c < cols.length; c++) {
-    cols[c].style.width = cols[c].getAttribute('data-w') + 'px';
-    cols[c].firstChild.style.transform = 'translateY(' + (-64 * Number(b.charAt(c))) + 'px)';
+    cols[c].style.width = cols[c].getAttribute('data-w') + 'em';
+    cols[c].firstChild.style.transform = 'translateY(' + (-1.1 * Number(b.charAt(c))).toFixed(1) + 'em)';
   }
 }
 
@@ -215,6 +215,16 @@ function bindPtr() {
   elMain.addEventListener('touchcancel', end, { passive: true });
 }
 
+/* ── 큰 글씨로 보기 (이 휴대폰에만 저장, 첫 적용은 index.html 맨 위) ── */
+var BIG_KEY = 'nasaret_big_text';
+function isBigText() { return document.documentElement.classList.contains('big'); }
+function toggleBigText(btn) {
+  var on = !isBigText();
+  document.documentElement.classList.toggle('big', on);
+  btn.setAttribute('aria-checked', on ? 'true' : 'false');
+  try { if (on) localStorage.setItem(BIG_KEY, '1'); else localStorage.removeItem(BIG_KEY); } catch (e) { /* 무시 */ }
+}
+
 /* ── 이벤트 ─────────────────────────────────── */
 // 본문 클릭 중 이 파일이 맡는 것이면 처리하고 true 를 돌려줍니다. (main.js 의 본문 클릭 처리에서 먼저 부름)
 function onUiBodyClick(e) {
@@ -228,6 +238,7 @@ function onUiBodyClick(e) {
     var act = t.getAttribute('data-me');
     if (act === 'edit') openEditView();
     else if (act === 'admin') openAdminPassModal();
+    else if (act === 'big') toggleBigText(t);
     else if (act === 'logout') logout();
   }
   return true;

@@ -51,8 +51,7 @@ function bdayWeekHTML() {
         '<b>' + esc(m.name) + '</b><small>' + (x.bd.isToday ? '오늘' : esc(x.bd.solarLabel)) + '</small>' +
       '</button>';
   }).join('');
-  var tx = 8 + (shown + (extra ? 1 : 0) - 1) * 36 + 48 + 18;
-  return '<div class="bdw' + (open ? ' open' : '') + '" id="bdw" style="--tx:' + tx + 'px">' +
+  return '<div class="bdw' + (open ? ' open' : '') + '" id="bdw" style="--n:' + (shown + (extra ? 1 : 0)) + '">' +
       '<button type="button" class="bdw-t" data-bdw aria-expanded="' + (open ? 'true' : 'false') + '" aria-label="이번 주 생일 ' + list.length + '명">' +
         '<span class="bdw-txt"><b>' + esc(title) + '</b><span>' + esc(sub) + '</span></span>' +
         '<svg class="ic bdw-ar" aria-hidden="true"><use href="#i-up"/></svg>' +
