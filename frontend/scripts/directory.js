@@ -298,10 +298,35 @@ function allMembers() {
   return out;
 }
 
+/* 초성 검색: 'ㅎㄱㄷ' · '홍ㄱㄷ' → 홍길동. 초성은 이름에서만 찾습니다.
+   (직분까지 찾으면 'ㄱㅅ'에 권사가 모두 나와 원하는 단원을 찾기 어렵습니다) */
+var CHO_LIST = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ';
+// 키보드가 이어 친 자음을 겹받침으로 합치는 경우(ㄱㅅ → ㄳ)를 다시 나눕니다.
+var CHO_SPLIT = { 'ㄳ': 'ㄱㅅ', 'ㄵ': 'ㄴㅈ', 'ㄶ': 'ㄴㅎ', 'ㄺ': 'ㄹㄱ', 'ㄻ': 'ㄹㅁ', 'ㄼ': 'ㄹㅂ', 'ㄽ': 'ㄹㅅ', 'ㄾ': 'ㄹㅌ', 'ㄿ': 'ㄹㅍ', 'ㅀ': 'ㄹㅎ', 'ㅄ': 'ㅂㅅ' };
+
+// 이름에서 검색어가 시작하는 위치. 초성이 섞이지 않은 검색어이거나 맞지 않으면 -1.
+function choIndex(name, q) {
+  var s = String(q || '').replace(/\s/g, '').toLowerCase().replace(/[ㄳㄵㄶㄺ-ㅀㅄ]/g, function (c) { return CHO_SPLIT[c]; });
+  if (!/[ㄱ-ㅎ]/.test(s)) return -1;
+  var n = String(name || '').replace(/\s/g, '').toLowerCase();
+  for (var i = 0; i + s.length <= n.length; i++) {
+    var j = 0;
+    while (j < s.length) {
+      var code = n.charCodeAt(i + j) - 0xAC00;
+      var cho = (code >= 0 && code < 11172) ? CHO_LIST.charAt(Math.floor(code / 588)) : '';
+      if (s.charAt(j) !== n.charAt(i + j) && s.charAt(j) !== cho) break;
+      j++;
+    }
+    if (j === s.length) return i;
+  }
+  return -1;
+}
+
 function matches(m, q) {
   var s = q.toLowerCase();
   var hay = [m.name, m.duty, m.part, m.pos, m.group, m.family].join(' ').toLowerCase();
   if (hay.indexOf(s) >= 0) return true;
+  if (choIndex(m.name, q) >= 0) return true;
   var dq = digits(q);
   if (dq.length >= 2 && digits(m.phone + m.home).indexOf(dq) >= 0) return true;
   return false;
@@ -338,15 +363,16 @@ function renderSearch() {
   var found = allMembers().filter(function (m) { return matches(m, q); });
   if (!found.length) {
     return '<div class="none"><div class="em-ic"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></div>' +
-      '<h3>‘' + esc(q) + '’ 검색 결과가 없어요</h3><p>이름, 직분, 파트, 전화번호로<br>다시 찾아보세요.</p>' +
+      '<h3>‘' + esc(q) + '’ 검색 결과가 없어요</h3><p>이름(초성), 직분, 파트, 전화번호로<br>다시 찾아보세요.</p>' +
       '<button class="btn" type="button" data-qclear>검색어 지우기</button></div>';
   }
-  // 이름이 바로 맞는 단원을 먼저 보여 줍니다.
-  found.sort(function (a, b) {
-    var an = String(a.name).toLowerCase().indexOf(ql) >= 0 ? 0 : 1;
-    var bn = String(b.name).toLowerCase().indexOf(ql) >= 0 ? 0 : 1;
-    return an - bn;
-  });
+  // 이름이 바로 맞는 단원을 먼저 보여 줍니다. 초성 검색은 성부터 맞는 단원이 먼저입니다.
+  function rank(m) {
+    if (String(m.name).toLowerCase().indexOf(ql) >= 0) return 0;
+    var c = choIndex(m.name, q);
+    return c === 0 ? 0 : (c > 0 ? 1 : 2);
+  }
+  found.sort(function (a, b) { return rank(a) - rank(b); });
   // 같은 사람이 임원 탭·파트 탭에 중복 등록되어 있어도 검색 결과 카드에는 한 번만 보여 줍니다.
   var seen = {};
   var hits = [];

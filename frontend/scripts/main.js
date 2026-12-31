@@ -73,7 +73,7 @@ function trackTabView(tabKey, tabLabel) {
 function syncSearchInput() {
   if (!elQ) return;
   var w = state.tab === 'worship';
-  elQ.placeholder = w ? '찬양 제목, 날짜, 공지 검색' : '이름, 직분, 전화번호 검색';
+  elQ.placeholder = w ? '찬양 제목, 날짜, 공지 검색' : '이름, 초성, 전화번호 검색';
   elQ.setAttribute('aria-label', w ? '찬양·공지 검색' : '단원 검색');
 }
 
