@@ -28,7 +28,6 @@ function bdayWeekList() {
   return list;
 }
 
-var BDAY_COLORS = ['#17365A', '#0B6158', '#7A3E6B', '#8A4B14', '#2F5F93'];
 function bdayWeekHTML() {
   var list = bdayWeekList();
   if (!list.length) return '';
@@ -46,7 +45,7 @@ function bdayWeekHTML() {
   var faces = list.map(function (x, i) {
     var m = x.m, ph = m.photo ? thumbUrl(m.photo) : '';
     return '<button type="button" class="bdw-p" data-bd-mid="' + esc(m._id) + '" tabindex="' + (open ? 0 : -1) + '" aria-label="' + esc(m.name) + ' 상세 보기"' +
-        ' style="--i:' + i + ';--c:' + Math.min(i, 3) + ';--k:' + BDAY_COLORS[i % BDAY_COLORS.length] + ';z-index:' + (i < 3 ? i + 1 : 0) + (i > 2 ? ';opacity:0' : '') + '">' +
+        ' style="--i:' + i + ';--c:' + Math.min(i, 3) + ';z-index:' + (i < 3 ? i + 1 : 0) + (i > 2 ? ';opacity:0' : '') + '">' +
         '<span class="bdw-a"><span aria-hidden="true">' + esc(initial(m.name)) + '</span>' + (ph ? '<img src="' + esc(ph) + '" alt="" decoding="async">' : '') + '</span>' +
         '<b>' + esc(m.name) + '</b><small>' + (x.bd.isToday ? '오늘' : esc(x.bd.solarLabel)) + '</small>' +
       '</button>';
