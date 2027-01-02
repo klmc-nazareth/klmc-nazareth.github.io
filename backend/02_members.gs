@@ -139,7 +139,7 @@ function buildMe_(ss, name, key) {
 
   const groups = [];
   mine.forEach(function (row) {
-    const g = text_(row[1]);
+    const g = mergedGroup_(row[1]);
     if (g && groups.indexOf(g) < 0) groups.push(g);
   });
 
@@ -193,7 +193,7 @@ function readMembers_(ss) {
     const row = values[i];
     const name = text_(row[2]);
     const status = text_(row[14]);
-    const group = text_(row[1]);
+    const group = mergedGroup_(row[1]);
     if (!name) continue;              // 이름 없는 빈 줄
     if (status === '제적') continue;  // 제적 단원은 웹앱에서 제외
 
@@ -304,7 +304,7 @@ function statsNewScope_() {
  *  · 휴대폰이 없으면 이름+생년월일로 묶습니다.
  *  · 반환값에는 집계 숫자만 담고 이름·생년월일·전화번호 원문은 넣지 않습니다.
  *  · scopes: { all, choir, orchestra } — 각 범위마다 total·rows·status·sections·gender·ages·joined 를 계산합니다.
- *      - choir(성가대): 보컬 8파트와 반주자(오르간·피아노)
+ *      - choir(성가대): 보컬 4파트와 반주자(오르간·피아노)
  *      - orchestra(오케스트라): 보컬 파트가 없고 `오케스트라`·`오케스트라 임원` 그룹이거나
  *        악기·지휘 파트(Vn1…Tim, LEAD)인 사람. 두 범위는 서로 겹치지 않으며 합이 전체(total)와 같습니다.
  *  · 최상위 total·rows·status·sections·gender·ages·joined 는 all 값입니다(하위 호환).
@@ -365,7 +365,7 @@ function buildMemberStats_(ss) {
     let accompPartKey = '';
     let allOrch = false;   // 기존 전체 통계의 '오케스트라' 판정 (오케스트라 그룹 또는 보컬 외 파트)
     for (let i = 0; i < mine.length; i++) {
-      const g = text_(mine[i][1]);
+      const g = mergedGroup_(mine[i][1]);
       const p = text_(mine[i][4]);
       const pu = p.toUpperCase();
       if (g && STATS_VOCAL_SECTIONS.indexOf(g) >= 0 && !vocalSection) vocalSection = g;
@@ -382,7 +382,7 @@ function buildMemberStats_(ss) {
       }
     }
 
-    // 전체 통계 섹션: 기존처럼 보컬 8파트(그룹 기준) → 아니면 오케스트라 → 기타
+    // 전체 통계 섹션: 보컬 4파트(그룹 기준) → 아니면 오케스트라 → 기타
     let allSection = vocalSection;
     if (!allSection) allSection = allOrch ? '오케스트라' : '기타';
 

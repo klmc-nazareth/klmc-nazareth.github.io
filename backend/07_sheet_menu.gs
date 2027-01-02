@@ -82,7 +82,7 @@ function registerMember() {
   const values = FIELDS.map(function (f) {
     return String(form.getRange(f.row, FORM_VALUE_COL).getValue()).trim();
   });
-  const group = values[0];
+  const group = mergedGroup_(values[0]);
   const name = values[1];
   const status = values[13] || '활동';
 

@@ -101,7 +101,7 @@ function adminMembersPayload_(ss) {
     const rec = {
       rowIndex: i + 2,
       no: text_(row[0]),
-      group: text_(row[1]),
+      group: mergedGroup_(row[1]),
       name: text_(row[2]),
       duty: text_(row[3]),
       part: text_(row[4]),
@@ -240,6 +240,7 @@ function cleanAdminMember_(member) {
     out[k] = s;
   }
   if (!out.name) return invalidInput_('이름을 입력해 주세요.');
+  out.group = mergedGroup_(out.group);   // 옛 1·2 그룹 이름이 남아 있으면 통합 이름으로 저장
   if (out.group && GROUPS.indexOf(out.group) < 0) {
     return invalidInput_('그룹은 목록에 있는 값 중에서 골라 주세요.');
   }

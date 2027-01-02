@@ -11,7 +11,7 @@ var statsDrillState = { open: false, kind: '', scope: 'all', key: '', label: '',
 var statsPeopleCache = { data: null, list: null };
 
 /* 통계 항목별 명단 드릴다운용 상수 — backend/00_config.gs 의 STATS_* 와 같은 기준 */
-var STATS_DRILL_VOCAL = ['소프라노1', '소프라노2', '엘토1', '엘토2', '테너1', '테너2', '베이스1', '베이스2'];
+var STATS_DRILL_VOCAL = ['소프라노', '엘토', '테너', '베이스'];
 var STATS_DRILL_ORCH_GROUPS = ['오케스트라', '오케스트라 임원'];
 var STATS_DRILL_FEMALE_PARTS = ['SOP', 'ALTO'];
 var STATS_DRILL_MALE_PARTS = ['TEN', 'BASS'];
@@ -437,7 +437,7 @@ function renderStatsMembers() {
   var heroK = scope === 'orchestra' ? '오케스트라' : (scope === 'choir' ? '성가대' : '전체 단원');
   var heroNote = scope === 'orchestra'
     ? '악기 파트·지휘 기준 고유 인원'
-    : (scope === 'choir' ? '보컬 8파트와 반주자를 합친 고유 인원' : '명부 ' + esc(sc.rows) + '행에서 겸임 중복을 합친 고유 인원');
+    : (scope === 'choir' ? '보컬 4파트와 반주자를 합친 고유 인원' : '명부 ' + esc(sc.rows) + '행에서 겸임 중복을 합친 고유 인원');
 
   var st = sc.status || {};
   var stOrder = ['활동', '비활동', '제적', '휴직'];
@@ -473,7 +473,7 @@ function renderStatsMembers() {
       '</button>';
   }).join('');
   var secTitle = scope === 'orchestra' ? '악기별 인원' : '파트별 인원';
-  var secSub = scope === 'orchestra' ? '악기 파트 기준' : (scope === 'choir' ? '보컬 8파트 · 반주' : '그룹 기준');
+  var secSub = scope === 'orchestra' ? '악기 파트 기준' : (scope === 'choir' ? '보컬 4파트 · 반주' : '그룹 기준');
   var secCard = '<div class="st-card" id="st-sections"><div class="st-card-h"><h3>' + secTitle + '</h3><small>' + secSub + '</small></div>' +
     '<div class="st-rows">' + secRows + '</div></div>';
 

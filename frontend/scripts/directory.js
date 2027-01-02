@@ -333,7 +333,7 @@ function matches(m, q) {
 }
 
 // 같은 사람의 중복 레코드(임원 탭 + 파트 탭 등)를 표시용으로 하나로 합칩니다.
-// 비어 있는 값은 다른 레코드 값으로 채우고, 그룹은 '임원 · 소프라노1'처럼 합쳐서 보여 줍니다.
+// 비어 있는 값은 다른 레코드 값으로 채우고, 그룹은 '임원 · 소프라노'처럼 합쳐서 보여 줍니다.
 function mergeDuplicateMember(m) {
   var key = memberUniqueKey(m);
   var all = MEMBERS_BY_KEY[key] || [m];
@@ -469,7 +469,7 @@ function memberRoleLine(m) {
   return [m.duty, m.part, m.pos].filter(Boolean).join(' · ');
 }
 
-// 같은 사람의 중복 레코드(임원 탭 + 파트 탭 등)에서 그룹 이름을 모아 '임원 · 소프라노1'처럼 돌려줍니다.
+// 같은 사람의 중복 레코드(임원 탭 + 파트 탭 등)에서 그룹 이름을 모아 '임원 · 소프라노'처럼 돌려줍니다.
 function memberGroupsLabel(m) {
   var key = memberUniqueKey(m);
   var seen = {};
